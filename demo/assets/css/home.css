@@ -159,7 +159,7 @@
 .home-index-row:focus-visible { outline: 2px solid var(--corn-focus, var(--corn-accent-text)); outline-offset: -2px; }
 
 /* Quickstart closes the page on an ink band. */
-.home-start { border-radius: 0; }
+.home-start { border-radius: 0; scroll-margin-top: 64px; }
 .home-start .corn-h2 { font-size: clamp(2rem, 4vw, 3rem); }
 .home-start-sub { margin: 14px 0 0; font-size: 0.9375rem; color: var(--corn-fg-muted); }
 .home-start-intro { min-width: 0; }
@@ -189,6 +189,7 @@
   .home-theater { min-height: clamp(200px, 38svh, 340px); }
   .home-index-row { padding: 18px 2px; }
   .home-index-name { font-size: 1.375rem; }
+  .home-start { scroll-margin-top: 96px; }
 }
 @media (max-width: 600px) {
   .home-index-list { grid-template-columns: 1fr; }

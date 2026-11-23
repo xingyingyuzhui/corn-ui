@@ -39,11 +39,6 @@
       var l1 = lum(parseHex(a)), l2 = lum(parseHex(b));
       return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     }
-    function mix(hex, target, weight) {
-      var a = parseHex(hex), b = parseHex(target);
-      var out = a.map(function (v, i) { return Math.round(v * (1 - weight) + b[i] * weight); });
-      return '#' + out.map(function (n) { return n.toString(16).padStart(2, '0'); }).join('');
-    }
     function normalizeHex(raw) {
       var s = (raw || '').trim();
       if (/^[0-9a-fA-F]{6}$/.test(s)) s = '#' + s;
@@ -51,10 +46,13 @@
     }
 
     function renderContrast() {
+      var dark = preview.classList.contains('corn-dark');
       var pairs = [
         ['墨字 / maize 按钮', ratio('#1b1e1a', state.maize)],
         ['纸字 / husk 按钮', ratio('#f2f3e9', state.husk)],
-        ['husk 文字 / 浅底', ratio(state.husk, '#f2f3e9')]
+        dark
+          ? ['maize 文字 / 深底', Math.min(ratio(state.maize, '#1b1e1a'), ratio(state.maize, '#252922'))]
+          : ['husk 文字 / 浅底', ratio(state.husk, '#f2f3e9')]
       ];
       contrastBox.replaceChildren();
       pairs.forEach(function (item) {
@@ -77,21 +75,14 @@
       var r = state.radius;
       var rSm = Math.max(0, Math.round(r * 0.75));
       var rLg = Math.round(r * 2.25);
-      var maizeHover = mix(state.maize, '#ffffff', 0.14);
-      var huskHover = mix(state.husk, '#000000', 0.2);
       return [
         '/* 覆盖 Corn UI 主题变量（放在 corn-tokens.css 之后） */',
+        '/* 仅覆写原色与圆角：语义色、color-mix() 派生与深色模式自动联动 */',
         ':root {',
         '  --corn-maize: ' + state.maize + ';',
-        '  --corn-accent: ' + state.maize + ';',
-        '  --corn-accent-hover: ' + maizeHover + ';',
         '  --corn-husk: ' + state.husk + ';',
-        '  --corn-brand: ' + state.husk + ';',
-        '  --corn-brand-hover: ' + huskHover + ';',
-        '  --corn-brand-text: ' + state.husk + ';',
         '  --corn-radius-sm: ' + rSm + 'px;',
         '  --corn-radius-md: ' + r + 'px;',
-        '  --corn-radius: ' + r + 'px;',
         '  --corn-radius-lg: ' + rLg + 'px;',
         '}'
       ].join('\n');
@@ -101,23 +92,11 @@
       var r = state.radius;
       var rSm = Math.max(0, Math.round(r * 0.75));
       var rLg = Math.round(r * 2.25);
-      var maizeHover = mix(state.maize, '#ffffff', 0.14);
-      var huskHover = mix(state.husk, '#000000', 0.2);
 
       preview.style.setProperty('--corn-maize', state.maize);
-      preview.style.setProperty('--corn-accent', state.maize);
-      preview.style.setProperty('--corn-accent-hover', maizeHover);
       preview.style.setProperty('--corn-husk', state.husk);
-      preview.style.setProperty('--corn-brand', state.husk);
-      preview.style.setProperty('--corn-brand-hover', huskHover);
-      if (!preview.classList.contains('corn-dark')) {
-        preview.style.setProperty('--corn-brand-text', state.husk);
-      } else {
-        preview.style.removeProperty('--corn-brand-text');
-      }
       preview.style.setProperty('--corn-radius-sm', rSm + 'px');
       preview.style.setProperty('--corn-radius-md', r + 'px');
-      preview.style.setProperty('--corn-radius', r + 'px');
       preview.style.setProperty('--corn-radius-lg', rLg + 'px');
 
       maizePicker.value = state.maize;

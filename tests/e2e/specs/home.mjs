@@ -13,11 +13,6 @@ export default async function home({ browser, base, report }) {
       n: a.particleCount, motion: a.motionEnabled, pos: a.sample(6).join(','),
       depth: a.depthSample(600) } : null;
   });
-  const posAt = (i) => page.evaluate((j) => {
-    const a = document.getElementById('home-theater').__homeArt;
-    const s = a.sample(j + 1);
-    return s[j * 2] + ',' + s[j * 2 + 1];
-  }, i);
 
   /* --- DOM / assets -------------------------------------------------------- */
   const basics = await page.evaluate(() => {
@@ -30,7 +25,8 @@ export default async function home({ browser, base, report }) {
     const dls = [...document.querySelectorAll('#home-start a[download]')].map((x) => x.getAttribute('download'));
     const startText = document.getElementById('home-start').textContent;
     return {
-      imgOk: img.complete && img.naturalWidth > 0 && img.src.includes('corn-mascot.png'),
+      imgOk: img.complete && img.naturalWidth > 0 && img.src.includes('corn-mascot.png') &&
+        img.getAttribute('width') === '512' && img.getAttribute('height') === '512',
       h1: document.querySelectorAll('h1').length,
       h1Vis: !!h1 && h1.getAttribute('aria-label') === h1.textContent && h1.getBoundingClientRect().height > 16,
       tagVis: !!tag && tag.getBoundingClientRect().height > 10 && tag.getBoundingClientRect().bottom <= innerHeight,
@@ -39,7 +35,9 @@ export default async function home({ browser, base, report }) {
       ctas,
       dls,
       hasPkg: startText.includes('pnpm add @corn-ui/tokens @corn-ui/css'),
-      hasCdn: startText.includes('cdn.jsdelivr.net/npm/@corn-ui/'),
+      hasCdn: startText.includes('@corn-ui/tokens@0.1.0/corn-tokens.min.css') &&
+        startText.includes('@corn-ui/css@0.1.0/corn.min.css') &&
+        startText.includes('@corn-ui/css@0.1.0/corn.min.js'),
       hasRepo: !!document.querySelector('#home-start a[href*="github.com/"]'),
       ready: a && a.ready, n: a && a.particleCount
     };
@@ -47,14 +45,12 @@ export default async function home({ browser, base, report }) {
   report.check('home: visible title, tagline, dual CTAs, labeled dots',
     basics.h1 === 1 && basics.h1Vis && basics.tagVis && basics.dots === 2 && basics.dotLabels &&
     basics.ctas.join(',') === 'components/index.html,#home-start', JSON.stringify(basics));
-  report.check('home: quickstart downloads, package, CDN and GitHub links',
+  report.check('home: quickstart downloads, package, pinned min CDN and GitHub links',
     basics.dls.length === 3 && basics.hasPkg && basics.hasCdn && basics.hasRepo, JSON.stringify(basics.dls));
-  report.check('stage: mascot + canvas ready, kernels sampled', basics.imgOk && basics.ready && basics.n > 200, `${basics.n}`);
+  report.check('stage: mascot (512x512) + canvas ready, kernels sampled', basics.imgOk && basics.ready && basics.n > 200, `${basics.n}`);
 
   /* --- rounded kernel sprites, not hard square pixels ----------------------- */
   const sprite = await page.evaluate(() => {
-    const g = document.createElement('canvas').getContext('2d');
-    // re-derive one sprite cell from the atlas seam: sample corner vs centre alpha
     const a = document.getElementById('home-theater').__homeArt;
     return a && a.spriteProbe ? a.spriteProbe() : null;
   });
@@ -137,21 +133,19 @@ export default async function home({ browser, base, report }) {
   report.check('pointer: stationary cursor still animates', still1 !== still2);
 
   /* --- idle sleep + instant wakeup ------------------------------------------- */
+  const sleepState = () => page.evaluate(() => {
+    const a = document.getElementById('home-theater').__homeArt;
+    return { sleeping: a.sleeping, frames: a.frameCount };
+  });
   await page.mouse.move(5, 5); // leave stage
   await page.evaluate(() => document.getElementById('home-theater').__homeArt.setIdleMs(500));
   await page.waitForTimeout(1000);
-  const sl1 = await page.evaluate(() => {
-    const a = document.getElementById('home-theater').__homeArt;
-    return { sleeping: a.sleeping, frames: a.frameCount };
-  });
+  const sl1 = await sleepState();
   await page.waitForTimeout(300);
-  const sl2 = await page.evaluate(() => document.getElementById('home-theater').__homeArt.frameCount);
+  const sl2 = (await sleepState()).frames;
   await page.click('[data-home-shape="word"]');
   await page.waitForTimeout(250);
-  const sl3 = await page.evaluate(() => {
-    const a = document.getElementById('home-theater').__homeArt;
-    return { sleeping: a.sleeping, frames: a.frameCount };
-  });
+  const sl3 = await sleepState();
   report.check('idle: sleeps after inactivity, wakes on interaction',
     sl1.sleeping && sl1.frames === sl2 && !sl3.sleeping && sl3.frames > sl2,
     JSON.stringify({ sl1, sl2, sl3 }));
@@ -265,13 +259,9 @@ export default async function home({ browser, base, report }) {
   const jp = await jc.newPage();
   await jp.goto(base + 'index.html');
   const fb = await jp.evaluate(() => {
-    const img = document.getElementById('home-logo');
-    const r = img.getBoundingClientRect();
-    return {
-      visible: r.width > 200 && r.height > 200,
-      art: !!document.getElementById('home-theater').__homeArt,
-      disabled: [...document.querySelectorAll('[data-home-shape]')].every((b) => b.disabled)
-    };
+    const r = document.getElementById('home-logo').getBoundingClientRect();
+    return { visible: r.width > 200 && r.height > 200, art: !!document.getElementById('home-theater').__homeArt,
+      disabled: [...document.querySelectorAll('[data-home-shape]')].every((b) => b.disabled) };
   });
   report.check('no-JS: transparent mascot + inert dots', fb.visible && !fb.art && fb.disabled, JSON.stringify(fb));
   await jc.close();
@@ -290,6 +280,14 @@ export default async function home({ browser, base, report }) {
     report.check(`home @${w}: no overflow + CTA visible`, sw.sw <= w && sw.cta, `${sw.sw}px`);
     if (w === 390) {
       report.check('home @390: mobile lowers particle density', sw.n > 200 && sw.n < basics.n, `${sw.n} vs ${basics.n}`);
+      await np.click('a[href="#home-start"]');
+      await np.waitForTimeout(200);
+      const anc = await np.evaluate(() => ({
+        navBottom: document.querySelector('.site-nav').getBoundingClientRect().bottom,
+        h2Top: document.querySelector('#home-start h2').getBoundingClientRect().top
+      }));
+      report.check('home @390: #home-start heading clears sticky nav',
+        anc.h2Top >= anc.navBottom, JSON.stringify(anc));
     }
     await nc.close();
   }

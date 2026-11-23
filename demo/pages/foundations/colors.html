@@ -1,4 +1,4 @@
-<!-- {"title": "色板", "nav": "colors"} -->
+<!-- {"title": "色板", "nav": "colors", "styles": ["foundations.css", "theme-studio.css"]} -->
 <header class="corn-dark site-hero">
   <div class="corn-shell site-hero-inner">
     <div class="site-hero-copy">
@@ -25,7 +25,7 @@
 <section class="corn-shell site-section">
   <span class="corn-eyebrow" data-reveal>Themes</span>
   <h2 class="corn-h3 section-title" data-reveal>语义变量：浅色 / 深色</h2>
-  <p class="corn-lead" data-reveal>组件只读这一层。<code class="corn-mono">.corn-dark</code> 容器或 <code class="corn-mono">&lt;html data-corn-theme="dark"&gt;</code> 会整体换值。</p>
+  <p class="corn-lead" data-reveal>组件只读这一层。<code class="corn-mono">.corn-dark</code> 容器、<code class="corn-mono">&lt;html data-corn-theme="dark"&gt;</code> 会整体换值；设为 <code class="corn-mono">data-corn-theme="auto"</code> 时自动跟随系统浅/深色偏好。</p>
   <div class="corn-table-wrap" data-reveal>
   {{@theme-table bg surface surface-raised surface-hover fg fg-muted fg-subtle border-strong control-border solid-bg accent accent-text brand-text danger-text success warning info focus code-bg}}
   </div>
@@ -115,5 +115,4 @@
     </div>
   </div>
 </section>
-<link rel="stylesheet" href="{{ROOT}}assets/css/theme-studio.css">
 <script src="{{ROOT}}assets/js/theme-studio.js" defer></script>

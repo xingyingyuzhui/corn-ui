@@ -50,7 +50,7 @@
   gap: var(--k-gap, 6px) var(--k-gap-x, 5px);
 }
 .cob-row-odd { translate: calc(var(--k-w, 14px) / 2) 0; }
-.cob i, .cob .cob-k {
+.cob .cob-k {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -64,13 +64,9 @@
   font: inherit;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 1.2s var(--corn-ease), color 1.2s var(--corn-ease);
-}
-.cob i.is-ripe { background: color-mix(in srgb, var(--corn-accent) 45%, transparent); }
-.cob i:hover { background: var(--corn-accent); transition-duration: 0.08s; }
-.cob .cob-k {
   outline: 1px solid color-mix(in srgb, var(--corn-paper) 18%, transparent);
   outline-offset: -1px;
+  transition: background-color 1.2s var(--corn-ease), color 1.2s var(--corn-ease);
 }
 .cob .cob-k:is(:hover, :focus-visible) {
   box-shadow: 0 0 0 2px var(--corn-accent);
@@ -80,13 +76,9 @@
   color: var(--corn-ink);
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-corn-motion="reduce"]) .cob :is(i, .cob-k) {
+  :root:not([data-corn-motion="reduce"]) .cob .cob-k {
     transition: transform 0.9s var(--corn-ease), background-color 1.2s var(--corn-ease),
       color 1.2s var(--corn-ease), box-shadow var(--corn-dur) var(--corn-ease);
-  }
-  :root:not([data-corn-motion="reduce"]) .cob i:hover {
-    transform: translateY(-2px) scale(1.25);
-    transition-duration: 0.08s;
   }
   :root:not([data-corn-motion="reduce"]) .cob .cob-k:is(:hover, :focus-visible) {
     transform: scale(1.12);
@@ -144,12 +136,12 @@
 
 /* Card hover standard: lift + maize border + soft ring. Specimen cards get
    only border/ring — they contain interactive demos of their own. */
-:is(.comp-card, .principle, .pager-link, .swatch) {
+:is(.comp-card, .pager-link, .swatch) {
   transition: transform var(--corn-dur) var(--corn-ease),
     border-color var(--corn-dur) var(--corn-ease),
     box-shadow var(--corn-dur) var(--corn-ease);
 }
-:is(.comp-card, .principle, .pager-link):is(:hover, :focus-visible, :focus-within) {
+:is(.comp-card, .pager-link):is(:hover, :focus-visible, :focus-within) {
   transform: translateY(calc(var(--corn-lift) * -1));
   border-color: var(--corn-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--corn-accent) 20%, transparent);
@@ -160,7 +152,6 @@
   border-color: var(--corn-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--corn-accent) 20%, transparent);
 }
-.specimen { transition: border-color var(--corn-dur) var(--corn-ease), box-shadow var(--corn-dur) var(--corn-ease); }
 .specimen:hover {
   border-color: var(--corn-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--corn-accent) 20%, transparent);
@@ -170,9 +161,3 @@
 .pager-link > * { transition: translate var(--corn-dur) var(--corn-ease); }
 .pager-prev:is(:hover, :focus-visible) > * { translate: -2px 0; }
 .pager-next:is(:hover, :focus-visible) > * { translate: 2px 0; }
-
-/* Principle badges pop once their data-reveal block enters. */
-.principle.is-in .corn-tag-accent {
-  animation: corn-pop var(--corn-dur-slow) var(--corn-ease-out) both;
-  animation-delay: calc(var(--reveal-i, 0) * var(--corn-stagger));
-}

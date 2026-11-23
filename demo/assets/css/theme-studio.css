@@ -1,23 +1,5 @@
 /* Online Theme Studio on foundations/colors.html.
    Dogfoods .corn-tabs[data-corn-segmented], .corn-color, .corn-input, .corn-range, .corn-tag. */
-@layer corn.base {
-  .corn-color {
-    box-sizing: border-box;
-    padding: 2px;
-    border: 1px solid var(--corn-control-border);
-    border-radius: var(--corn-radius-sm);
-    background: var(--corn-surface-raised);
-    cursor: pointer;
-    transition: border-color var(--corn-dur) var(--corn-ease), box-shadow var(--corn-dur) var(--corn-ease);
-  }
-  .corn-color:hover { border-color: var(--corn-fg); }
-  .corn-color:focus-visible {
-    outline: none;
-    border-color: var(--corn-focus);
-    box-shadow: 0 0 0 1px var(--corn-focus), 0 0 0 5px var(--corn-focus-glow);
-  }
-}
-
 .ts-card { padding: 24px 28px; }
 .ts-head {
   display: flex;

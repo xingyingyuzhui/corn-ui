@@ -121,9 +121,18 @@
   var dir = document.querySelector('.docs-directory');
   if (dir) {
     var mq = window.matchMedia('(max-width: 900px)');
-    var syncDir = function () { dir.open = !mq.matches; };
+    var revealActive = function () {
+      if (!dir.open) return;
+      var cur = dir.querySelector('.docs-side [aria-current="page"]');
+      if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
+    };
+    var syncDir = function () {
+      dir.open = !mq.matches;
+      revealActive();
+    };
     dir.classList.add('is-enhanced');
     syncDir();
+    dir.addEventListener('toggle', revealActive);
     if (mq.addEventListener) mq.addEventListener('change', syncDir);
   }
 })();

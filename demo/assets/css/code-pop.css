@@ -120,12 +120,20 @@
 .code-pop-copy[data-state="ok"] .code-pop-copy-label { animation: corn-pop-in var(--corn-dur) var(--corn-ease-out); }
 
 @media (max-width: 640px) {
+  :root[data-code-pop-locked] { overflow: hidden; }
+  :root[data-code-pop-locked] body {
+    position: fixed;
+    inset-inline: 0;
+    width: 100%;
+    overflow: hidden;
+  }
   .code-pop-backdrop:not([hidden]) {
     display: block;
     position: fixed;
     inset: 0;
     z-index: 499;
     background: var(--corn-overlay);
+    touch-action: none;
   }
   .code-pop {
     top: auto;
@@ -140,6 +148,7 @@
     border-radius: var(--corn-radius-lg) var(--corn-radius-lg) 0 0;
     transform-origin: bottom center;
   }
+  .code-pop-code { overscroll-behavior: contain; }
   .code-pop-head { padding: 8px 10px 6px 16px; }
   .code-pop-tabs { overflow-x: auto; padding: 0 12px; }
   .code-pop-tab { flex: none; }

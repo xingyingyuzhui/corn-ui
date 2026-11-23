@@ -90,11 +90,21 @@ class Site:
             raise BuildError(f"missing layout {rel(path)}")
         return path.read_text(encoding="utf-8")
 
+    def _style_links(self, prefix: str, styles) -> str:
+        links = []
+        for name in styles or ():
+            if not (DEMO_ASSETS / "css" / name).is_file():
+                raise BuildError(f"missing stylesheet assets/css/{name}")
+            links.append(f'<link rel="stylesheet" href="{prefix}assets/css/{escape(name)}">\n')
+        return "".join(links)
+
     def write_page(self, out: str, ctx: dict, layout="page", current="-"):
         prefix = "../" * out.count("/")
         directives = Directives(self.data, self.components, self.patterns, self.groups,
                                 prefix, current).table()
-        ctx = {"ROOT": prefix, "nav": "", "current": current, **ctx}
+        styles = ctx.pop("styles", ())
+        ctx = {"ROOT": prefix, "nav": "", "current": current,
+               "extra_styles": self._style_links(prefix, styles), **ctx}
         where = f"dist/{out}"
         ctx["content"] = render(ctx["content"], ctx, directives, where)
         html = render(self._layout(layout), ctx, directives, where)
@@ -115,7 +125,7 @@ class Site:
                 raise BuildError(f'{rel(path)}: first line must be <!-- {{"title": ...}} -->')
             meta = json.loads(m.group(1))
             ctx = {"title": escape(meta["title"]), "nav": meta.get("nav", ""),
-                   "content": text[m.end():]}
+                   "styles": meta.get("styles", ()), "content": text[m.end():]}
             self.write_page(path.relative_to(DEMO_PAGES).as_posix(), ctx,
                             meta.get("layout", "page"))
 
@@ -154,7 +164,8 @@ class Site:
 <div class="specimen-list">{"".join(cards)}</div>
 <section class="doc-rules" id="rules" data-reveal><h2 class="corn-h3">用法规则</h2><ul class="corn-list">{rules}</ul></section>
 {pager}"""
-        ctx = {"title": escape(c.title), "nav": "components", "content": content}
+        ctx = {"title": escape(c.title), "nav": "components",
+               "styles": ["workbench.css"] if has_wb else [], "content": content}
         if has_wb:
             preview = PLAYGROUNDS[c.name]
             ctx.update({"wb_name": c.name, "wb_preview": preview, "wb_code": escape(preview)})

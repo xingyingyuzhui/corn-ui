@@ -28,7 +28,7 @@
   font-size: 0.75rem;
 }
 .study-ctl label { color: var(--corn-fg-muted); }
-.study-ctl input[type="range"] { flex: 1; min-width: 120px; accent-color: var(--corn-accent-text); }
+.study-ctl input[type="range"] { flex: 1; min-width: 120px; }
 .study-ctl output { font-family: var(--corn-mono); font-size: 0.6875rem; min-width: 3.5ch; }
 
 /* 01 peel: a paper poster under two husk leaves that swing open in 3D. */

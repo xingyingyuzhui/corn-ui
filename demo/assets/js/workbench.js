@@ -98,6 +98,7 @@
       copyBtn.textContent = '复制 HTML';
       var node = cfg.build(values());
       var html = node.outerHTML;
+      if (window.Corn && window.Corn.destroy) window.Corn.destroy(stage);
       stage.replaceChildren(node);
       if (window.Corn && window.Corn.init) window.Corn.init(stage);
       if (window.CornDemo && window.CornDemo.highlight) window.CornDemo.highlight(codeEl, html, 'html');
@@ -137,8 +138,11 @@
     }
     setSurface('light', true);
 
-    params.addEventListener('input', render);
-    params.addEventListener('change', render);
+    function usesChange(el) {
+      return !!el && (el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio');
+    }
+    params.addEventListener('input', function (e) { if (e.target && !usesChange(e.target)) render(); });
+    params.addEventListener('change', function (e) { if (usesChange(e.target)) render(); });
     resetBtn.addEventListener('click', function () {
       cfg.fields.forEach(function (fd) {
         var ctrl = inputs[fd.name];

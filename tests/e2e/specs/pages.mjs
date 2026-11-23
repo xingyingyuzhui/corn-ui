@@ -43,6 +43,7 @@ export default async function pages({ browser, base, dist, report }) {
           navVis,
           navTotal: navLinks.length,
           togglesOk,
+          bodyStyles: document.body.querySelectorAll('link[rel="stylesheet"]').length,
           specimens: document.querySelectorAll('.specimen').length,
           apiChips: document.querySelectorAll('#api .doc-api-chip').length,
           tocOk,
@@ -58,6 +59,7 @@ export default async function pages({ browser, base, dist, report }) {
           `${info.navVis}/${info.navTotal} toggles=${info.togglesOk}`);
       }
       if (width === 1280) {
+        report.check(`${path} no body stylesheets`, info.bodyStyles === 0, `${info.bodyStyles}`);
         report.check(`${path} templates exist`, info.missing.length === 0, info.missing.join(','));
         report.check(`${path} no template markers`, !info.leftover);
         report.check(`${path} utf-8`, info.charset === 'UTF-8', info.charset);
@@ -115,5 +117,25 @@ export default async function pages({ browser, base, dist, report }) {
     compCob.count === compCob.cards && compCob.count >= 18 && compCob.uniqueLabels === compCob.count,
     JSON.stringify(compCob));
   await ip.close();
+
+  // On-demand head CSS, drawer sidebar active-link visibility, specimen box-shadow transition
+  const dp = await ctx.newPage();
+  await dp.goto(base + 'components/drawer.html');
+  const drawerCheck = await dp.evaluate(() => {
+    const side = document.querySelector('.docs-side');
+    const cur = side?.querySelector('[aria-current="page"]');
+    const sr = side?.getBoundingClientRect();
+    const cr = cur?.getBoundingClientRect();
+    const css = [...document.head.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.getAttribute('href'));
+    const sp = document.querySelector('.specimen');
+    return {
+      inView: !!cr && !!sr && cr.top >= sr.top - 1 && cr.bottom <= sr.bottom + 1,
+      headOnly: !css.some((h) => /foundations|motion-gallery|workbench/.test(h)),
+      shadowTrans: !!sp && getComputedStyle(sp).transitionProperty.includes('box-shadow')
+    };
+  });
+  report.check('drawer @1280: active sidebar item visible + on-demand CSS + specimen shadow transition',
+    drawerCheck.inView && drawerCheck.headOnly && drawerCheck.shadowTrans, JSON.stringify(drawerCheck));
+  await dp.close();
   await ctx.close();
 }

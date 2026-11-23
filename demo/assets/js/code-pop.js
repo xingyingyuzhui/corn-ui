@@ -115,10 +115,29 @@
     if (initial) initial();
   }
 
+  var sheetLocked = false;
+  var savedScrollY = 0;
+
+  function setSheetModal(on) {
+    pop.setAttribute('aria-modal', on ? 'true' : 'false');
+    if (on === sheetLocked) return;
+    sheetLocked = on;
+    if (on) {
+      savedScrollY = window.scrollY;
+      document.documentElement.setAttribute('data-code-pop-locked', '');
+      document.body.style.top = -savedScrollY + 'px';
+    } else {
+      document.documentElement.removeAttribute('data-code-pop-locked');
+      document.body.style.top = '';
+      window.scrollTo(0, savedScrollY);
+    }
+  }
+
   function place() {
     if (!trigger) return;
     if (isSheet()) {
       pop.setAttribute('data-mode', 'sheet');
+      setSheetModal(true);
       pop.style.top = '';
       pop.style.left = '';
       pop.style.maxHeight = '';
@@ -126,6 +145,7 @@
       return;
     }
     pop.removeAttribute('data-mode');
+    setSheetModal(false);
     var r = trigger.getBoundingClientRect();
     var vw = document.documentElement.clientWidth;
     var vh = window.innerHeight;
@@ -175,6 +195,7 @@
     if (!trigger) return;
     var btn = trigger;
     trigger = null;
+    setSheetModal(false);
     if (backdrop) backdrop.hidden = true;
     btn.setAttribute('aria-expanded', 'false');
     pop.setAttribute('data-state', 'closing');
