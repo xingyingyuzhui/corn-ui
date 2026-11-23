@@ -62,13 +62,17 @@
 .corn-toast-close {
   grid-column: 2;
   grid-row: 1;
+  display: grid;
+  place-items: center;
   width: 24px;
   height: 24px;
+  padding: 0;
   border: 0;
   border-radius: var(--corn-radius-sm);
   background: transparent;
   color: var(--corn-fg-muted);
   cursor: pointer;
+  transition: background-color var(--corn-dur-fast) var(--corn-ease), color var(--corn-dur-fast) var(--corn-ease);
 }
 .corn-toast-close:hover { background: var(--corn-surface-hover); color: var(--corn-fg); }
 .corn-toast-timer {

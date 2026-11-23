@@ -1,22 +1,30 @@
 <!-- @example {"title": "四种语气", "note": "左侧色条 + 图标 + 浅底；颜色之外标题文字也说明语气。"} -->
 <div class="corn-stack corn-narrow">
   <div class="corn-alert" role="note">
-    <span class="corn-alert-icon" aria-hidden="true">●</span>
+    <span class="corn-alert-icon" aria-hidden="true">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.7"/><path d="M8 7.3v3.4M8 5.1h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </span>
     <p class="corn-alert-title">数据每日 06:00 更新</p>
     <p class="corn-alert-body">当前显示的是今天早上的快照。</p>
   </div>
   <div class="corn-alert corn-alert-brand" role="status">
-    <span class="corn-alert-icon" aria-hidden="true">✓</span>
+    <span class="corn-alert-icon" aria-hidden="true">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.7"/><path d="M5.4 8.2 7.2 10l3.5-3.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
     <p class="corn-alert-title">同步完成</p>
     <p class="corn-alert-body">12 个地块的传感器数据已更新。</p>
   </div>
   <div class="corn-alert corn-alert-accent" role="note">
-    <span class="corn-alert-icon" aria-hidden="true">!</span>
+    <span class="corn-alert-icon" aria-hidden="true">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.3 14 13.2H2L8 2.3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 6.4v2.9M8 11.3h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </span>
     <p class="corn-alert-title">今晚有霜冻风险</p>
     <p class="corn-alert-body">预报最低 1°C，建议提前覆膜。</p>
   </div>
   <div class="corn-alert corn-alert-danger" role="alert">
-    <span class="corn-alert-icon" aria-hidden="true">×</span>
+    <span class="corn-alert-icon" aria-hidden="true">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.7"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </span>
     <p class="corn-alert-title">3 号泵站离线</p>
     <p class="corn-alert-body">最后心跳 14 分钟前。检查电源后点“重新连接”。</p>
   </div>

@@ -1,7 +1,7 @@
 <!-- @example {"title": "分组标题与勾选态", "note": "corn-menu-label 标出分组；menuitemcheckbox / menuitemradio 自动切换 aria-checked；打开后按字母键快速跳转。", "js": true} -->
 <div class="corn-cluster">
   <div class="corn-menu-wrap">
-    <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-corn-menu aria-controls="menu-view">视图选项 <span aria-hidden="true">▾</span></button>
+    <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-corn-menu aria-controls="menu-view">视图选项 <svg class="corn-menu-caret" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="corn-menu" role="menu" id="menu-view" aria-label="视图选项" popover>
       <div class="corn-menu-label">显示列</div>
       <button type="button" role="menuitemcheckbox" aria-checked="true" value="humidity">Humidity 湿度</button>

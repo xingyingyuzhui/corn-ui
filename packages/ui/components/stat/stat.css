@@ -2,6 +2,7 @@
 .corn-stat {
   box-sizing: border-box;
   display: grid;
+  align-content: start;
   gap: 4px;
   padding: 20px 22px;
   border: 1px solid var(--corn-border);
@@ -22,6 +23,7 @@
 .corn-stat-delta[data-trend="good"] { color: var(--corn-brand-text); }
 .corn-stat-delta[data-trend="bad"] { color: var(--corn-danger-text); }
 .corn-stat-spark { width: 100%; height: 36px; margin-top: 8px; color: var(--corn-brand-text); overflow: visible; }
+.corn-stat:has([data-trend="bad"]) .corn-stat-spark { color: var(--corn-danger-text); }
 .corn-stat-spark path {
   fill: none;
   stroke: currentColor;

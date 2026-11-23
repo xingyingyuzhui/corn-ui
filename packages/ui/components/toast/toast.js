@@ -81,9 +81,10 @@
     var life = sticky ? 0 : Math.max(1500, Number(opts.duration) || 4000);
     if (!sticky) toast.style.setProperty('--_life', life + 'ms');
     toast.appendChild(el('p', 'corn-toast-title', opts.title || '完成'));
-    var close = el('button', 'corn-toast-close', '×');
+    var close = el('button', 'corn-toast-close');
     close.type = 'button';
     close.setAttribute('aria-label', '关闭通知');
+    close.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
     toast.appendChild(close);
     if (opts.message) toast.appendChild(el('p', 'corn-toast-body', opts.message));
 
