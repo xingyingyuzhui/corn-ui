@@ -479,22 +479,30 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 ```html
 <div class="corn-stack corn-narrow">
   <div class="corn-alert" role="note">
-    <span class="corn-alert-icon" aria-hidden="true">●</span>
+    <span class="corn-alert-icon" aria-hidden="true">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.7"/><path d="M8 7.3v3.4M8 5.1h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </span>
     <p class="corn-alert-title">数据每日 06:00 更新</p>
     <p class="corn-alert-body">当前显示的是今天早上的快照。</p>
   </div>
   <div class="corn-alert corn-alert-brand" role="status">
-    <span class="corn-alert-icon" aria-hidden="true">✓</span>
+    <span class="corn-alert-icon" aria-hidden="true">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.7"/><path d="M5.4 8.2 7.2 10l3.5-3.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
     <p class="corn-alert-title">同步完成</p>
     <p class="corn-alert-body">12 个地块的传感器数据已更新。</p>
   </div>
   <div class="corn-alert corn-alert-accent" role="note">
-    <span class="corn-alert-icon" aria-hidden="true">!</span>
+    <span class="corn-alert-icon" aria-hidden="true">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.3 14 13.2H2L8 2.3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 6.4v2.9M8 11.3h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </span>
     <p class="corn-alert-title">今晚有霜冻风险</p>
     <p class="corn-alert-body">预报最低 1°C，建议提前覆膜。</p>
   </div>
   <div class="corn-alert corn-alert-danger" role="alert">
-    <span class="corn-alert-icon" aria-hidden="true">×</span>
+    <span class="corn-alert-icon" aria-hidden="true">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.7"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </span>
     <p class="corn-alert-title">3 号泵站离线</p>
     <p class="corn-alert-body">最后心跳 14 分钟前。检查电源后点“重新连接”。</p>
   </div>
@@ -582,7 +590,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 - **简介**：按钮打开的操作菜单：popover 顶层不会被容器裁剪，点外部/Esc 原生关闭；方向键移动、Enter 选择并把焦点还给按钮；支持 CSS 锚点定位时在视口边缘自动翻转。
 - **依赖**：需要 `corn.js`（源码 `menu.js`）
-- **类名与变体**：`corn-menu-wrap` `corn-menu` `corn-menu-label` `corn-menu-danger` `corn-menu-kbd` `corn-menu-sep`
+- **类名与变体**：`corn-menu-wrap` `corn-menu` `corn-menu-caret` `corn-menu-label` `corn-menu-danger` `corn-menu-kbd` `corn-menu-sep`
 - **`data-corn-*` 钩子**：`data-corn-menu`
 - **自定义事件**：`corn:select`
 - **用法要点**：<div class="corn-menu-wrap"> 内：按钮 data-corn-menu + aria-controls 指向 role=menu 的列表（popover）。选择时在菜单上触发 corn:select，detail.value 为菜单项 value/文字。
@@ -593,7 +601,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 ```html
 <div class="corn-cluster">
   <div class="corn-menu-wrap">
-    <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-corn-menu aria-controls="menu-field">地块操作 <span aria-hidden="true">▾</span></button>
+    <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-corn-menu aria-controls="menu-field">地块操作 <svg class="corn-menu-caret" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="corn-menu" role="menu" id="menu-field" aria-label="地块操作" popover>
       <button type="button" role="menuitem" value="rename">重命名 <span class="corn-menu-kbd">F2</span></button>
       <button type="button" role="menuitem" value="duplicate">复制地块 <span class="corn-menu-kbd">⌘D</span></button>
@@ -668,7 +676,9 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 <dialog class="corn-drawer" id="drw-right" data-side="right" aria-labelledby="drw-right-t" data-backdrop-close>
   <div class="corn-drawer-head">
     <h2 class="corn-h3" id="drw-right-t">东坡 7 号地块</h2>
-    <button type="button" class="corn-btn-icon corn-btn-icon-sm corn-btn-icon-plain" data-corn-drawer-close="close" aria-label="关闭抽屉">×</button>
+    <button type="button" class="corn-btn-icon corn-btn-icon-sm corn-btn-icon-plain" data-corn-drawer-close="close" aria-label="关闭抽屉">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
   </div>
   <div class="corn-drawer-body">
     <span class="corn-eyebrow">Field Detail</span>
@@ -683,7 +693,9 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 <dialog class="corn-drawer" id="drw-left" data-side="left" aria-labelledby="drw-left-t" data-backdrop-close>
   <div class="corn-drawer-head">
     <h2 class="corn-h3" id="drw-left-t">片区目录</h2>
-    <button type="button" class="corn-btn-icon corn-btn-icon-sm corn-btn-icon-plain" data-corn-drawer-close aria-label="关闭抽屉">×</button>
+    <button type="button" class="corn-btn-icon corn-btn-icon-sm corn-btn-icon-plain" data-corn-drawer-close aria-label="关闭抽屉">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
   </div>
   <div class="corn-drawer-body">
     <ul class="corn-list">
@@ -696,7 +708,9 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 <dialog class="corn-drawer" id="drw-bottom" data-side="bottom" aria-labelledby="drw-bottom-t" data-backdrop-close>
   <div class="corn-drawer-head">
     <h2 class="corn-h3" id="drw-bottom-t">快捷筛选</h2>
-    <button type="button" class="corn-btn-icon corn-btn-icon-sm corn-btn-icon-plain" data-corn-drawer-close aria-label="关闭抽屉">×</button>
+    <button type="button" class="corn-btn-icon corn-btn-icon-sm corn-btn-icon-plain" data-corn-drawer-close aria-label="关闭抽屉">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
   </div>
   <div class="corn-drawer-body">
     <p>底部抽屉适合移动端操作面板或轻量筛选条件。</p>
@@ -811,11 +825,11 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
   <h3 class="corn-h3">墨绿对比区</h3>
   <p class="corn-text-muted">深底上文字 paper、次要文字 ondark-muted、强调仍是 maize——不引入新颜色。</p>
   <div class="corn-cluster">
-    <button type="button" class="corn-btn corn-btn-maize">高亮操作</button>
-    <button type="button" class="corn-btn corn-btn-ink">主操作</button>
-    <button type="button" class="corn-btn corn-btn-ghost">次操作</button>
-    <button type="button" class="corn-btn corn-btn-soft">柔和</button>
-    <button type="button" class="corn-btn corn-btn-danger">删除</button>
+    <button type="button" class="corn-btn corn-btn-maize corn-btn-sm">高亮操作</button>
+    <button type="button" class="corn-btn corn-btn-ink corn-btn-sm">主操作</button>
+    <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm">次操作</button>
+    <button type="button" class="corn-btn corn-btn-soft corn-btn-sm">柔和</button>
+    <button type="button" class="corn-btn corn-btn-danger corn-btn-sm">删除</button>
     <button type="button" class="corn-btn-icon" aria-label="更多"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/></svg></button>
     <a class="corn-arrow-link" href="#more">了解更多 <span aria-hidden="true">→</span></a>
   </div>

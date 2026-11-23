@@ -4,12 +4,16 @@
   border-radius: var(--corn-radius);
   background: var(--corn-code-bg);
   color: var(--corn-code-fg);
+  color-scheme: dark;
+  --corn-focus: var(--corn-accent);
   overflow: hidden;
 }
 .corn-code-card pre {
   margin: 0;
   padding: 18px 22px;
   overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--corn-code-fg) 28%, transparent) transparent;
   font-family: var(--corn-mono);
   font-size: 0.8125rem;
   line-height: 1.7;
@@ -36,6 +40,7 @@
   transition: border-color var(--corn-dur) var(--corn-ease), color var(--corn-dur) var(--corn-ease);
 }
 .corn-code-copy:hover { border-color: var(--corn-code-fg); }
+.corn-code-copy:focus-visible { outline: 2px solid var(--corn-focus); outline-offset: 2px; }
 .corn-code-copy[data-state="ok"] { color: var(--corn-celadon); border-color: var(--corn-celadon); }
 .corn-code-copy[data-state="error"] { color: var(--corn-alert); border-color: var(--corn-alert); }
 

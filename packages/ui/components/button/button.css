@@ -46,7 +46,8 @@
 .corn-btn-husk { --_bg: var(--corn-brand); --_fg: var(--corn-brand-fg); --_hover: var(--corn-brand-hover); }
 .corn-btn-ghost { --_bd: var(--corn-control-border); --_hover: transparent; }
 .corn-btn-ghost:hover { --_bd: var(--corn-fg); }
-.corn-btn-soft { --_bg: var(--corn-surface); --_hover: var(--corn-surface-hover); }
+.corn-btn-soft { --_bg: var(--corn-surface); --_bd: var(--corn-border); --_hover: var(--corn-surface-hover); }
+.corn-btn-soft:hover { --_bd: var(--corn-border-strong); }
 .corn-btn-danger { --_fg: var(--corn-danger-text); --_bd: var(--corn-danger-border); --_hover: var(--corn-danger-soft); }
 .corn-btn-danger-solid {
   --_bg: var(--corn-danger);

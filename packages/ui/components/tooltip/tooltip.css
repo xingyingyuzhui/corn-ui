@@ -8,7 +8,7 @@
   left: 50%;
   z-index: 50;
   width: max-content;
-  max-width: min(240px, calc(100vw - 16px));
+  max-width: min(240px, calc(100vw - 24px));
   padding: 6px 10px;
   border-radius: var(--corn-radius-sm);
   background: var(--corn-solid-bg);

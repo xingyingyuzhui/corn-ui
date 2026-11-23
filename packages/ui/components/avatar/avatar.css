@@ -36,8 +36,8 @@
 .corn-avatar-lg { --_size: 48px; font-size: 1rem; }
 .corn-avatar-square { border-radius: var(--corn-radius); }
 
-.corn-avatar-brand { --_bg: var(--corn-brand-soft); --_fg: var(--corn-brand-text); --_bd: transparent; }
-.corn-avatar-accent { --_bg: var(--corn-accent-soft); --_fg: var(--corn-accent-text); --_bd: transparent; }
+.corn-avatar-brand { --_bg: color-mix(in srgb, var(--corn-brand) 14%, var(--corn-bg)); --_fg: var(--corn-brand-text); --_bd: transparent; }
+.corn-avatar-accent { --_bg: color-mix(in srgb, var(--corn-accent) 24%, var(--corn-bg)); --_fg: var(--corn-accent-text); --_bd: transparent; }
 .corn-avatar-solid { --_bg: var(--corn-solid-bg); --_fg: var(--corn-solid-fg); --_bd: transparent; }
 
 .corn-avatar-status {

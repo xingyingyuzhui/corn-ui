@@ -231,6 +231,15 @@ export default async function edges({ browser, base, report }) {
     report.check('tooltip: hover bridge keeps bubble visible when moving onto bubble',
       th.vis === 'visible' && th.op === '1', JSON.stringify(th));
 
+    // card-edge clamping: bubble stays inside its enclosing .specimen card with >= 12px margin
+    const cardClamp = await page.evaluate(() => {
+      const card = document.querySelector('.specimen').getBoundingClientRect();
+      const bub = document.querySelector('.corn-tooltip .corn-tooltip-bubble').getBoundingClientRect();
+      return { cardL: Math.round(card.left), bubL: Math.round(bub.left), cardR: Math.round(card.right), bubR: Math.round(bub.right) };
+    });
+    report.check('tooltip: clamps inside enclosing card container without left overflow',
+      cardClamp.bubL >= cardClamp.cardL + 11 && cardClamp.bubR <= cardClamp.cardR - 11, JSON.stringify(cardClamp));
+
     // edge clamping & vertical flip near top-left viewport corner
     await page.locator('h1').first().hover();
     await page.waitForTimeout(150);

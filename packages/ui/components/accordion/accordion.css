@@ -11,6 +11,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 16px 4px;
+  border-radius: var(--corn-radius-xs);
   list-style: none;
   font-weight: 500;
   cursor: pointer;
@@ -31,7 +32,7 @@
 .corn-accordion > summary:hover { color: var(--corn-accent-text); }
 .corn-accordion > summary:hover::after { border-color: var(--corn-accent-text); }
 .corn-accordion[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
-.corn-accordion > summary:focus-visible { outline: 2px solid var(--corn-focus); outline-offset: 2px; }
+.corn-accordion > summary:focus-visible { outline: 2px solid var(--corn-focus); outline-offset: -2px; }
 
 .corn-accordion::details-content {
   block-size: 0;
@@ -39,5 +40,5 @@
   transition: block-size var(--corn-dur-slow) var(--corn-ease-out), content-visibility var(--corn-dur-slow) allow-discrete;
 }
 .corn-accordion[open]::details-content { block-size: auto; }
-.corn-accordion-body { padding: 0 4px 18px; color: var(--corn-fg-muted); font-size: 0.875rem; }
+.corn-accordion-body { padding: 4px 4px 18px; color: var(--corn-fg-muted); font-size: 0.875rem; }
 :where(.corn-accordion-body > *) { margin: 0; }

@@ -1,9 +1,13 @@
 <!-- @example {"title": "可关闭 + 行动", "note": "点 × 关闭：缩小淡出后从 DOM 移除，并触发 corn:dismiss。", "js": true} -->
 <div class="corn-stack corn-narrow">
   <div class="corn-alert corn-alert-accent" data-corn-dismissible role="note">
-    <span class="corn-alert-icon" aria-hidden="true">!</span>
+    <span class="corn-alert-icon" aria-hidden="true">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.3 14 13.2H2L8 2.3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 6.4v2.9M8 11.3h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </span>
     <p class="corn-alert-title">有 2 个地块待确认收割日期</p>
-    <button type="button" class="corn-alert-close" data-corn-dismiss aria-label="关闭提示">×</button>
+    <button type="button" class="corn-alert-close" data-corn-dismiss aria-label="关闭提示">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
     <p class="corn-alert-body">确认后系统会自动排班。</p>
     <div class="corn-alert-actions">
       <a class="corn-arrow-link" href="#confirm">去确认 <span aria-hidden="true">→</span></a>

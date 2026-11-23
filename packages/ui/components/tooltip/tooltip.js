@@ -21,7 +21,7 @@
   function position(tip) {
     var bub = bubbleOf(tip);
     if (!bub) return;
-    var EDGE = 8, GAP = 12;
+    var EDGE = 12, GAP = 12;
     var tr = tip.getBoundingClientRect();
     var bw = bub.offsetWidth, bh = bub.offsetHeight;
     if (!bw || !bh) return;
@@ -34,8 +34,17 @@
     }
     if (actual !== pref) tip.setAttribute('data-actual-placement', actual);
     else tip.removeAttribute('data-actual-placement');
+    var minX = EDGE, maxX = window.innerWidth - EDGE;
+    for (var el = tip.parentNode; el && el.nodeType === 1 && el !== document.body; el = el.parentNode) {
+      var cs = getComputedStyle(el);
+      if (cs.overflowX !== 'visible' || (cs.borderRadius !== '0px' && (cs.borderLeftWidth !== '0px' || cs.backgroundColor !== 'rgba(0, 0, 0, 0)'))) {
+        var r = el.getBoundingClientRect();
+        var a = Math.max(minX, r.left + EDGE), b = Math.min(maxX, r.right - EDGE);
+        if (b - a >= bw && tr.right > a && tr.left < b) { minX = a; maxX = b; break; }
+      }
+    }
     var ideal = tr.left + tr.width / 2 - bw / 2;
-    var clamped = Math.min(Math.max(EDGE, ideal), Math.max(EDGE, window.innerWidth - EDGE - bw));
+    var clamped = Math.min(Math.max(minX, ideal), Math.max(minX, maxX - bw));
     bub.style.setProperty('--_shift', Math.round(clamped - ideal) + 'px');
   }
 

@@ -5,8 +5,10 @@ body:has(dialog[open]) { overflow: hidden; }
 .corn-dialog {
   box-sizing: border-box;
   width: min(480px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
   max-height: calc(100vh - 64px);
   max-height: calc(100dvh - 64px);
+  margin: auto;
   padding: 0;
   border: 1px solid var(--corn-border);
   border-radius: var(--corn-radius-lg);
@@ -48,6 +50,7 @@ body:has(dialog[open]) { overflow: hidden; }
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 26px 28px 8px;
 }
 :where(.corn-dialog-body > * + *) { margin-top: 10px; }
