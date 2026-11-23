@@ -1,6 +1,7 @@
 // Extended UX regressions: multi-component Playground, directory mode/class/URL
 // persistence, component cob status, colors contrast table, Theme Studio & light-stage contrast.
-import { contrast } from '../lib.mjs';
+import { contrast, openFixture, fixturePage } from '../lib.mjs';
+import { multiWorkbenches } from './workbench-docs.mjs';
 
 // Forward-compatible select helper: drives both native <select> and
 // [data-corn-select] enhanced comboboxes (.corn-select-native has pointer-events:none).
@@ -36,6 +37,21 @@ export async function uxExtras({ browser, base, report, errors }) {
     });
     await pickSelect(page, '#wb-as', 'button');
     await pickSelect(page, '#wb-state', 'normal');
+    await pickSelect(page, '#wb-variant', 'danger-solid');
+    await pickSelect(page, '#wb-size', 'xs');
+    const extraBtn = await page.evaluate(() => {
+      const b = document.querySelector('[data-wb-stage] button');
+      return { cls: b?.className || '', code: document.querySelector('[data-wb-code]').textContent };
+    });
+    await page.evaluate(() => {
+      let destroys = 0, renders = 0;
+      const orig = window.Corn.destroy;
+      window.Corn.destroy = (r) => { destroys++; return orig(r); };
+      new MutationObserver(() => { renders++; }).observe(document.querySelector('[data-wb-stage]'), { childList: true });
+      window.__wbStats = () => ({ destroys, renders });
+    });
+    await pickSelect(page, '#wb-size', 'default');
+    const wbStats = await page.evaluate(() => window.__wbStats());
     await pickSelect(page, '#wb-icon', 'only');
     const iconBtn = await page.evaluate(() => {
       const b = document.querySelector('[data-wb-stage] button.corn-btn-icon');
@@ -47,11 +63,13 @@ export async function uxExtras({ browser, base, report, errors }) {
       cls: document.querySelector('[data-wb-stage]').classList.contains('corn-dark'),
       pressed: document.querySelector('[data-wb-surface] [data-surface="dark"]').getAttribute('aria-pressed')
     }));
-    report.check('wb button: syntax highlight + <a> link + icon-only + dark stage',
+    report.check('wb button: highlight + danger-solid/xs + single render + destroy + link + icon + dark stage',
       hasHl && !!linkBtn && linkBtn.dis === 'true' && linkBtn.code.includes('<a ') &&
+      extraBtn.cls === 'corn-btn corn-btn-danger-solid corn-btn-xs' &&
+      wbStats.destroys === 1 && wbStats.renders === 1 &&
       !!iconBtn && iconBtn.hasSvg && iconBtn.aria === '保存设置' &&
       stageDark.cls && stageDark.pressed === 'true',
-      JSON.stringify({ hasHl, linkBtn: !!linkBtn, iconBtn: !!iconBtn, stageDark }));
+      JSON.stringify({ hasHl, extraBtn: extraBtn.cls, wbStats, iconBtn: !!iconBtn, stageDark }));
 
     // Global dark mode + explicit light stage toggle yields real light paper RGB
     await page.evaluate(() => document.documentElement.setAttribute('data-corn-theme', 'dark'));
@@ -78,75 +96,7 @@ export async function uxExtras({ browser, base, report, errors }) {
   }
 
   /* === multi-component Playgrounds: tag, alert, progress, card ============== */
-  {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    const page = await ctx.newPage();
-    page.on('pageerror', (e) => errors.push('wb-multi: ' + e.message));
-
-    await page.goto(base + 'components/tag.html');
-    await pickSelect(page, '#wb-dot', 'live');
-    await pickSelect(page, '#wb-tone', 'danger');
-    const tagRes = await page.evaluate(() => {
-      const el = document.querySelector('[data-wb-stage] .corn-tag');
-      return el && el.classList.contains('corn-tag-live') && el.classList.contains('corn-tag-danger') &&
-        document.querySelector('[data-wb-code]').textContent === el.outerHTML;
-    });
-    report.check('wb tag: live dot + tone + exact HTML', !!tagRes);
-
-    await page.goto(base + 'components/alert.html');
-    await pickSelect(page, '#wb-dismissible', 'yes');
-    const alertRes = await page.evaluate(() => {
-      const el = document.querySelector('[data-wb-stage] .corn-alert');
-      const svg = el && el.querySelector('.corn-alert-icon svg');
-      return el && el.hasAttribute('data-corn-dismissible') && !!el.querySelector('[data-corn-dismiss] svg') &&
-        !!svg && svg.getAttribute('width') === '15' &&
-        document.querySelector('[data-wb-code]').textContent === el.outerHTML;
-    });
-    report.check('wb alert: 15x15 SVG icon + dismissible hook + exact HTML', !!alertRes);
-
-    await page.goto(base + 'components/progress.html');
-    const progRange = await page.evaluate(() => document.getElementById('wb-value').classList.contains('corn-range'));
-    await pickSelect(page, '#wb-kind', 'spinner');
-    await pickSelect(page, '#wb-size', 'lg');
-    const progRes = await page.evaluate(() => {
-      const el = document.querySelector('[data-wb-stage] .corn-spinner-lg');
-      return !!el && document.querySelector('[data-wb-code]').textContent === el.outerHTML;
-    });
-    report.check('wb progress: corn-range + spinner mode + exact HTML', progRange && !!progRes);
-
-    await page.goto(base + 'components/card.html');
-    await pickSelect(page, '#wb-kind', 'well');
-    await pickSelect(page, '#wb-footer', 'yes');
-    const cardRes = await page.evaluate(() => {
-      const el = document.querySelector('[data-wb-stage] .corn-well');
-      return !!el && !!el.querySelector('.corn-card-foot') &&
-        document.querySelector('[data-wb-code]').textContent === el.outerHTML;
-    });
-    report.check('wb card: well variant + footer + exact HTML', !!cardRes);
-
-    await page.goto(base + 'components/badge.html');
-    await pickSelect(page, '#wb-tone', 'brand');
-    await pickSelect(page, '#wb-mode', 'dot');
-    const badgeRes = await page.evaluate(() => {
-      const el = document.querySelector('[data-wb-stage] .corn-badge-dot');
-      return !!el && el.classList.contains('corn-badge-brand') &&
-        document.querySelectorAll('[data-wb-code] .tk-t').length > 0 &&
-        document.querySelector('[data-wb-code]').textContent === el.outerHTML;
-    });
-    report.check('wb badge: tone + dot mode + highlight + exact HTML', !!badgeRes);
-
-    await page.goto(base + 'components/avatar.html');
-    await pickSelect(page, '#wb-size', 'lg');
-    await pickSelect(page, '#wb-shape', 'square');
-    const avatarRes = await page.evaluate(() => {
-      const el = document.querySelector('[data-wb-stage] .corn-avatar-lg');
-      return !!el && el.classList.contains('corn-avatar-square') &&
-        document.querySelectorAll('[data-wb-code] .tk-t').length > 0 &&
-        document.querySelector('[data-wb-code]').textContent === el.outerHTML;
-    });
-    report.check('wb avatar: size + square + highlight + exact HTML', !!avatarRes);
-    await ctx.close();
-  }
+  await multiWorkbenches({ browser, base, report, errors, pickSelect });
 
   /* === component directory: CSS/JS mode, class search, URL persistence ====== */
   {
@@ -198,10 +148,19 @@ export async function uxExtras({ browser, base, report, errors }) {
       hydrated.q === 'corn-btn' && hydrated.group === 'action' && hydrated.modePressed === 'true' &&
       hydrated.names.join(',') === 'button', JSON.stringify(hydrated));
 
-    // Component cob hover/focus updates status hint
+    // Component cob hover/focus updates status hint + search aliases (skeleton/spinner/divider)
     await page.locator('.cob-components .cob-k-label').first().focus();
     const hint = await page.textContent('.site-hero-art .cob-status');
     report.check('dir: component cob focus shows full title hint', /components\//.test(hint), hint);
+    await page.goto(base + 'components/index.html');
+    const aliasHits = [];
+    for (const [kw, exp] of [['skeleton', 'progress'], ['spinner', 'progress'], ['divider', 'surface']]) {
+      await page.fill('#comp-filter-q', kw);
+      const vis = await page.evaluate(() => [...document.querySelectorAll('.comp-card:not([hidden])')].map((c) => c.dataset.component));
+      aliasHits.push(vis.includes(exp));
+    }
+    report.check('dir: skeleton/spinner/divider search aliases match progress & surface',
+      aliasHits.every(Boolean), JSON.stringify(aliasHits));
     await ctx.close();
   }
 
@@ -259,28 +218,38 @@ export async function uxExtras({ browser, base, report, errors }) {
       ts.code.includes('--corn-radius-md: 10px') && ts.copied === ts.code,
       JSON.stringify({ maize: ts.maize, husk: ts.husk, radius: ts.radius, badges: ts.badges, dogfood: ts.dogfood }));
 
-    // Global dark mode -> Theme Studio light preview stays true light paper with readable brand tag
+    // Global dark mode -> Theme Studio dark contrast + light preview + pasted CSS dark-mode safety
     await page.evaluate(() => document.documentElement.setAttribute('data-corn-theme', 'dark'));
     await page.waitForTimeout(350);
     await page.click('[data-ts-surface="dark"]');
     await page.waitForTimeout(350);
-    const tsDarkBg = await page.evaluate(() => getComputedStyle(document.querySelector('[data-ts-preview]')).backgroundColor);
+    const tsDark = await page.evaluate(() => ({
+      bg: getComputedStyle(document.querySelector('[data-ts-preview]')).backgroundColor,
+      contrastText: document.querySelector('[data-ts-contrast]').textContent
+    }));
     await page.click('[data-ts-surface="light"]');
     await page.waitForTimeout(350);
     const tsLight = await page.evaluate(() => {
       const pv = document.querySelector('[data-ts-preview]');
-      const tag = pv.querySelector('.corn-tag-brand');
-      return {
-        bg: getComputedStyle(pv).backgroundColor,
-        tagFg: getComputedStyle(tag).color,
-        lightCls: pv.classList.contains('corn-light'),
-        darkCls: pv.classList.contains('corn-dark')
-      };
+      return { bg: getComputedStyle(pv).backgroundColor, tagFg: getComputedStyle(pv.querySelector('.corn-tag-brand')).color,
+        lightCls: pv.classList.contains('corn-light'), darkCls: pv.classList.contains('corn-dark') };
     });
-    report.check('theme-studio: global dark -> light preview stays light paper + contrast ≥ 4.5',
-      isDarkRgb(tsDarkBg) && isLightRgb(tsLight.bg) && tsLight.lightCls && !tsLight.darkCls &&
-      contrast(tsLight.tagFg, tsLight.bg) >= 4.5,
-      JSON.stringify({ tsDarkBg, tsLight, ratio: contrast(tsLight.tagFg, tsLight.bg).toFixed(2) }));
+    report.check('theme-studio: dark contrast uses dark bg + light preview stays light ≥4.5',
+      isDarkRgb(tsDark.bg) && tsDark.contrastText.includes('深底') && !tsDark.contrastText.includes('浅底') &&
+      isLightRgb(tsLight.bg) && tsLight.lightCls && !tsLight.darkCls && contrast(tsLight.tagFg, tsLight.bg) >= 4.5,
+      JSON.stringify({ tsDark, tsLight }));
+    // Paste exported CSS into dark fixture: dark --corn-brand-text contrast stays ≥4.5
+    const fxHtml = fixturePage(`<style>${ts.code}</style><span class="corn-tag corn-tag-brand">运行中</span>`, { theme: 'dark' });
+    const { page: fx, problems: fxErrs } = await openFixture(ctx, base, fxHtml);
+    const pastedDark = await fx.evaluate(() => ({
+      bg: getComputedStyle(document.body).backgroundColor,
+      fg: getComputedStyle(document.querySelector('.corn-tag-brand')).color,
+      hasBrandTextOverride: document.querySelector('style').textContent.includes('--corn-brand-text')
+    }));
+    report.check('theme-studio: exported CSS keeps dark-mode brand-text contrast ≥4.5',
+      fxErrs.length === 0 && !pastedDark.hasBrandTextOverride && isDarkRgb(pastedDark.bg) &&
+      contrast(pastedDark.fg, pastedDark.bg) >= 4.5,
+      JSON.stringify({ ...pastedDark, ratio: contrast(pastedDark.fg, pastedDark.bg).toFixed(2) }));
     await ctx.close();
   }
 }

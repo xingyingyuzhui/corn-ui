@@ -14,6 +14,7 @@ CSS_COMMENTS = re.compile(r"/\*.*?\*/", re.S)
 CORN_CLASS = re.compile(r"(?<![\w-])(\.corn-[a-z][a-z0-9-]*)")
 CORN_HOOK = re.compile(r"\b(data-corn-[a-z0-9-]+)\b")
 COB_ABBR = {"tabs": "页签", "menu": "菜单", "empty": "空态", "tooltip": "气泡"}
+SEARCH_ALIASES = {"progress": ["skeleton", "骨架屏", "spinner", "加载"], "surface": ["divider", "分割线"]}
 
 
 def _rgba(value: str):
@@ -254,7 +255,7 @@ class Directives:
         css_text = CSS_COMMENTS.sub("", c.css.read_text(encoding="utf-8"))
         classes = list(dict.fromkeys(CORN_CLASS.findall(css_text)))
         hooks = list(dict.fromkeys(CORN_HOOK.findall(css_text + "\n" + "\n".join(e.code for e in c.examples))))
-        return " ".join([c.title, c.name, c.summary] + classes + hooks)
+        return " ".join([c.title, c.name, c.summary] + classes + hooks + SEARCH_ALIASES.get(c.name, []))
 
     def component_grid(self):
         blocks = []

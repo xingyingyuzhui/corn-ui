@@ -40,8 +40,12 @@ export default async function codePop({ browser, base, dist, report }) {
     const mctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await mctx.newPage();
     await page.goto(base + 'components/button.html');
-    await page.evaluate(() => document.querySelectorAll('[data-reveal]').forEach((e) => e.classList.add('is-in')));
+    await page.evaluate(() => {
+      document.querySelectorAll('[data-reveal]').forEach((e) => e.classList.add('is-in'));
+      window.scrollTo(0, 520);
+    });
     await page.waitForTimeout(200);
+    const beforeY = await page.evaluate(() => window.scrollY);
     await page.locator('.code-trigger').first().click();
     await page.waitForTimeout(260);
     const sheet = await page.evaluate(() => {
@@ -50,20 +54,44 @@ export default async function codePop({ browser, base, dist, report }) {
       const cls = pop.querySelector('.code-pop-close').getBoundingClientRect();
       return {
         mode: pop.getAttribute('data-mode'),
+        modal: pop.getAttribute('aria-modal'),
+        locked: document.documentElement.hasAttribute('data-code-pop-locked'),
+        bodyPos: getComputedStyle(document.body).position,
+        bodyTop: parseFloat(document.body.style.top) || 0,
+        yOpen: window.scrollY,
         h: r.height,
         bottom: r.bottom,
         closeW: cls.width,
         closeH: cls.height
       };
     });
-    report.check('code-pop @390: 75svh bottom sheet + 40x40 close target',
-      sheet.mode === 'sheet' && sheet.h >= 844 * 0.7 && sheet.bottom >= 840 &&
-      sheet.closeW >= 40 && sheet.closeH >= 40, JSON.stringify(sheet));
+    await page.mouse.move(195, 60);
+    await page.mouse.wheel(0, 240);
+    await page.evaluate(() => window.scrollBy(0, 160));
+    await page.waitForTimeout(100);
+    const lockedY = await page.evaluate(() => window.scrollY);
+    report.check('code-pop @390: 75svh bottom sheet + aria-modal + scroll lock + 40x40 close',
+      sheet.mode === 'sheet' && sheet.modal === 'true' && sheet.locked && sheet.bodyPos === 'fixed' &&
+      sheet.bodyTop < 0 && lockedY === 0 && sheet.yOpen === 0 && sheet.h >= 844 * 0.7 && sheet.bottom >= 840 &&
+      sheet.closeW >= 40 && sheet.closeH >= 40, JSON.stringify({ beforeY, lockedY, sheet }));
 
     // Switch to CSS tab -> persisted in sessionStorage -> reused on next trigger
     await page.click('#code-pop [data-kind="css"]');
     await page.click('#code-pop [data-pop-close]');
     await page.waitForTimeout(260);
+    const unlocked = await page.evaluate(() => {
+      const yRestored = window.scrollY;
+      window.scrollBy(0, 120);
+      return {
+        modal: document.getElementById('code-pop').getAttribute('aria-modal'),
+        locked: document.documentElement.hasAttribute('data-code-pop-locked'),
+        yRestored,
+        scrolled: window.scrollY > yRestored
+      };
+    });
+    report.check('code-pop @390: close restores aria-modal=false, scroll position and scrolling',
+      unlocked.modal === 'false' && !unlocked.locked &&
+      Math.abs(unlocked.yRestored + sheet.bodyTop) <= 2 && unlocked.scrolled, JSON.stringify(unlocked));
     await page.locator('.code-trigger').nth(1).click();
     await page.waitForTimeout(260);
     const tabMem = await page.evaluate(() => ({

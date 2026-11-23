@@ -1,5 +1,5 @@
 /* Shared hero behaviour: [data-split] char-by-char titles, [data-cob]
-   interactive kernel cobs (generation, wave, ripple, palette copy). Loads
+   interactive kernel cobs (wave, ripple, palette copy). Loads
    before site.js; init waits for DOMContentLoaded so corn.js is ready. */
 (function () {
   'use strict';
@@ -24,10 +24,8 @@
     }
 
     /* data-cob: kernels wave on load, ripple from clicks, glow on hover. */
-    var cobs = [];
     document.querySelectorAll('[data-cob]').forEach(function (cob) {
       var cols = parseInt(cob.getAttribute('data-cols') || '0', 10);
-      var nRows = parseInt(cob.getAttribute('data-rows') || '0', 10);
       var kernels = [];
       function place(k, r, c) {
         k.style.setProperty('--row', r);
@@ -36,34 +34,21 @@
         k.dataset.col = c;
         kernels.push(k);
       }
-      if (!cob.children.length && cols && nRows) {
-        // bare cob: generate nRows x cols kernels, ~1 in 6 ripened
-        for (var r = 0; r < nRows; r++) {
-          for (var c = 0; c < cols; c++) {
-            var k = document.createElement('i');
-            if ((r * 7 + c * 3) % 6 === 0) k.className = 'is-ripe';
-            cob.appendChild(k);
-            place(k, r, c);
-          }
-        }
+      var rowEls = cob.querySelectorAll('.cob-row');
+      if (rowEls.length) {
+        rowEls.forEach(function (row, ri) {
+          if (ri % 2) row.classList.add('cob-row-odd');
+          Array.prototype.forEach.call(row.children, function (k, ci) { place(k, ri, ci); });
+        });
       } else {
-        var rowEls = cob.querySelectorAll('.cob-row');
-        if (rowEls.length) {
-          rowEls.forEach(function (row, ri) {
-            if (ri % 2) row.classList.add('cob-row-odd');
-            Array.prototype.forEach.call(row.children, function (k, ci) { place(k, ri, ci); });
-          });
-        } else {
-          Array.prototype.forEach.call(cob.children, function (k, i) {
-            var rr = cols ? Math.floor(i / cols) : 0;
-            if (rr % 2) k.classList.add('cob-row-odd');
-            place(k, rr, cols ? i % cols : i);
-          });
-        }
+        Array.prototype.forEach.call(cob.children, function (k, i) {
+          var rr = cols ? Math.floor(i / cols) : 0;
+          if (rr % 2) k.classList.add('cob-row-odd');
+          place(k, rr, cols ? i % cols : i);
+        });
       }
       if (cols) cob.style.setProperty('--k-cols', String(cols));
       if (!kernels.length) return;
-      cobs.push({ el: cob, kernels: kernels });
 
       if (!calm) kernels.forEach(function (k) { k.classList.add('corn-wave'); });
       var cobStatus = cob.parentElement && cob.parentElement.querySelector('.cob-status');
@@ -82,7 +67,7 @@
         });
       }
       cob.addEventListener('click', function (e) {
-        var k = e.target.closest('i, .cob-k');
+        var k = e.target.closest('.cob-k');
         if (!k || !cob.contains(k)) return;
         // Palette kernels: copy the token and flash the status line. Links
         // navigate normally; swatch-style [data-copy] handled here only.
@@ -104,26 +89,6 @@
           x.style.setProperty('--row', Math.abs(x.dataset.row - r0));
           x.style.setProperty('--col', Math.abs(x.dataset.col - c0));
           Corn.replay(x, 'corn-wave');
-        });
-      });
-    });
-
-    // [data-cob-scatter="#id"]: ripple outward from the cob's centre.
-    document.querySelectorAll('[data-cob-scatter]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        if (calm) return;
-        var sel = btn.getAttribute('data-cob-scatter');
-        var found = cobs.filter(function (c) { return c.el.matches(sel); })[0];
-        if (!found) return;
-        var mr = 0, mc = 0;
-        found.kernels.forEach(function (k) {
-          mr = Math.max(mr, Number(k.dataset.row));
-          mc = Math.max(mc, Number(k.dataset.col));
-        });
-        found.kernels.forEach(function (k) {
-          k.style.setProperty('--row', Math.abs(k.dataset.row - mr / 2));
-          k.style.setProperty('--col', Math.abs(k.dataset.col - mc / 2));
-          Corn.replay(k, 'corn-wave');
         });
       });
     });

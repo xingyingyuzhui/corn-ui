@@ -37,10 +37,10 @@
         { name: 'variant', label: '变体', type: 'select', value: 'ink', options: [
           ['ink', 'ink 墨'], ['maize', 'maize 玉米黄'], ['husk', 'husk 苞叶'],
           ['soft', 'soft 灰底'], ['ghost', 'ghost 描边'], ['danger', 'danger 危险'],
-          ['light', 'light 纸白（深底用）']
+          ['danger-solid', 'danger-solid 实底危险'], ['light', 'light 纸白（深底用）']
         ] },
         { name: 'size', label: '尺寸', type: 'select', value: 'default', options: [
-          ['sm', 'sm'], ['default', 'default'], ['lg', 'lg']
+          ['xs', 'xs'], ['sm', 'sm'], ['default', 'default'], ['lg', 'lg']
         ] },
         { name: 'state', label: '状态', type: 'select', value: 'normal', options: [
           ['normal', 'normal'], ['disabled', 'disabled'], ['busy', 'busy']
@@ -54,8 +54,8 @@
         { name: 'label', label: '文字', type: 'text', value: '保存设置', maxLength: 24 }
       ],
       build: function (v) {
-        var variant = pick(v.variant, ['ink', 'maize', 'husk', 'soft', 'ghost', 'danger', 'light'], 'ink');
-        var sizeMap = { sm: 'corn-btn-sm', lg: 'corn-btn-lg' };
+        var variant = pick(v.variant, ['ink', 'maize', 'husk', 'soft', 'ghost', 'danger', 'danger-solid', 'light'], 'ink');
+        var sizeMap = { xs: 'corn-btn-xs', sm: 'corn-btn-sm', lg: 'corn-btn-lg' };
         var isLink = v.as === 'link';
         var node = document.createElement(isLink ? 'a' : 'button');
         if (isLink) node.setAttribute('href', '#action');
@@ -63,7 +63,7 @@
         var label = v.label || '保存设置';
 
         if (v.icon === 'only') {
-          node.className = 'corn-btn-icon';
+          node.className = 'corn-btn-icon' + (v.size === 'xs' || v.size === 'sm' ? ' ' + sizeMap[v.size] : '');
           node.setAttribute('aria-label', label);
           node.appendChild(makeIcon('M8 3v10M3 8h10'));
           if (v.state === 'busy') node.setAttribute('aria-busy', 'true');

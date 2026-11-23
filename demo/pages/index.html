@@ -1,8 +1,8 @@
-<!-- {"title": "玉米 UI", "nav": ""} -->
+<!-- {"title": "玉米 UI", "nav": "", "styles": ["home.css"]} -->
 <section class="home-cover">
   <div class="home-theater" id="home-theater">
     <canvas class="home-canvas" id="home-canvas" aria-hidden="true"></canvas>
-    <img class="home-logo-fallback" id="home-logo" src="{{ROOT}}assets/images/corn-mascot.png" alt="Corn UI 玉米图标" fetchpriority="high">
+    <img class="home-logo-fallback" id="home-logo" src="{{ROOT}}assets/images/corn-mascot.png" alt="Corn UI 玉米图标" width="512" height="512" fetchpriority="high">
   </div>
   <div class="home-cover-foot">
     <div class="hero-copy">
@@ -104,15 +104,14 @@
             <button type="button" class="home-copy-btn" data-copy-target="qs-cdn">复制</button>
             <button type="button" class="code-trigger code-trigger-dark" aria-haspopup="dialog" aria-expanded="false" data-code-title="CDN 引入" data-code-html="qs-cdn"><span>代码</span></button>
           </div></div>
-<pre><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@corn-ui/tokens/corn-tokens.css"&gt;
-&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@corn-ui/css/corn.css"&gt;
-&lt;script src="https://cdn.jsdelivr.net/npm/@corn-ui/css/corn.js" defer&gt;&lt;/script&gt;</code></pre>
-        <template id="qs-cdn" data-lang="html">&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@corn-ui/tokens/corn-tokens.css"&gt;
-&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@corn-ui/css/corn.css"&gt;
-&lt;script src="https://cdn.jsdelivr.net/npm/@corn-ui/css/corn.js" defer&gt;&lt;/script&gt;</template>
+<pre><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@corn-ui/tokens@0.1.0/corn-tokens.min.css"&gt;
+&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@corn-ui/css@0.1.0/corn.min.css"&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/@corn-ui/css@0.1.0/corn.min.js" defer&gt;&lt;/script&gt;</code></pre>
+        <template id="qs-cdn" data-lang="html">&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@corn-ui/tokens@0.1.0/corn-tokens.min.css"&gt;
+&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@corn-ui/css@0.1.0/corn.min.css"&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/@corn-ui/css@0.1.0/corn.min.js" defer&gt;&lt;/script&gt;</template>
       </div>
     </div>
   </div>
 </section>
-<link rel="stylesheet" href="{{ROOT}}assets/css/home.css">
 <script type="module" src="{{ROOT}}assets/js/home.js"></script>

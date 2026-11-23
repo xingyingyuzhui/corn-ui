@@ -7,7 +7,7 @@
   border-radius: var(--corn-radius-lg);
   background: var(--corn-bg-subtle);
   scroll-margin-top: 80px;
-  transition: border-color var(--corn-dur) var(--corn-ease);
+  transition: border-color var(--corn-dur) var(--corn-ease), box-shadow var(--corn-dur) var(--corn-ease);
 }
 .specimen:target { border-color: var(--corn-accent-text); }
 .specimen:has(.code-trigger[aria-expanded="true"]) { border-color: var(--corn-accent-text); }
