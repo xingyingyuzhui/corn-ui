@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build Corn UI.
 
-  python3 scripts/build.py           regenerate corn-tokens.css / corn.css / corn.js
-                                     and the static demo site in dist/
+  python3 scripts/build.py           regenerate tokens, CSS/JS bundles, multi-platform
+                                     exports, AI catalog, and the static demo site in dist/
   python3 scripts/build.py --check   only verify the in-tree generated files are
                                      up to date (exit 1 if stale); writes nothing
 
@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from corn_build import catalog, tokens_export  # noqa: E402
 from corn_build.bundle import extra_generated_files  # noqa: E402
 from corn_build.paths import DIST, BuildError, rel  # noqa: E402
 from corn_build.site import Site, generated_files, stale  # noqa: E402
@@ -23,7 +24,18 @@ def all_generated(site: Site) -> dict:
     return {
         **generated_files(site.data, site.components),
         **extra_generated_files(site.data, site.components),
+        **tokens_export.generated_files(site.data),
+        **catalog.generated_files(site.data, site.components, site.groups),
     }
+
+
+def _write_if_changed(files: dict, copy_to_dist: bool = False) -> None:
+    for path, text in files.items():
+        if not path.exists() or path.read_text(encoding="utf-8") != text:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        if copy_to_dist:
+            (DIST / "assets" / "corn" / path.name).write_text(text, encoding="utf-8")
 
 
 def main() -> int:
@@ -39,11 +51,9 @@ def main() -> int:
             print("generated files up to date" if not bad else f"{len(bad)} stale file(s)")
             return 1 if bad else 0
         site.build()
-        extras = extra_generated_files(site.data, site.components)
-        for path, text in extras.items():
-            if not path.exists() or path.read_text(encoding="utf-8") != text:
-                path.write_text(text, encoding="utf-8")
-            (DIST / "assets" / "corn" / path.name).write_text(text, encoding="utf-8")
+        _write_if_changed(extra_generated_files(site.data, site.components), copy_to_dist=True)
+        _write_if_changed(tokens_export.generated_files(site.data))
+        _write_if_changed(catalog.generated_files(site.data, site.components, site.groups))
     except BuildError as exc:
         print(f"build error: {exc}", file=sys.stderr)
         return 1

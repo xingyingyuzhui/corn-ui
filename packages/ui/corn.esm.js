@@ -1128,5 +1128,6 @@ export const afterAnimation = call('afterAnimation');
 export const toast = call('toast');
 export const copyText = call('copyText', Promise.resolve(false));
 export const closeDialog = call('closeDialog');
+export const closeDrawer = call('closeDrawer');
 export { Corn };
 export default Corn;

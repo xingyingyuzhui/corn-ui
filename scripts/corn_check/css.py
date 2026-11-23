@@ -9,15 +9,34 @@ from corn_build.paths import (
     LAYER_ORDER,
     TOKENS_CSS,
     TOKENS_MIN_CSS,
+    TOKENS_TAILWIND_CSS,
     UI_SRC,
     rel,
 )
 
-COLOR = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|lab)\(|(?<![\w-])(?:white|black)(?![\w-])")
+NAMED_COLORS = (
+    "white|black|red|blue|green|yellow|orange|purple|pink|gray|grey|silver|gold|"
+    "navy|teal|aqua|cyan|magenta|lime|maroon|olive|indigo|violet|brown|beige|ivory|"
+    "coral|salmon|crimson|tomato|khaki|wheat|tan|plum|orchid|turquoise|skyblue|"
+    "steelblue|slategray|slategrey|lightgray|lightgrey|darkgray|darkgrey|dimgray|"
+    "dimgrey|whitesmoke|snow|aliceblue|ghostwhite|seashell|linen|cornsilk|lavender|"
+    "mintcream|honeydew|azure|rebeccapurple|cornflowerblue"
+)
+COLOR = re.compile(
+    rf"#[0-9a-fA-F]{{3,8}}\b"
+    rf"|\b(?:rgba?|hsla?|oklch|oklab|lch|lab|hwb|color)\("
+    rf"|(?<![\w-])(?:{NAMED_COLORS})(?![\w-])",
+    re.I,
+)
+STRING = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
 
 
 def strip_comments(text):
     return re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+
+
+def _strip_strings(text):
+    return STRING.sub('""', text)
 
 
 def balanced(text):
@@ -53,9 +72,13 @@ def check(report):
     for path in library_css():
         body = strip_comments(path.read_text(encoding="utf-8"))
         for n, line in enumerate(body.splitlines(), 1):
-            if COLOR.search(line):
+            if COLOR.search(_strip_strings(line)):
                 report.fail(f"css: literal colour in {rel(path)}:{n}: {line.strip()} (use a token)")
-    every = list(library_css()) + [CORN_CSS, CORN_MIN_CSS, TOKENS_CSS, TOKENS_MIN_CSS] + sorted(DEMO_ASSETS.rglob("*.css"))
+    every = (
+        list(library_css())
+        + [CORN_CSS, CORN_MIN_CSS, TOKENS_CSS, TOKENS_MIN_CSS, TOKENS_TAILWIND_CSS]
+        + sorted(DEMO_ASSETS.rglob("*.css"))
+    )
     for path in every:
         err = balanced(path.read_text(encoding="utf-8"))
         if err:

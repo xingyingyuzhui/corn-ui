@@ -15,8 +15,9 @@
     "preview": "python3 scripts/build.py && python3 -m http.server 4789 --bind 127.0.0.1 --directory dist",
     "demo": "python3 scripts/build.py && python3 -m http.server 4789 --bind 127.0.0.1 --directory dist",
     "check": "python3 scripts/check.py",
+    "test:unit": "python3 -m unittest discover -s tests/unit -v",
     "test:e2e": "node tests/e2e/run.mjs",
-    "test": "python3 scripts/check.py && node tests/e2e/run.mjs"
+    "test": "python3 scripts/check.py && python3 -m unittest discover -s tests/unit -v && node tests/e2e/run.mjs"
   },
   "devDependencies": {
     "playwright": "1.64.0"
