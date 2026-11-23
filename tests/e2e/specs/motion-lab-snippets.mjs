@@ -43,7 +43,7 @@ export default async function labSnippets({ browser, base, report }) {
     await page.waitForTimeout(1400);
     const t1 = await page.evaluate(() => document.querySelector('#mfx-cob i').style.transform);
     report.check('snippet field: mode buttons work', t0 !== t1, `${t0} vs ${t1}`);
-    await page.screenshot({ path: '/tmp/corn-motion-snippet-field.png' });
+    if (process.env.CORN_SCREENSHOTS === '1') await page.screenshot({ path: '/tmp/corn-motion-snippet-field.png' });
     await ctx.close();
   }
 
@@ -80,7 +80,7 @@ export default async function labSnippets({ browser, base, report }) {
     await page.waitForTimeout(400);
     const n = await page.evaluate(() => document.querySelector('#mfx-type span').getAnimations().length);
     report.check('snippet type: gust animates', n > 0, `${n} anims`);
-    await page.screenshot({ path: '/tmp/corn-motion-snippet-type.png' });
+    if (process.env.CORN_SCREENSHOTS === '1') await page.screenshot({ path: '/tmp/corn-motion-snippet-type.png' });
     await ctx.close();
   }
 }

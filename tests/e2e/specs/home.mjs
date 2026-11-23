@@ -24,24 +24,32 @@ export default async function home({ browser, base, report }) {
     const img = document.getElementById('home-logo');
     const a = document.getElementById('home-theater').__homeArt;
     const h1 = document.querySelector('.hero-copy h1');
+    const tag = document.querySelector('.home-tagline');
+    const dots = [...document.querySelectorAll('[data-home-shape]')];
+    const ctas = [...document.querySelectorAll('.home-cover a.corn-btn')].map((x) => x.getAttribute('href'));
+    const dls = [...document.querySelectorAll('#home-start a[download]')].map((x) => x.getAttribute('download'));
+    const startText = document.getElementById('home-start').textContent;
     return {
       imgOk: img.complete && img.naturalWidth > 0 && img.src.includes('corn-mascot.png'),
       h1: document.querySelectorAll('h1').length,
-      h1sr: !!h1 && h1.getAttribute('aria-label') === h1.textContent &&
-        !!document.querySelector('.hero-copy.corn-sr-only'),
-      dots: document.querySelectorAll('[data-home-shape]').length,
-      noExtra: !document.querySelector('#home-play, [data-home-shape="scatter"], ' +
-        '.home-cover :is(.home-masthead, .home-tagline, .corn-dark), .hero-card, .home-press'),
-      ctas: document.querySelectorAll('.home-cover a.corn-btn').length,
-      cta: document.querySelector('.home-cta').getAttribute('href'),
+      h1Vis: !!h1 && h1.getAttribute('aria-label') === h1.textContent && h1.getBoundingClientRect().height > 16,
+      tagVis: !!tag && tag.getBoundingClientRect().height > 10 && tag.getBoundingClientRect().bottom <= innerHeight,
+      dots: dots.length,
+      dotLabels: dots.every((b) => b.textContent.trim().length > 0),
+      ctas,
+      dls,
+      hasPkg: startText.includes('pnpm add @corn-ui/tokens @corn-ui/css'),
+      hasCdn: startText.includes('cdn.jsdelivr.net/npm/@corn-ui/'),
+      hasRepo: !!document.querySelector('#home-start a[href*="github.com/"]'),
       ready: a && a.ready, n: a && a.particleCount
     };
   });
-  report.check('home: two dots, no play control, single CTA',
-    basics.dots === 2 && basics.noExtra && basics.ctas === 1 && basics.cta === 'components/index.html',
-    JSON.stringify(basics));
-  report.check('home: sr-only h1 + mascot asset', basics.h1 === 1 && basics.h1sr && basics.imgOk);
-  report.check('stage: canvas ready, kernels sampled', basics.ready && basics.n > 200, `${basics.n}`);
+  report.check('home: visible title, tagline, dual CTAs, labeled dots',
+    basics.h1 === 1 && basics.h1Vis && basics.tagVis && basics.dots === 2 && basics.dotLabels &&
+    basics.ctas.join(',') === 'components/index.html,#home-start', JSON.stringify(basics));
+  report.check('home: quickstart downloads, package, CDN and GitHub links',
+    basics.dls.length === 3 && basics.hasPkg && basics.hasCdn && basics.hasRepo, JSON.stringify(basics.dls));
+  report.check('stage: mascot + canvas ready, kernels sampled', basics.imgOk && basics.ready && basics.n > 200, `${basics.n}`);
 
   /* --- rounded kernel sprites, not hard square pixels ----------------------- */
   const sprite = await page.evaluate(() => {
@@ -127,6 +135,29 @@ export default async function home({ browser, base, report }) {
   await page.waitForTimeout(400);
   const still2 = (await state()).pos;
   report.check('pointer: stationary cursor still animates', still1 !== still2);
+
+  /* --- idle sleep + instant wakeup ------------------------------------------- */
+  await page.mouse.move(5, 5); // leave stage
+  await page.evaluate(() => document.getElementById('home-theater').__homeArt.setIdleMs(500));
+  await page.waitForTimeout(1000);
+  const sl1 = await page.evaluate(() => {
+    const a = document.getElementById('home-theater').__homeArt;
+    return { sleeping: a.sleeping, frames: a.frameCount };
+  });
+  await page.waitForTimeout(300);
+  const sl2 = await page.evaluate(() => document.getElementById('home-theater').__homeArt.frameCount);
+  await page.click('[data-home-shape="word"]');
+  await page.waitForTimeout(250);
+  const sl3 = await page.evaluate(() => {
+    const a = document.getElementById('home-theater').__homeArt;
+    return { sleeping: a.sleeping, frames: a.frameCount };
+  });
+  report.check('idle: sleeps after inactivity, wakes on interaction',
+    sl1.sleeping && sl1.frames === sl2 && !sl3.sleeping && sl3.frames > sl2,
+    JSON.stringify({ sl1, sl2, sl3 }));
+  await page.evaluate(() => document.getElementById('home-theater').__homeArt.setIdleMs(8000));
+  await page.click('[data-home-shape="logo"]');
+  await page.waitForTimeout(1800);
 
   /* --- nav 减少动效 button gates EVERYTHING ------------------------------------ */
   await page.click('[data-site-toggle="motion"]'); // real user click
@@ -223,7 +254,7 @@ export default async function home({ browser, base, report }) {
   report.check('no-JS: transparent mascot + inert dots', fb.visible && !fb.art && fb.disabled, JSON.stringify(fb));
   await jc.close();
 
-  /* --- widths ---------------------------------------------------------------- */
+  /* --- widths + mobile reduced density --------------------------------------- */
   for (const w of [1280, 768, 390, 320]) {
     const nc = await browser.newContext({ viewport: { width: w, height: 844 } });
     const np = await nc.newPage();
@@ -231,9 +262,13 @@ export default async function home({ browser, base, report }) {
     await np.waitForTimeout(800);
     const sw = await np.evaluate(() => ({
       sw: document.documentElement.scrollWidth,
-      cta: document.querySelector('.home-cta').getBoundingClientRect().width > 0
+      cta: document.querySelector('.home-cta').getBoundingClientRect().width > 0,
+      n: document.getElementById('home-theater').__homeArt?.particleCount || 0
     }));
     report.check(`home @${w}: no overflow + CTA visible`, sw.sw <= w && sw.cta, `${sw.sw}px`);
+    if (w === 390) {
+      report.check('home @390: mobile lowers particle density', sw.n > 200 && sw.n < basics.n, `${sw.n} vs ${basics.n}`);
+    }
     await nc.close();
   }
   report.check('home: no page errors', errors.length === 0, errors.join('|'));

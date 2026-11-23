@@ -40,8 +40,8 @@
   height: calc(var(--fk, 12px) * 1.3);
   border-radius: var(--corn-radius-md);
   background: var(--corn-accent);
-  will-change: transform;
 }
+#mfx-field[data-running="true"] #mfx-cob i { will-change: transform; }
 #mfx-cob i.is-sage { background: color-mix(in srgb, var(--corn-accent) 62%, var(--corn-brand)); }
 
 /* Controls sit below the clipped field so nothing interactive is cropped. */

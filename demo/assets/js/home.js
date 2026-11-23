@@ -61,7 +61,6 @@ document.addEventListener('DOMContentLoaded', function () {
     stage.addEventListener('pointerleave', function () { art.setPointer(null); });
     stage.addEventListener('pointercancel', function () { art.setPointer(null); });
     window.addEventListener('scroll', function () { rect = null; }, { passive: true });
-    window.addEventListener('resize', function () { rect = null; });
 
     var lastPref = reduced();
     function onPref() {
@@ -70,29 +69,35 @@ document.addEventListener('DOMContentLoaded', function () {
       lastPref = now;
       art.setMotion(!now);
     }
-    new MutationObserver(onPref).observe(document.documentElement, { attributes: true, attributeFilter: ['data-corn-motion'] });
+    new MutationObserver(function (muts) {
+      onPref();
+      if (muts.some(function (m) { return m.attributeName === 'data-corn-theme'; })) art.wake();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-corn-motion', 'data-corn-theme'] });
     var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (mq.addEventListener) mq.addEventListener('change', onPref);
 
-    var inView = true; // IO + scroll + visibility all feed one gate on the renderer
+    var inView = true; // IO (or scroll fallback) + visibility feed one gate
     function updateActive() { art.setActive(inView && !document.hidden); }
-    function checkView() { // cheap geometric fallback; IO can lag on fast scrolls
-      var r = stage.getBoundingClientRect();
-      inView = r.bottom > 0 && r.top < (window.innerHeight || document.documentElement.clientHeight);
-      updateActive();
-    }
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (en) {
         inView = en[0].isIntersecting;
         updateActive();
       }).observe(stage);
+    } else {
+      window.addEventListener('scroll', function () {
+        var r = stage.getBoundingClientRect();
+        inView = r.bottom > 0 && r.top < (window.innerHeight || document.documentElement.clientHeight);
+        updateActive();
+      }, { passive: true });
     }
-    window.addEventListener('scroll', checkView, { passive: true });
     document.addEventListener('visibilitychange', updateActive);
     updateActive();
 
-    if ('ResizeObserver' in window) new ResizeObserver(function () { art.measure(); }).observe(stage);
-    window.addEventListener('resize', function () { art.measure(); });
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(function () { rect = null; art.measure(); }).observe(stage);
+    } else {
+      window.addEventListener('resize', function () { rect = null; art.measure(); });
+    }
 
     art.setMotion(!reduced()); // reduced: static logo pose, no RAF
     if (!reduced()) art.startIntro();
@@ -101,7 +106,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function boot() { // any sampling/stage failure leaves the real icon + dead controls
     try {
-      var src = sampleIcon(img);
+      var grid = window.innerWidth < 720 ? 34 : 48;
+      var src = sampleIcon(img, grid);
       if (!src) { fail(); return; }
       start(src);
     } catch (e) {
