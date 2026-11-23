@@ -108,11 +108,53 @@ async function testBrandRetheme(browser, base, report) {
   await ctx.close();
 }
 
+async function testDarkSurfaceHierarchy(browser, base, report) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const body = `
+    <div id="p-sunken" style="background:var(--corn-surface-sunken)">s</div>
+    <div id="p-sub" style="background:var(--corn-bg-subtle)">s</div>
+    <div id="p-bg" style="background:var(--corn-bg)">s</div>
+    <div id="p-surf" style="background:var(--corn-surface)">s</div>
+    <div id="p-raised" style="background:var(--corn-surface-raised)">s</div>
+    <div id="p-hover" style="background:var(--corn-surface-hover)">s</div>
+    <input id="ro-in" class="corn-input" value="ro" readonly>
+    <input id="ed-in" class="corn-input" value="ed">
+    <div class="corn-tabs" data-corn-segmented role="group" aria-label="m" id="dk-seg">
+      <button type="button" aria-pressed="true">A</button><button type="button" aria-pressed="false">B</button>
+    </div>
+  `;
+  const { page, problems } = await openFixture(ctx, base, fixturePage(body, { theme: 'dark' }));
+  const res = await page.evaluate(() => {
+    const bg = (id) => getComputedStyle(document.getElementById(id)).backgroundColor;
+    const seg = document.getElementById('dk-seg');
+    return {
+      sunken: bg('p-sunken'), sub: bg('p-sub'), bg: bg('p-bg'),
+      surf: bg('p-surf'), raised: bg('p-raised'), hover: bg('p-hover'),
+      roBg: bg('ro-in'), edBg: bg('ed-in'),
+      segTrack: getComputedStyle(seg).backgroundColor,
+      segPill: getComputedStyle(seg, '::before').backgroundColor,
+    };
+  });
+  const luma = (s) => {
+    const c = parseRgb(s);
+    return c ? c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722 : -1;
+  };
+  const ladder = [res.sunken, res.sub, res.bg, res.surf, res.raised, res.hover].map(luma);
+  const monotonic = ladder.every((v, i) => v >= 0 && (i === 0 || v > ladder[i - 1]));
+  report.check('dark surface hierarchy: surface-raised !== surface & monotonic ladder',
+    res.raised !== res.surf && res.sub !== res.bg && monotonic && problems.length === 0,
+    JSON.stringify({ ...res, ladder }));
+  report.check('dark surface hierarchy: readonly vs editable input & segmented pill visible',
+    res.roBg !== res.edBg && res.segPill !== res.segTrack,
+    JSON.stringify({ roBg: res.roBg, edBg: res.edBg, segTrack: res.segTrack, segPill: res.segPill }));
+  await ctx.close();
+}
+
 export default async function theme({ browser, base, report }) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
   const targets = ['accordion', 'alert', 'button', 'card', 'choice', 'code', 'dialog', 'empty',
-    'form', 'menu', 'progress', 'stat', 'surface', 'table', 'tabs', 'tag', 'toast', 'tooltip'];
+    'form', 'menu', 'progress', 'select', 'stat', 'surface', 'table', 'tabs', 'tag', 'toast', 'tooltip'];
   for (const mode of ['light', 'dark']) {
     for (const name of targets) {
       await page.goto(`${base}components/${name}.html`);
@@ -127,6 +169,7 @@ export default async function theme({ browser, base, report }) {
     }
   }
   await ctx.close();
+  await testDarkSurfaceHierarchy(browser, base, report);
   await testAutoTheme(browser, base, report);
   await testBrandRetheme(browser, base, report);
 }

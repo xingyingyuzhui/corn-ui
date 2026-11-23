@@ -1,0 +1,210 @@
+/* Custom Select: progressive enhancement for <select class="corn-select" data-corn-select>.
+   Native <select> stays in-flow for form submission & events; menu uses popover="manual" top layer. */
+.corn-select-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.corn-select-native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.corn-select-trigger {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  padding: 0 13px 0 14px;
+  border: 1px solid var(--corn-control-border);
+  border-radius: var(--corn-radius-sm);
+  background: var(--corn-surface-raised);
+  color: var(--corn-fg);
+  font-family: var(--corn-sans);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--corn-dur) var(--corn-ease),
+    box-shadow var(--corn-dur) var(--corn-ease),
+    background-color var(--corn-dur) var(--corn-ease);
+}
+.corn-select-trigger.corn-input-sm { height: 40px; padding: 0 12px; gap: 8px; font-size: 0.8125rem; }
+.corn-select-trigger.corn-input-xs { height: 30px; padding: 0 10px; gap: 6px; font-size: 0.75rem; }
+
+.corn-select-trigger:hover:not(:disabled) { border-color: var(--corn-fg); }
+.corn-select-trigger:focus,
+.corn-select-trigger:focus-visible,
+.corn-select-trigger[aria-expanded="true"] {
+  outline: none;
+  border-color: var(--corn-focus);
+  box-shadow: 0 0 0 1px var(--corn-focus), 0 0 0 5px var(--corn-focus-glow);
+}
+.corn-select-trigger[aria-invalid="true"] {
+  border-color: var(--corn-danger-border);
+  background-color: var(--corn-danger-soft);
+}
+.corn-select-trigger[aria-invalid="true"]:is(:focus, :focus-visible, [aria-expanded="true"]) {
+  box-shadow: 0 0 0 1px var(--corn-danger-border), 0 0 0 5px var(--corn-danger-soft);
+}
+.corn-select-trigger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+.corn-select-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.corn-select-chevron {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  color: var(--corn-fg-muted);
+  transition: transform var(--corn-dur) var(--corn-ease-out), color var(--corn-dur) var(--corn-ease);
+}
+.corn-select-trigger.corn-input-sm .corn-select-chevron { width: 13px; height: 13px; }
+.corn-select-trigger.corn-input-xs .corn-select-chevron { width: 12px; height: 12px; }
+.corn-select-trigger[aria-expanded="true"] .corn-select-chevron {
+  transform: rotate(180deg);
+  color: var(--corn-fg);
+}
+
+/* Input group integration when [data-corn-select] lives inside .corn-input-group. */
+.corn-input-group > .corn-select-wrap { flex: 0 0 auto; width: auto; }
+.corn-input-group > .corn-select-wrap:not(:first-child) > .corn-select-trigger {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.corn-input-group > .corn-select-wrap:not(:last-child) > .corn-select-trigger {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* Listbox popover: top layer over cards/dialogs/drawers, matches trigger width. */
+.corn-select-menu {
+  box-sizing: border-box;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  min-width: 100%;
+  max-height: min(280px, calc(100vh - 32px));
+  margin: 0;
+  padding: 5px;
+  overflow-y: auto;
+  border: 1px solid var(--corn-border-strong);
+  border-radius: var(--corn-radius);
+  background: var(--corn-surface-raised);
+  color: var(--corn-fg);
+  box-shadow: var(--corn-shadow-pop);
+  transform-origin: var(--corn-pop-origin, top left);
+  animation: corn-pop-in var(--corn-dur) var(--corn-ease-out);
+}
+.corn-select-menu[hidden] { display: none; }
+.corn-select-menu[data-popover] { position: fixed; inset: auto; margin: 0; }
+
+@supports (overlay: auto) and (transition-behavior: allow-discrete) {
+  .corn-select-menu[data-popover] {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: var(--corn-dur);
+    transition-timing-function: var(--corn-ease-in);
+    transition-behavior: allow-discrete;
+  }
+  .corn-select-menu[data-popover]:popover-open { opacity: 1; transform: none; }
+}
+
+.corn-select-group + .corn-select-group,
+.corn-select-option + .corn-select-group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--corn-border);
+}
+.corn-select-group-label {
+  padding: 6px 10px 4px;
+  font-family: var(--corn-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--corn-fg-subtle);
+  user-select: none;
+}
+
+.corn-select-option {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--corn-radius-sm);
+  background: transparent;
+  color: var(--corn-fg);
+  font: 0.875rem/1.4 var(--corn-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--corn-dur-fast) var(--corn-ease);
+}
+.corn-select-option:is(:hover, :focus) { outline: none; background: var(--corn-surface-hover); }
+.corn-select-option:focus-visible { box-shadow: inset 2px 0 0 var(--corn-accent); }
+.corn-select-option[aria-selected="true"] { font-weight: 500; }
+.corn-select-option:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.corn-select-option:is(:disabled, [aria-disabled="true"]):hover { background: transparent; }
+
+.corn-select-option-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Geometric checkmark indicator on selected option. */
+.corn-select-option::after {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 9px;
+  margin-right: 2px;
+  border: solid var(--corn-accent-text);
+  border-width: 0 1.75px 1.75px 0;
+  opacity: 0;
+  transform: translateY(-1px) rotate(45deg) scale(0.4);
+  transition: opacity var(--corn-dur-fast) var(--corn-ease),
+    transform var(--corn-dur) var(--corn-ease-out);
+}
+.corn-select-option[aria-selected="true"]::after {
+  opacity: 1;
+  transform: translateY(-1px) rotate(45deg) scale(1);
+}
+
+@media (forced-colors: active) {
+  .corn-select-option[aria-selected="true"]::after { border-color: Highlight; }
+  .corn-select-option:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+}

@@ -1,6 +1,7 @@
 // One check per defect found in the second review (REVIEW-SECOND.md).
 // Each was written to fail on 8ccd195 before the fix.
 import { contrast, fixturePage, listPages, openFixture } from '../lib.mjs';
+import { formsAndSelectRegressions } from './regressions-forms.mjs';
 
 const HIDDEN_CLASSES = ['corn-empty', 'corn-alert', 'corn-card', 'corn-btn', 'corn-tag', 'corn-field',
   'corn-stack', 'corn-cluster', 'corn-grid', 'corn-stat', 'corn-panel', 'corn-well', 'corn-table-wrap',
@@ -254,4 +255,6 @@ export default async function regressions({ browser, base, dist, report }) {
   const spark = await ev(page, () => getComputedStyle(document.querySelector('.corn-stat-spark path')).animationDuration);
   report.check('reduce: sparkline draw collapses', parseFloat(spark) <= 0.01, spark);
   await rctx.close();
+
+  await formsAndSelectRegressions({ browser, base, report });
 }

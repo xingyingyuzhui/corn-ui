@@ -55,9 +55,12 @@
   --color-corn-raised: var(--corn-raised);
   --color-corn-panel-hover: var(--corn-panel-hover);
   --color-corn-ink-deep: var(--corn-ink-deep);
+  --color-corn-ink-sunken: var(--corn-ink-sunken);
   --color-corn-ink: var(--corn-ink);
   --color-corn-ink-2: var(--corn-ink-2);
+  --color-corn-ink-elevated: var(--corn-ink-elevated);
   --color-corn-ink-3: var(--corn-ink-3);
+  --color-corn-ink-hover: var(--corn-ink-hover);
   --color-corn-muted: var(--corn-muted);
   --color-corn-muted-2: var(--corn-muted-2);
   --color-corn-ondark-muted: var(--corn-ondark-muted);

@@ -1,0 +1,13 @@
+{
+  "title": "下拉选择 Select",
+  "summary": "渐进增强原生 <select class=\"corn-select\" data-corn-select>：保留完整表单提交与 change 事件，提供 popover 顶层列表、分组与禁用项、完整键盘/首字母检索、双向同步与 Corn.destroy 还原。",
+  "group": "input",
+  "order": 3,
+  "rules": [
+    "始终写在真实 <select class=\"corn-select\" data-corn-select> 上，无 JS 或 SSR 时自动退化为精致的纯 CSS 下拉框。",
+    "配合 <label for=\"...\"> 命名字段；错误态用 aria-invalid=\"true\" + aria-describedby 关联提示。",
+    "外部脚本改写 select.value 后派发 change 或 corn:sync 事件即可瞬间同步触发器文案与勾选态。",
+    "选项超过 12 条时用 <optgroup label=\"...\"> 分组，不要在下拉列表里塞动作按钮（动作用 Menu）。"
+  ],
+  "usage": "在任意 <select class=\"corn-select\" data-corn-select> 上自动生效（支持 corn-input-sm / corn-input-xs、disabled、aria-invalid 与 <optgroup>）；选择写回 select.value 并冒泡 input + change，动态改值可触发 select.dispatchEvent(new Event('corn:sync'))，销毁用 Corn.destroy(root)。"
+}

@@ -40,11 +40,11 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 | 语义变量 | 浅色定义（解析值） | 深色定义（解析值） |
 | --- | --- | --- |
 | `--corn-bg` | `{color.paper}` (`#f2f3e9`) | `{color.ink}` (`#1b1e1a`) |
-| `--corn-bg-subtle` | `{color.void}` (`#f6f7ef`) | `{color.ink}` (`#1b1e1a`) |
+| `--corn-bg-subtle` | `{color.void}` (`#f6f7ef`) | `{color.ink-sunken}` (`#171a16`) |
 | `--corn-surface` | `{color.panel}` (`#e8eade`) | `{color.ink-2}` (`#252922`) |
-| `--corn-surface-raised` | `{color.raised}` (`#fafbf5`) | `{color.ink-2}` (`#252922`) |
-| `--corn-surface-sunken` | `{color.paper-3}` (`#dbdecb`) | `{color.ink}` (`#1b1e1a`) |
-| `--corn-surface-hover` | `{color.panel-hover}` (`#e3e5d6`) | `{color.ink-3}` (`#32372c`) |
+| `--corn-surface-raised` | `{color.raised}` (`#fafbf5`) | `{color.ink-elevated}` (`#2d3229`) |
+| `--corn-surface-sunken` | `{color.paper-3}` (`#dbdecb`) | `{color.ink-deep}` (`#141713`) |
+| `--corn-surface-hover` | `{color.panel-hover}` (`#e3e5d6`) | `{color.ink-hover}` (`#343a2e`) |
 | `--corn-fg` | `{color.ink}` (`#1b1e1a`) | `{color.paper}` (`#f2f3e9`) |
 | `--corn-fg-muted` | `{color.muted}` (`#58635a`) | `{color.ondark-muted}` (`#aeb9ae`) |
 | `--corn-fg-subtle` | `{color.muted-2}` (`#5c675e`) | `{color.ondark-subtle}` (`#9aa59b`) |
@@ -91,7 +91,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 | 组 | 变量与值 |
 | --- | --- |
-| `color` | `--corn-void`: `#f6f7ef` · `--corn-paper`: `#f2f3e9` · `--corn-panel`: `#e8eade` · `--corn-paper-3`: `#dbdecb` · `--corn-raised`: `#fafbf5` · `--corn-panel-hover`: `#e3e5d6` · `--corn-ink-deep`: `#141713` · `--corn-ink`: `#1b1e1a` · `--corn-ink-2`: `#252922` · `--corn-ink-3`: `#32372c` · `--corn-muted`: `#58635a` · `--corn-muted-2`: `#5c675e` · `--corn-ondark-muted`: `#aeb9ae` · `--corn-ondark-subtle`: `#9aa59b` · `--corn-control-line`: `#7d877e` · `--corn-ondark-control-line`: `#858d84` · `--corn-maize`: `#f2c84b` · `--corn-maize-hover`: `#f5d26a` · `--corn-maize-soft`: `#f7de96` · `--corn-maize-deep`: `#7a560c` · `--corn-husk`: `#4d6847` · `--corn-husk-deep`: `#34482f` · `--corn-sage`: `#7e9a72` · `--corn-celadon`: `#a9bc9c` · `--corn-danger`: `#ad342c` · `--corn-alert`: `#fa5c57` · `--corn-alert-text`: `#ff7b75` · `--corn-leaf`: `#2f6846` · `--corn-leaf-light`: `#8bc49c` · `--corn-ochre`: `#8a520d` · `--corn-ochre-light`: `#e6b450` · `--corn-pond`: `#2d5a7b` · `--corn-pond-light`: `#8ab8d6` |
+| `color` | `--corn-void`: `#f6f7ef` · `--corn-paper`: `#f2f3e9` · `--corn-panel`: `#e8eade` · `--corn-paper-3`: `#dbdecb` · `--corn-raised`: `#fafbf5` · `--corn-panel-hover`: `#e3e5d6` · `--corn-ink-deep`: `#141713` · `--corn-ink-sunken`: `#171a16` · `--corn-ink`: `#1b1e1a` · `--corn-ink-2`: `#252922` · `--corn-ink-elevated`: `#2d3229` · `--corn-ink-3`: `#32372c` · `--corn-ink-hover`: `#343a2e` · `--corn-muted`: `#58635a` · `--corn-muted-2`: `#5c675e` · `--corn-ondark-muted`: `#aeb9ae` · `--corn-ondark-subtle`: `#9aa59b` · `--corn-control-line`: `#7d877e` · `--corn-ondark-control-line`: `#858d84` · `--corn-maize`: `#f2c84b` · `--corn-maize-hover`: `#f5d26a` · `--corn-maize-soft`: `#f7de96` · `--corn-maize-deep`: `#7a560c` · `--corn-husk`: `#4d6847` · `--corn-husk-deep`: `#34482f` · `--corn-sage`: `#7e9a72` · `--corn-celadon`: `#a9bc9c` · `--corn-danger`: `#ad342c` · `--corn-alert`: `#fa5c57` · `--corn-alert-text`: `#ff7b75` · `--corn-leaf`: `#2f6846` · `--corn-leaf-light`: `#8bc49c` · `--corn-ochre`: `#8a520d` · `--corn-ochre-light`: `#e6b450` · `--corn-pond`: `#2d5a7b` · `--corn-pond-light`: `#8ab8d6` |
 | `font` | `--corn-serif`: `"Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", serif` · `--corn-sans`: `"PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif` · `--corn-mono`: `"SF Mono", "JetBrains Mono", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace` |
 | `motion` | `--corn-ease`: `cubic-bezier(0.22, 0.61, 0.36, 1)` · `--corn-ease-out`: `cubic-bezier(0.16, 1, 0.3, 1)` · `--corn-ease-in`: `cubic-bezier(0.55, 0, 0.75, 0.2)` · `--corn-ease-spring`: `cubic-bezier(0.34, 1.3, 0.64, 1)` · `--corn-dur-fast`: `0.12s` · `--corn-dur`: `0.2s` · `--corn-dur-slow`: `0.55s` · `--corn-stagger`: `60ms` |
 | `layout` | `--corn-shell`: `1280px` · `--corn-gutter`: `clamp(20px, 4.2vw, 56px)` |
@@ -107,13 +107,14 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 - **自定义事件**（全部冒泡）：`corn:close` `corn:dismiss` `corn:select` `corn:change`
 - **主题与动效属性**：`data-corn-theme="light" | "dark" | "auto"`（支持系统深色跟随）、`data-corn-motion="reduce" | "full"`。
 
-## 4. 组件目录（共 24 个，动态生成）
+## 4. 组件目录（共 25 个，动态生成）
 
 | 组件 | 名称 | 分组 | 模式 | 核心钩子 / API |
 | --- | --- | --- | --- | --- |
 | `button` | 按钮 Button | 操作 | 纯 CSS | — |
 | `form` | 表单 Form | 表单输入 | 纯 CSS | — |
 | `choice` | 选择控件 Choice | 表单输入 | 纯 CSS | — |
+| `select` | 下拉选择 Select | 表单输入 | JS (`select.js`) | `data-corn-select` |
 | `card` | 卡片与容器 Card | 内容展示 | 纯 CSS | — |
 | `tag` | 标签 Tag | 内容展示 | 纯 CSS | — |
 | `table` | 表格 Table | 内容展示 | 纯 CSS | — |
@@ -166,7 +167,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 - **简介**：mono 大写 label + raised 底输入框；hover 加深边框，focus 出现 maize 光环，错误态由 :user-invalid 或 aria-invalid 驱动（命中时字段随 corn-shake 抖动一次，:user-valid 给 husk 绿边正反馈）并通过 aria-describedby 读出。
 - **依赖**：纯 CSS（零 JS）
-- **类名与变体**：`corn-field` `corn-label` `corn-label-row` `corn-required` `corn-input` `corn-select` `corn-textarea` `corn-input-sm` `corn-input-xs` `corn-hint` `corn-error-text` `corn-input-group` `corn-btn` `corn-addon`
+- **类名与变体**：`corn-field` `corn-label` `corn-label-row` `corn-required` `corn-input` `corn-select` `corn-textarea` `corn-input-sm` `corn-input-xs` `corn-dark` `corn-light` `corn-hint` `corn-error-text` `corn-input-group` `corn-btn` `corn-btn-soft` `corn-addon` `corn-range` `corn-color`
 - **规则**：label 用 corn-label（mono 大写小字），不用 sans 粗体当标签。；客户端校验走 required/pattern/type + :user-invalid，只在用户交互后报错；服务端错误写 aria-invalid="true"；错误文案用 aria-describedby 关联。；输入框底用 surface-raised（比页面略亮），不用 panel 或纯白。；前后缀单位放进 corn-input-group，不要用 placeholder 当单位。
 
 最小可用示例（基础字段）：
@@ -226,6 +227,48 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
     });
     items.forEach(function (i) { i.addEventListener('change', sync); });
     sync();
+  })();
+</script>
+```
+
+#### 下拉选择 Select（`select`）
+
+- **简介**：渐进增强原生 <select class="corn-select" data-corn-select>：保留完整表单提交与 change 事件，提供 popover 顶层列表、分组与禁用项、完整键盘/首字母检索、双向同步与 Corn.destroy 还原。
+- **依赖**：需要 `corn.js`（源码 `select.js`）
+- **类名与变体**：`corn-select-wrap` `corn-select-native` `corn-select-trigger` `corn-select-value` `corn-select-chevron` `corn-input-group` `corn-select-menu` `corn-select-group` `corn-select-option` `corn-select-group-label` `corn-select-option-label`
+- **`data-corn-*` 钩子**：`data-corn-select`
+- **用法要点**：在任意 <select class="corn-select" data-corn-select> 上自动生效（支持 corn-input-sm / corn-input-xs、disabled、aria-invalid 与 <optgroup>）；选择写回 select.value 并冒泡 input + change，动态改值可触发 select.dispatchEvent(new Event('corn:sync'))，销毁用 Corn.destroy(root)。
+- **规则**：始终写在真实 <select class="corn-select" data-corn-select> 上，无 JS 或 SSR 时自动退化为精致的纯 CSS 下拉框。；配合 <label for="..."> 命名字段；错误态用 aria-invalid="true" + aria-describedby 关联提示。；外部脚本改写 select.value 后派发 change 或 corn:sync 事件即可瞬间同步触发器文案与勾选态。；选项超过 12 条时用 <optgroup label="..."> 分组，不要在下拉列表里塞动作按钮（动作用 Menu）。
+
+最小可用示例（基础选择与双向同步）：
+
+```html
+<div class="corn-stack corn-narrow">
+  <div class="corn-field">
+    <label class="corn-label" for="sel-crop">作物分区 / Crop</label>
+    <select id="sel-crop" class="corn-select" data-corn-select aria-describedby="sel-crop-hint">
+      <option value="maize">玉米 · 东坡 7 号</option>
+      <option value="soy">大豆 · 北岭 3 号</option>
+      <option value="wheat">冬小麦 · 南洼 12 号</option>
+      <option value="millet">谷子 · 西坪 2 号</option>
+    </select>
+    <p class="corn-hint" id="sel-crop-hint">点击左侧标签也能直接聚焦自定义触发器。</p>
+  </div>
+  <div class="corn-cluster">
+    <button type="button" class="corn-btn corn-btn-soft corn-btn-sm" id="sel-crop-jump">程序切至冬小麦</button>
+    <span class="corn-mono corn-text-sm corn-text-muted" id="sel-crop-out" aria-live="polite">当前值：maize</span>
+  </div>
+</div>
+<script>
+  (function () {
+    var el = document.getElementById('sel-crop');
+    var out = document.getElementById('sel-crop-out');
+    el.addEventListener('change', function () { out.textContent = '当前值：' + el.value; });
+    document.getElementById('sel-crop-jump').addEventListener('click', function () {
+      el.value = 'wheat';
+      el.dispatchEvent(new Event('corn:sync'));
+      out.textContent = '当前值：' + el.value;
+    });
   })();
 </script>
 ```

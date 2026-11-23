@@ -29,7 +29,7 @@
   box-sizing: border-box;
 }
 
-:where(.corn-root, .corn-body, .corn-dark) ::selection {
+:where(.corn-root, .corn-body, .corn-dark, .corn-light) ::selection {
   background: var(--corn-selection);
   color: var(--corn-ink);
 }
@@ -139,4 +139,29 @@
 :where(.corn-root, .corn-body, .corn-dark, .corn-light) :focus-visible {
   outline: 2px solid var(--corn-focus);
   outline-offset: 3px;
+}
+
+/* --- Scrollbars: subtle thin bars in opted-in roots --------------------- */
+:where(.corn-root, .corn-body, .corn-dark, .corn-light),
+:where(.corn-root, .corn-body, .corn-dark, .corn-light) * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--corn-border-strong) transparent;
+}
+:where(.corn-root, .corn-body, .corn-dark, .corn-light)::-webkit-scrollbar,
+:where(.corn-root, .corn-body, .corn-dark, .corn-light) *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+:where(.corn-root, .corn-body, .corn-dark, .corn-light)::-webkit-scrollbar-track,
+:where(.corn-root, .corn-body, .corn-dark, .corn-light) *::-webkit-scrollbar-track {
+  background: transparent;
+}
+:where(.corn-root, .corn-body, .corn-dark, .corn-light)::-webkit-scrollbar-thumb,
+:where(.corn-root, .corn-body, .corn-dark, .corn-light) *::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: var(--corn-border-strong);
+}
+:where(.corn-root, .corn-body, .corn-dark, .corn-light)::-webkit-scrollbar-thumb:hover,
+:where(.corn-root, .corn-body, .corn-dark, .corn-light) *::-webkit-scrollbar-thumb:hover {
+  background: var(--corn-fg-subtle);
 }
