@@ -27,6 +27,24 @@ jobs:
       - run: python3 scripts/build.py --check
       - run: python3 scripts/build.py
       - run: python3 scripts/check.py
+      - name: Unit tests
+        run: pnpm test:unit
+      - name: Verify SSR ESM default & named exports
+        run: |
+          node --input-type=module -e "
+            import Corn, { init, destroy, config, reducedMotion, afterAnimation, flip, copyText, version } from './packages/ui/corn.esm.js';
+            Corn.init(); Corn.destroy(); Corn.config({ locale: 'en-US' });
+            init(); destroy(); config({ locale: 'zh-CN' });
+            let a = 0, b = 0;
+            Corn.afterAnimation(null, () => a++); Corn.flip(null, () => b++);
+            afterAnimation(null, () => a++); flip(null, () => b++);
+            const copied = await Corn.copyText('x');
+            if (!version || Corn.reducedMotion() !== true || reducedMotion() !== true || a !== 2 || b !== 2 || copied !== false) {
+              console.error('SSR contract failed', { version, a, b, copied });
+              process.exit(1);
+            }
+            console.log('SSR ESM OK:', version);
+          "
       - name: Browser checks
         shell: bash
         env:
@@ -37,7 +55,7 @@ jobs:
           if [ "$CORN_BROWSER" = chromium ]; then
             node tests/e2e/run.mjs 2>&1 | tee artifacts/e2e.log
           else
-            node tests/e2e/run.mjs edges components workbench 2>&1 | tee artifacts/e2e.log
+            node tests/e2e/run.mjs edges components workbench regressions theme 2>&1 | tee artifacts/e2e.log
           fi
       - uses: actions/upload-artifact@v4
         if: always()

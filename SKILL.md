@@ -30,7 +30,7 @@ Corn UI 是一套有明确识别性的设计语言：纸田青釉的暖底、墨
 
 - **新项目界面**：先读 `references/catalog.md`，按需引入 `corn-tokens.css` + `corn.css`（交互组件加 `corn.js` 或 `@corn-ui/css/esm`），仅使用语义 token（`--corn-fg`、`--corn-surface`、`--corn-success`…）与 `.corn-` 类；支持 `data-corn-theme="light" | "dark" | "auto"`。
 - **已有项目 / 品牌换肤**：按 `docs/theming.md` 覆写 `--corn-maize` / `--corn-husk` 等品牌原色或映射到项目变量，所有 `*-soft` / `focus-glow` / `shadow-card-hover` 会通过 `color-mix()` 自动联动、零残色泄漏。
-- **React / Next.js / Vue / Tailwind v4**：参见 `docs/integrations.md`，在挂载/卸载调用 `Corn.init` / `Corn.destroy`，Tailwind v4 直接引入 `@corn-ui/tokens/tailwind`。
+- **React / Next.js / Vue / Tailwind v4**：参见 `docs/integrations.md`，在挂载/卸载调用 `Corn.init` / `Corn.destroy`；Tailwind v4 务必先在入口顶部声明 `@layer theme, base, corn.tokens, corn.base, corn.components, corn.utilities, components, utilities;` 再引入 `tailwindcss` 与 `@corn-ui/tokens/tailwind`。
 - **SwiftUI / 多端**：直接使用生成的 `packages/tokens/CornTokens.swift`（`CornTokens.light` / `CornTokens.dark` / `CornTokens.theme(for: colorScheme)`、`Spacing`、`Radius`）或 W3C DTCG 格式的 `tokens.dtcg.json`。
 - **评审界面**：结合 `references/catalog.md` 与 `references/review.md` 清单执行，交付证据与建议，不直接改文件。
 

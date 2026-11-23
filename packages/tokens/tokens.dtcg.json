@@ -301,28 +301,30 @@
     }
   },
   "layout": {
-    "$type": "dimension",
     "shell": {
       "$type": "dimension",
       "$value": "1280px"
     },
-    "gutter": {
+    "gutter-min": {
       "$type": "dimension",
-      "$value": "clamp(20px, 4.2vw, 56px)"
+      "$value": "20px"
+    },
+    "gutter-max": {
+      "$type": "dimension",
+      "$value": "56px"
+    },
+    "$extensions": {
+      "corn.ui": {
+        "fluid": {
+          "gutter": "clamp(20px, 4.2vw, 56px)"
+        }
+      }
     }
   },
   "alias": {
     "radius": {
       "$type": "dimension",
       "$value": "{radius.md}"
-    },
-    "line": {
-      "$type": "color",
-      "$value": "{theme.light.border}"
-    },
-    "line-strong": {
-      "$type": "color",
-      "$value": "{theme.light.border-strong}"
     }
   },
   "theme": {
@@ -365,7 +367,7 @@
       },
       "border": {
         "$type": "color",
-        "$value": "rgba(27, 30, 26, 0.14)",
+        "$value": "#1b1e1a24",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-ink) 14%, transparent)"
@@ -374,7 +376,7 @@
       },
       "border-strong": {
         "$type": "color",
-        "$value": "rgba(27, 30, 26, 0.3)",
+        "$value": "#1b1e1a4c",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-ink) 30%, transparent)"
@@ -420,7 +422,7 @@
       },
       "accent-soft": {
         "$type": "color",
-        "$value": "rgba(242, 200, 75, 0.36)",
+        "$value": "#f2c84b5c",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-accent) 36%, transparent)"
@@ -450,7 +452,7 @@
       },
       "brand-soft": {
         "$type": "color",
-        "$value": "rgba(77, 104, 71, 0.12)",
+        "$value": "#4d68471f",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-brand) 12%, transparent)"
@@ -463,7 +465,7 @@
       },
       "danger-soft": {
         "$type": "color",
-        "$value": "rgba(173, 52, 44, 0.09)",
+        "$value": "#ad342c17",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-danger-border) 9%, transparent)"
@@ -480,7 +482,7 @@
       },
       "success-soft": {
         "$type": "color",
-        "$value": "rgba(47, 104, 70, 0.11)",
+        "$value": "#2f68461c",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-success) 11%, transparent)"
@@ -493,7 +495,7 @@
       },
       "warning-soft": {
         "$type": "color",
-        "$value": "rgba(138, 82, 13, 0.11)",
+        "$value": "#8a520d1c",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-warning) 11%, transparent)"
@@ -506,7 +508,7 @@
       },
       "info-soft": {
         "$type": "color",
-        "$value": "rgba(45, 90, 123, 0.11)",
+        "$value": "#2d5a7b1c",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-info) 11%, transparent)"
@@ -519,7 +521,7 @@
       },
       "focus-glow": {
         "$type": "color",
-        "$value": "rgba(242, 200, 75, 0.35)",
+        "$value": "#f2c84b59",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-accent) 35%, transparent)"
@@ -544,7 +546,7 @@
       },
       "overlay": {
         "$type": "color",
-        "$value": "rgba(27, 30, 26, 0.42)",
+        "$value": "#1b1e1a6b",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-ink) 42%, transparent)"
@@ -553,43 +555,98 @@
       },
       "shadow-sm": {
         "$type": "shadow",
-        "$value": "0 1px 2px color-mix(in srgb, #1b1e1a 10%, transparent)",
+        "$value": {
+          "color": "#1b1e1a1a",
+          "offsetX": "0px",
+          "offsetY": "1px",
+          "blur": "2px",
+          "spread": "0px"
+        },
         "$extensions": {
           "corn.ui": {
+            "css": "0 1px 2px color-mix(in srgb, var(--corn-ink) 10%, transparent)",
             "source": "0 1px 2px color-mix(in srgb, {color.ink} 10%, transparent)"
           }
         }
       },
       "shadow-card": {
         "$type": "shadow",
-        "$value": "0 0 0 1px color-mix(in srgb, #1b1e1a 2%, transparent), 0 6px 14px -10px color-mix(in srgb, #1b1e1a 50%, transparent)",
+        "$value": [
+          {
+            "color": "#1b1e1a05",
+            "offsetX": "0px",
+            "offsetY": "0px",
+            "blur": "0px",
+            "spread": "1px"
+          },
+          {
+            "color": "#1b1e1a80",
+            "offsetX": "0px",
+            "offsetY": "6px",
+            "blur": "14px",
+            "spread": "-10px"
+          }
+        ],
         "$extensions": {
           "corn.ui": {
+            "css": "0 0 0 1px color-mix(in srgb, var(--corn-ink) 2%, transparent), 0 6px 14px -10px color-mix(in srgb, var(--corn-ink) 50%, transparent)",
             "source": "0 0 0 1px color-mix(in srgb, {color.ink} 2%, transparent), 0 6px 14px -10px color-mix(in srgb, {color.ink} 50%, transparent)"
           }
         }
       },
       "shadow-card-hover": {
         "$type": "shadow",
-        "$value": "0 0 0 1px color-mix(in srgb, #f2c84b 60%, transparent), 0 10px 22px -12px color-mix(in srgb, #1b1e1a 60%, transparent)",
+        "$value": [
+          {
+            "color": "#f2c84b99",
+            "offsetX": "0px",
+            "offsetY": "0px",
+            "blur": "0px",
+            "spread": "1px"
+          },
+          {
+            "color": "#1b1e1a99",
+            "offsetX": "0px",
+            "offsetY": "10px",
+            "blur": "22px",
+            "spread": "-12px"
+          }
+        ],
         "$extensions": {
           "corn.ui": {
+            "css": "0 0 0 1px color-mix(in srgb, var(--corn-accent) 60%, transparent), 0 10px 22px -12px color-mix(in srgb, var(--corn-ink) 60%, transparent)",
             "source": "0 0 0 1px color-mix(in srgb, {theme.accent} 60%, transparent), 0 10px 22px -12px color-mix(in srgb, {color.ink} 60%, transparent)"
           }
         }
       },
       "shadow-pop": {
         "$type": "shadow",
-        "$value": "0 1px 0 color-mix(in srgb, #1b1e1a 4%, transparent), 0 18px 40px -18px color-mix(in srgb, #1b1e1a 55%, transparent)",
+        "$value": [
+          {
+            "color": "#1b1e1a0a",
+            "offsetX": "0px",
+            "offsetY": "1px",
+            "blur": "0px",
+            "spread": "0px"
+          },
+          {
+            "color": "#1b1e1a8c",
+            "offsetX": "0px",
+            "offsetY": "18px",
+            "blur": "40px",
+            "spread": "-18px"
+          }
+        ],
         "$extensions": {
           "corn.ui": {
+            "css": "0 1px 0 color-mix(in srgb, var(--corn-ink) 4%, transparent), 0 18px 40px -18px color-mix(in srgb, var(--corn-ink) 55%, transparent)",
             "source": "0 1px 0 color-mix(in srgb, {color.ink} 4%, transparent), 0 18px 40px -18px color-mix(in srgb, {color.ink} 55%, transparent)"
           }
         }
       },
       "skeleton": {
         "$type": "color",
-        "$value": "rgba(27, 30, 26, 0.07)",
+        "$value": "#1b1e1a12",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-ink) 7%, transparent)"
@@ -598,12 +655,20 @@
       },
       "skeleton-shine": {
         "$type": "color",
-        "$value": "rgba(250, 251, 245, 0.8)",
+        "$value": "#fafbf5cc",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-raised) 80%, transparent)"
           }
         }
+      },
+      "line": {
+        "$type": "color",
+        "$value": "{theme.light.border}"
+      },
+      "line-strong": {
+        "$type": "color",
+        "$value": "{theme.light.border-strong}"
       }
     },
     "dark": {
@@ -645,7 +710,7 @@
       },
       "border": {
         "$type": "color",
-        "$value": "rgba(242, 243, 233, 0.16)",
+        "$value": "#f2f3e929",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-paper) 16%, transparent)"
@@ -654,7 +719,7 @@
       },
       "border-strong": {
         "$type": "color",
-        "$value": "rgba(242, 243, 233, 0.32)",
+        "$value": "#f2f3e952",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-paper) 32%, transparent)"
@@ -700,7 +765,7 @@
       },
       "accent-soft": {
         "$type": "color",
-        "$value": "rgba(242, 200, 75, 0.16)",
+        "$value": "#f2c84b29",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-accent) 16%, transparent)"
@@ -730,7 +795,7 @@
       },
       "brand-soft": {
         "$type": "color",
-        "$value": "rgba(77, 104, 71, 0.24)",
+        "$value": "#4d68473d",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-brand) 24%, transparent)"
@@ -743,7 +808,7 @@
       },
       "danger-soft": {
         "$type": "color",
-        "$value": "rgba(250, 92, 87, 0.12)",
+        "$value": "#fa5c571f",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-danger-border) 12%, transparent)"
@@ -760,7 +825,7 @@
       },
       "success-soft": {
         "$type": "color",
-        "$value": "rgba(139, 196, 156, 0.15)",
+        "$value": "#8bc49c26",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-success) 15%, transparent)"
@@ -773,7 +838,7 @@
       },
       "warning-soft": {
         "$type": "color",
-        "$value": "rgba(230, 180, 80, 0.15)",
+        "$value": "#e6b45026",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-warning) 15%, transparent)"
@@ -786,7 +851,7 @@
       },
       "info-soft": {
         "$type": "color",
-        "$value": "rgba(138, 184, 214, 0.15)",
+        "$value": "#8ab8d626",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-info) 15%, transparent)"
@@ -799,7 +864,7 @@
       },
       "focus-glow": {
         "$type": "color",
-        "$value": "rgba(242, 200, 75, 0.28)",
+        "$value": "#f2c84b47",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-accent) 28%, transparent)"
@@ -824,7 +889,7 @@
       },
       "overlay": {
         "$type": "color",
-        "$value": "rgba(20, 23, 19, 0.72)",
+        "$value": "#141713b8",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-ink-deep) 72%, transparent)"
@@ -833,43 +898,89 @@
       },
       "shadow-sm": {
         "$type": "shadow",
-        "$value": "0 1px 2px color-mix(in srgb, #141713 50%, transparent)",
+        "$value": {
+          "color": "#14171380",
+          "offsetX": "0px",
+          "offsetY": "1px",
+          "blur": "2px",
+          "spread": "0px"
+        },
         "$extensions": {
           "corn.ui": {
+            "css": "0 1px 2px color-mix(in srgb, var(--corn-ink-deep) 50%, transparent)",
             "source": "0 1px 2px color-mix(in srgb, {color.ink-deep} 50%, transparent)"
           }
         }
       },
       "shadow-card": {
         "$type": "shadow",
-        "$value": "0 0 0 1px color-mix(in srgb, #f2f3e9 4%, transparent)",
+        "$value": {
+          "color": "#f2f3e90a",
+          "offsetX": "0px",
+          "offsetY": "0px",
+          "blur": "0px",
+          "spread": "1px"
+        },
         "$extensions": {
           "corn.ui": {
+            "css": "0 0 0 1px color-mix(in srgb, var(--corn-paper) 4%, transparent)",
             "source": "0 0 0 1px color-mix(in srgb, {color.paper} 4%, transparent)"
           }
         }
       },
       "shadow-card-hover": {
         "$type": "shadow",
-        "$value": "0 0 0 1px color-mix(in srgb, #f2c84b 55%, transparent), 0 12px 26px -14px color-mix(in srgb, #141713 85%, transparent)",
+        "$value": [
+          {
+            "color": "#f2c84b8c",
+            "offsetX": "0px",
+            "offsetY": "0px",
+            "blur": "0px",
+            "spread": "1px"
+          },
+          {
+            "color": "#141713d9",
+            "offsetX": "0px",
+            "offsetY": "12px",
+            "blur": "26px",
+            "spread": "-14px"
+          }
+        ],
         "$extensions": {
           "corn.ui": {
+            "css": "0 0 0 1px color-mix(in srgb, var(--corn-accent) 55%, transparent), 0 12px 26px -14px color-mix(in srgb, var(--corn-ink-deep) 85%, transparent)",
             "source": "0 0 0 1px color-mix(in srgb, {theme.accent} 55%, transparent), 0 12px 26px -14px color-mix(in srgb, {color.ink-deep} 85%, transparent)"
           }
         }
       },
       "shadow-pop": {
         "$type": "shadow",
-        "$value": "0 0 0 1px color-mix(in srgb, #f2f3e9 8%, transparent), 0 20px 44px -18px color-mix(in srgb, #141713 90%, transparent)",
+        "$value": [
+          {
+            "color": "#f2f3e914",
+            "offsetX": "0px",
+            "offsetY": "0px",
+            "blur": "0px",
+            "spread": "1px"
+          },
+          {
+            "color": "#141713e6",
+            "offsetX": "0px",
+            "offsetY": "20px",
+            "blur": "44px",
+            "spread": "-18px"
+          }
+        ],
         "$extensions": {
           "corn.ui": {
+            "css": "0 0 0 1px color-mix(in srgb, var(--corn-paper) 8%, transparent), 0 20px 44px -18px color-mix(in srgb, var(--corn-ink-deep) 90%, transparent)",
             "source": "0 0 0 1px color-mix(in srgb, {color.paper} 8%, transparent), 0 20px 44px -18px color-mix(in srgb, {color.ink-deep} 90%, transparent)"
           }
         }
       },
       "skeleton": {
         "$type": "color",
-        "$value": "rgba(242, 243, 233, 0.08)",
+        "$value": "#f2f3e914",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-paper) 8%, transparent)"
@@ -878,12 +989,20 @@
       },
       "skeleton-shine": {
         "$type": "color",
-        "$value": "rgba(242, 243, 233, 0.12)",
+        "$value": "#f2f3e91f",
         "$extensions": {
           "corn.ui": {
             "css": "color-mix(in srgb, var(--corn-paper) 12%, transparent)"
           }
         }
+      },
+      "line": {
+        "$type": "color",
+        "$value": "{theme.dark.border}"
+      },
+      "line-strong": {
+        "$type": "color",
+        "$value": "{theme.dark.border-strong}"
       }
     }
   }

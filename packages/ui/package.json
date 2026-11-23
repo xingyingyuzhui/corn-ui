@@ -4,6 +4,10 @@
   "license": "MIT",
   "description": "Corn UI component layer: layered corn.css, optional IIFE/ESM runtime, minified builds, and TypeScript definitions",
   "keywords": ["corn-ui", "css", "components", "design-system", "zero-runtime", "css-layers"],
+  "homepage": "https://github.com/xingyingyuzhui/corn-ui#readme",
+  "bugs": {
+    "url": "https://github.com/xingyingyuzhui/corn-ui/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/xingyingyuzhui/corn-ui.git",
@@ -11,11 +15,15 @@
   },
   "type": "module",
   "types": "./corn.d.ts",
-  "sideEffects": ["*.css", "./corn.js", "./corn.min.js"],
+  "sideEffects": ["*.css", "./corn.js", "./corn.min.js", "./corn.esm.js"],
+  "scripts": {
+    "prepublishOnly": "node -e \"if(!/^pnpm\\//.test(process.env.npm_config_user_agent||'')){console.error('Publish with pnpm (npm does not resolve workspace:^ or include root LICENSE).');process.exit(1)}\""
+  },
   "publishConfig": {
     "access": "public"
   },
   "files": [
+    "README.md",
     "corn.css",
     "corn.min.css",
     "corn.js",
@@ -23,16 +31,14 @@
     "corn.esm.js",
     "corn.d.ts",
     "src/",
-    "components/"
+    "components/*/*.css",
+    "components/*/*.js"
   ],
   "exports": {
     ".": "./corn.css",
     "./css": "./corn.css",
     "./min": "./corn.min.css",
-    "./js": {
-      "types": "./corn.d.ts",
-      "default": "./corn.js"
-    },
+    "./js": "./corn.js",
     "./js/min": "./corn.min.js",
     "./esm": {
       "types": "./corn.d.ts",
@@ -49,10 +55,11 @@
     "./corn.min.js": "./corn.min.js",
     "./corn.esm.js": {
       "types": "./corn.d.ts",
-      "import": "./corn.esm.js"
+      "import": "./corn.esm.js",
+      "default": "./corn.esm.js"
     }
   },
   "dependencies": {
-    "@corn-ui/tokens": "workspace:*"
+    "@corn-ui/tokens": "workspace:^"
   }
 }

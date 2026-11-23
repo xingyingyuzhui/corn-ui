@@ -17,7 +17,7 @@ importers:
   packages/ui:
     dependencies:
       '@corn-ui/tokens':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../tokens
 
 packages:

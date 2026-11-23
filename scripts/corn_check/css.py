@@ -53,8 +53,12 @@ def balanced(text):
             return f"stray '*/' at offset {i} (comment closed early?)"
         ch = text[i]
         if ch in "\"'":
-            end = text.find(ch, i + 1)
-            i = (end if end >= 0 else len(text)) + 1
+            j = i + 1
+            while j < len(text) and text[j] != ch:
+                j += 2 if text[j] == "\\" else 1
+            if j >= len(text):
+                return f"unterminated string at offset {i}"
+            i = j + 1
             continue
         depth += {"{": 1, "}": -1}.get(ch, 0)
         if depth < 0:

@@ -1,6 +1,6 @@
 // Theme correctness: light/dark contrast across components, data-corn-theme="auto"
 // prefers-color-scheme tracking, and zero-leak brand color overrides (--corn-maize / --corn-husk).
-import { contrast, fixturePage, openFixture } from '../lib.mjs';
+import { contrast, fixturePage, listPages, openFixture } from '../lib.mjs';
 
 function audit(page) {
   return page.evaluate(() => {
@@ -24,6 +24,11 @@ function audit(page) {
     });
     return out;
   });
+}
+
+function toRgbStr(str) {
+  const srgb = str.match(/color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/);
+  return srgb ? `rgb(${srgb.slice(1, 4).map((v) => Number(v) * 255).join(', ')})` : str;
 }
 
 function parseRgb(str) {
@@ -150,11 +155,13 @@ async function testDarkSurfaceHierarchy(browser, base, report) {
   await ctx.close();
 }
 
-export default async function theme({ browser, base, report }) {
+export default async function theme({ browser, base, dist, report }) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
-  const targets = ['accordion', 'alert', 'button', 'card', 'choice', 'code', 'dialog', 'empty',
-    'form', 'menu', 'progress', 'select', 'stat', 'surface', 'table', 'tabs', 'tag', 'toast', 'tooltip'];
+  const targets = listPages(dist)
+    .filter((p) => p.startsWith('components/') && p !== 'components/index.html')
+    .map((p) => p.slice('components/'.length, -'.html'.length));
+  report.check('theme discovers all component pages', targets.length >= 25, `found ${targets.length}`);
   for (const mode of ['light', 'dark']) {
     for (const name of targets) {
       await page.goto(`${base}components/${name}.html`);
@@ -162,7 +169,7 @@ export default async function theme({ browser, base, report }) {
       await page.evaluate(() => document.querySelectorAll('[data-reveal]').forEach((e) => e.classList.add('is-in')));
       await page.waitForTimeout(350);
       const bad = (await audit(page))
-        .map((s) => ({ ...s, ratio: contrast(s.fg, s.bg) }))
+        .map((s) => ({ ...s, ratio: contrast(toRgbStr(s.fg), toRgbStr(s.bg)) }))
         .filter((s) => s.ratio < (s.size >= 24 || (s.size >= 18.66 && s.bold) ? 3 : 4.5));
       report.check(`${name} text contrast (${mode})`, bad.length === 0,
         bad.slice(0, 3).map((b) => `"${b.text}" ${b.ratio.toFixed(2)} ${b.fg} on ${b.bg}`).join('; '));

@@ -7,7 +7,11 @@ from corn_build.registry import load_components, load_patterns
 STYLE = re.compile(r'\bstyle="([^"]*)"')
 IDS = re.compile(r'\bid="([^"]+)"')
 DEFINE = re.compile(r"Corn\.define\(\s*'[\w-]+'\s*,\s*'([^']+)'")
-REFS = re.compile(r'\b(?:for|aria-controls|aria-describedby|aria-labelledby|data-corn-dialog-open)="([^"]+)"')
+REFS = re.compile(
+    r'\b(?:for|aria-controls|aria-describedby|aria-labelledby'
+    r'|data-corn-dialog-open|data-corn-drawer-open|data-corn-popover)="([^"]+)"'
+)
+COPY_REFS = re.compile(r'\bdata-corn-copy="([^"]*)"')
 
 
 def _page_check(report, where, examples):
@@ -27,6 +31,14 @@ def _page_check(report, where, examples):
             for ref in m.group(1).split():
                 if ref not in ids:
                     report.fail(f"examples: {ex.path.name} in {where} references missing id '{ref}'")
+        for m in COPY_REFS.finditer(ex.code):
+            sel = m.group(1).strip()
+            if not sel:
+                report.fail(f"examples: {ex.path.name} in {where} has empty data-corn-copy")
+                continue
+            id_m = re.match(r"^#([\w-]+)", sel)
+            if id_m and id_m.group(1) not in ids:
+                report.fail(f"examples: {ex.path.name} in {where} data-corn-copy references missing id '{id_m.group(1)}'")
 
 
 def _hooks(comps):

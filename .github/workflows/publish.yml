@@ -5,6 +5,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run only (skip actual npm publish)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -27,16 +32,67 @@ jobs:
           node-version: 22
           registry-url: https://registry.npmjs.org
           cache: pnpm
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Verify release tag matches package versions
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          node -e "
+            const fs = require('fs');
+            const want = process.argv[1];
+            for (const f of ['package.json', 'packages/tokens/package.json', 'packages/ui/package.json']) {
+              const got = JSON.parse(fs.readFileSync(f, 'utf8')).version;
+              if (got !== want) {
+                console.error(f + ' version ' + got + ' !== tag ' + want);
+                process.exit(1);
+              }
+            }
+            console.log('Tag matches all package versions:', want);
+          " "$TAG_VER"
       - name: Committed generated files are up to date
         run: python3 scripts/build.py --check
       - name: Build
         run: python3 scripts/build.py
       - name: Static checks
         run: python3 scripts/check.py
-      - name: Verify SSR ESM import
-        run: node -e "import('./packages/ui/corn.esm.js').then(m => console.log('SSR ESM OK:', Object.keys(m)))"
+      - name: Unit tests
+        run: pnpm test:unit
+      - name: Verify SSR ESM default & named exports
+        run: |
+          node --input-type=module -e "
+            import Corn, { init, destroy, config, reducedMotion, afterAnimation, flip, copyText, version } from './packages/ui/corn.esm.js';
+            Corn.init(); Corn.destroy(); Corn.config({ locale: 'en-US' });
+            init(); destroy(); config({ locale: 'zh-CN' });
+            let a = 0, b = 0;
+            Corn.afterAnimation(null, () => a++); Corn.flip(null, () => b++);
+            afterAnimation(null, () => a++); flip(null, () => b++);
+            const copied = await Corn.copyText('x');
+            if (!version || Corn.reducedMotion() !== true || reducedMotion() !== true || a !== 2 || b !== 2 || copied !== false) {
+              console.error('SSR contract failed', { version, a, b, copied });
+              process.exit(1);
+            }
+            console.log('SSR ESM OK:', version);
+          "
+      - name: Verify NPM_TOKEN is configured
+        if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
+        shell: bash
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NPM_TOKEN" ]; then
+            echo "::error::NPM_TOKEN repository secret is not set."
+            exit 1
+          fi
       - name: Publish @corn-ui/tokens and @corn-ui/css
+        shell: bash
         env:
           # Set NPM_TOKEN in GitHub Actions repository secrets before tagging a release.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: pnpm -r --filter "./packages/*" publish --access public --no-git-checks
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" != "false" ]; then
+            pnpm -r --filter "./packages/*" publish --dry-run --access public --no-git-checks
+          else
+            pnpm -r --filter "./packages/*" publish --access public --provenance --no-git-checks
+          fi

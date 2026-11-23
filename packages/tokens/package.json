@@ -4,6 +4,10 @@
   "license": "MIT",
   "description": "Corn UI design tokens: tokens.json (source), corn-tokens.css, tokens.dtcg.json, CornTokens.swift, and corn-tailwind.css (generated)",
   "keywords": ["corn-ui", "design-tokens", "dtcg", "css-variables", "tailwind", "swiftui", "theme", "design-system"],
+  "homepage": "https://github.com/xingyingyuzhui/corn-ui#readme",
+  "bugs": {
+    "url": "https://github.com/xingyingyuzhui/corn-ui/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/xingyingyuzhui/corn-ui.git",
@@ -11,10 +15,14 @@
   },
   "type": "module",
   "sideEffects": ["*.css"],
+  "scripts": {
+    "prepublishOnly": "node -e \"if(!/^pnpm\\//.test(process.env.npm_config_user_agent||'')){console.error('Publish with pnpm (npm does not resolve workspace:^ or include root LICENSE).');process.exit(1)}\""
+  },
   "publishConfig": {
     "access": "public"
   },
   "files": [
+    "README.md",
     "corn-tokens.css",
     "corn-tokens.min.css",
     "tokens.json",

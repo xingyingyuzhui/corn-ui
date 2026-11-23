@@ -7,7 +7,7 @@
 ### 层级规则
 
 - **纸面阶梯**：`void → paper → panel → paper-3` 由浅入深，背景用 `void`/`paper`，面板用 `panel`，更深的纸面（`surface-sunken`）只用于需要沉下去的区域。`raised` 只给浮起元素（popover、hover 卡片、输入框底）。
-- **墨绿阶梯**：`ink → ink-2 → ink-3` 既是文字也是深色表面。整块的深色区块（hero、页脚、代码区）用 `ink` 做底，内部层级靠 `ink-2`/`ink-3` 推进，不引入新的深色。
+- **墨绿阶梯（6 阶深色表面）**：由深至浅依次为 `ink-deep`（`surface-sunken` `#141713`）→ `ink-sunken`（`bg-subtle` `#171a16`）→ `ink`（`bg` `#1b1e1a`）→ `ink-2`（`surface` `#252922`）→ `ink-elevated`（`surface-raised` `#2d3229`）→ `ink-hover`（`surface-hover` `#343a2e`）（另有 `ink-3` `#32372c` 供浅色实心按钮 hover 使用）。深色模式与 `.corn-dark` 区块全部沿这条墨绿单调阶梯推进层级，不引入纯黑或蓝黑。
 - **玉米黄 `maize` 是唯一的强点缀**：eyebrow 方块、selection、卡片 hover 描边、关键高亮按钮、focus 外描边（浅底用 `maize-deep`）。一页里 maize 出现次数要少——它负责"被记住"，铺多了就失效。
 - **苞叶绿 `husk`/`sage`/`celadon`** 是品牌辅助色：tag、次要图标、深色区块上的弱强调。
 - **独立状态语义色**：除 `danger`（浅底红）/`alert`（深底警示）/`alert-text`（深底错误字）外，另提供独立于品牌色的克制状态语义组——`success`/`success-soft`（青秧绿 `leaf`）、`warning`/`warning-soft`（稻谷赭 `ochre`）、`info`/`info-soft`（青瓷潭蓝 `pond`）。全部贴合纸田青釉矿物质感，且双主题文字对比度均 ≥ 4.5，换肤改品牌色时状态语义不串色。
@@ -66,5 +66,5 @@
 
 - **SwiftUI / Apple 端**：直接引入自动生成的 `packages/tokens/CornTokens.swift`（`@corn-ui/tokens/swift`），使用 `CornTokens.ColorPalette`、`CornTokens.light` / `CornTokens.dark`、`CornTokens.theme(for: colorScheme)`、`CornTokens.Spacing` 与 `CornTokens.Radius`，无需手抄色值。
 - **设计工具 / 跨端构建管线**：消费标准 W3C DTCG 格式 `packages/tokens/tokens.dtcg.json`（`@corn-ui/tokens/dtcg`）。
-- **Tailwind CSS v4**：引入 `packages/tokens/corn-tailwind.css`（`@corn-ui/tokens/tailwind`）的 `@theme inline` 映射，自动对接运行时 CSS 变量。
+- **Tailwind CSS v4**：在入口 CSS 最顶部先声明 `@layer theme, base, corn.tokens, corn.base, corn.components, corn.utilities, components, utilities;`，再引入 `tailwindcss` 与 `packages/tokens/corn-tailwind.css`（`@corn-ui/tokens/tailwind`）的 `@theme inline` 映射，自动对接运行时 CSS 变量。
 - 保留语义命名（bg/surface/fg/accent/brand/success/warning/info/danger），值可按目标平台色彩空间（Display P3 vs sRGB）微调，但色相关系与对比度门槛（文字 ≥ 4.5，控件边框 ≥ 3.0）不变。
