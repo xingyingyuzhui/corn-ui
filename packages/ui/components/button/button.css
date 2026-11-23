@@ -104,4 +104,12 @@ a.corn-btn[aria-disabled="true"] { pointer-events: none; }
 }
 .corn-btn-icon:hover { border-color: var(--corn-fg); background: var(--corn-surface-hover); }
 .corn-btn-icon:active { transform: scale(var(--corn-press)); }
+.corn-btn-icon:disabled,
+.corn-btn-icon[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  border-color: var(--corn-control-border);
+  background: transparent;
+}
 .corn-btn-icon-plain { border-color: transparent; }

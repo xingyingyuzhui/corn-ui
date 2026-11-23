@@ -1,4 +1,6 @@
 // Behaviour of the scripted components (keyboard paths included).
+import { fixturePage, openFixture } from '../lib.mjs';
+
 export default async function components({ browser, base, report }) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
@@ -38,6 +40,16 @@ export default async function components({ browser, base, report }) {
   await page.click('[data-corn-menu]');
   await page.keyboard.press('Escape');
   report.check('menu Esc closes', await ev(() => !document.getElementById('menu-field').matches(':popover-open')));
+  // second click on trigger closes an open popover menu instead of reopening it
+  await page.click('[data-corn-menu]');
+  await page.waitForTimeout(80);
+  const openedByClick = await ev(() => document.getElementById('menu-field').matches(':popover-open'));
+  await page.click('[data-corn-menu]');
+  await page.waitForTimeout(120);
+  const closedBySecondClick = await ev(() =>
+    !document.getElementById('menu-field').matches(':popover-open') &&
+    document.querySelector('[data-corn-menu]').getAttribute('aria-expanded') === 'false');
+  report.check('menu second click on trigger closes', openedByClick && closedBySecondClick, `${openedByClick}/${closedBySecondClick}`);
   // anchor-positioned where supported: JS wires name + position-anchor
   const anchored = await ev(() => {
     const btn = document.querySelector('[data-corn-menu]');
@@ -63,6 +75,21 @@ export default async function components({ browser, base, report }) {
   await page.click('#dlg-archive [data-corn-dialog-close="archive"]');
   await page.waitForTimeout(400);
   report.check('dialog close value', (await page.textContent('#dlg-out')).includes('archive'));
+  // drag-select from inside dialog onto backdrop must NOT close; genuine backdrop click closes
+  await page.click('[data-corn-dialog-open="dlg-archive"]');
+  await page.waitForTimeout(250);
+  const dbox = await page.locator('#dlg-archive .corn-dialog-body').boundingBox();
+  await page.mouse.move(dbox.x + 20, dbox.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(10, 10);
+  await page.mouse.up();
+  await page.waitForTimeout(350);
+  const stayedOpen = await ev(() => document.getElementById('dlg-archive').open);
+  await page.mouse.click(10, 10);
+  await page.waitForTimeout(400);
+  const closedOnBackdrop = await ev(() => !document.getElementById('dlg-archive').open);
+  report.check('dialog: drag to backdrop stays open, backdrop click closes',
+    stayedOpen && closedOnBackdrop, `${stayedOpen}/${closedOnBackdrop}`);
 
   // toast: appears in live region, then leaves
   await go('toast');
@@ -108,6 +135,74 @@ export default async function components({ browser, base, report }) {
   report.check('button aria-busy on', (await page.getAttribute('#save-demo', 'aria-busy')) === 'true');
   await page.waitForTimeout(1400);
   report.check('button aria-busy off', (await page.getAttribute('#save-demo', 'aria-busy')) === 'false');
+
+  // menu aria-disabled + tabs disabled skip / empty list / dynamic DOM / Corn.destroy + re-init
+  {
+    const body = `<div class="corn-menu-wrap">
+  <button type="button" id="mb" data-corn-menu aria-controls="mm">操作</button>
+  <div class="corn-menu" role="menu" id="mm" popover>
+    <button type="button" role="menuitem" value="a">项A</button>
+    <button type="button" role="menuitem" value="b" aria-disabled="true">禁B</button>
+    <button type="button" role="menuitem" value="c" disabled>禁C</button>
+    <button type="button" role="menuitem" value="d">项D</button>
+  </div>
+</div>
+<div data-corn-tabs id="t-dis">
+  <div class="corn-tabs" role="tablist">
+    <button type="button" role="tab" aria-selected="true">一</button>
+    <button type="button" role="tab" aria-disabled="true">禁</button>
+    <button type="button" role="tab">三</button>
+  </div>
+  <div class="corn-tab-panel" role="tabpanel">p1</div>
+  <div class="corn-tab-panel" role="tabpanel" hidden>p2</div>
+  <div class="corn-tab-panel" role="tabpanel" hidden>p3</div>
+</div>
+<div data-corn-tabs id="t-empty"><div class="corn-tabs" role="tablist"></div></div>`;
+    const { page: fp, problems } = await openFixture(ctx, base, fixturePage(body));
+    await fp.focus('#mb');
+    await fp.keyboard.press('ArrowDown');
+    await fp.keyboard.press('ArrowDown');
+    const menuSkip = await fp.evaluate(() => document.activeElement.value);
+    let selectedDisabled = false;
+    await fp.evaluate(() => {
+      window.__sel = '';
+      document.getElementById('mm').addEventListener('corn:select', (e) => { window.__sel = e.detail.value; });
+    });
+    await fp.click('#mm [value="b"]', { force: true });
+    selectedDisabled = await fp.evaluate(() => window.__sel === 'b' || !document.getElementById('mm').matches(':popover-open'));
+    report.check('menu skips aria-disabled on keyboard & click', menuSkip === 'd' && !selectedDisabled, `${menuSkip}/${selectedDisabled}`);
+    await fp.keyboard.press('Escape');
+
+    await fp.focus('#t-dis [role="tab"] >> nth=0');
+    await fp.keyboard.press('ArrowRight');
+    const tabSkip = await fp.evaluate(() => ({
+      active: document.activeElement.textContent.trim(),
+      sel: [...document.querySelectorAll('#t-dis [role="tab"]')].map((x) => x.getAttribute('aria-selected')).join()
+    }));
+    report.check('tabs ArrowRight skips aria-disabled tab', tabSkip.active === '三' && tabSkip.sel === 'false,false,true', JSON.stringify(tabSkip));
+    // dynamic tab + destroy + re-init
+    await fp.evaluate(() => {
+      const list = document.querySelector('#t-dis [role="tablist"]');
+      const b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = '四';
+      list.appendChild(b);
+      const p = document.createElement('div');
+      p.className = 'corn-tab-panel'; p.setAttribute('role', 'tabpanel'); p.hidden = true; p.textContent = 'p4';
+      document.getElementById('t-dis').appendChild(p);
+    });
+    await fp.click('#t-dis [role="tab"] >> nth=3');
+    const dynOk = await fp.evaluate(() => document.querySelectorAll('#t-dis [role="tab"]')[3].getAttribute('aria-selected') === 'true');
+    await fp.evaluate(() => window.Corn.destroy(document.getElementById('t-dis')));
+    await fp.click('#t-dis [role="tab"] >> nth=0');
+    const stoppedAfterDestroy = await fp.evaluate(() => document.querySelectorAll('#t-dis [role="tab"]')[3].getAttribute('aria-selected') === 'true');
+    await fp.evaluate(() => window.Corn.init(document.getElementById('t-dis')));
+    await fp.click('#t-dis [role="tab"] >> nth=0');
+    const worksAfterReinit = await fp.evaluate(() => document.querySelectorAll('#t-dis [role="tab"]')[0].getAttribute('aria-selected') === 'true');
+    report.check('tabs dynamic DOM + Corn.destroy / re-init + empty list safe',
+      dynOk && stoppedAfterDestroy && worksAfterReinit && problems.length === 0,
+      `${dynOk}/${stoppedAfterDestroy}/${worksAfterReinit} ${problems.join('|')}`);
+    await fp.close();
+  }
 
   await ctx.close();
 }

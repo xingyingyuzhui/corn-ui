@@ -4,17 +4,62 @@
    whenever the global motion preference changes. */
 (function (Corn) {
   'use strict';
+  if (!Corn || typeof document === 'undefined') return;
   var MAX = 3;
   var region = null;
 
+  function topModal() {
+    var dialogs = document.querySelectorAll('dialog[open]');
+    for (var i = dialogs.length - 1; i >= 0; i--) {
+      try { if (dialogs[i].matches(':modal')) return dialogs[i]; } catch (e) { /* ignore */ }
+    }
+    return null;
+  }
+
   function getRegion() {
-    if (region && document.body.contains(region)) return region;
+    if (region && region.isConnected) return region;
     region = document.createElement('div');
     region.className = 'corn-toast-region';
     region.setAttribute('role', 'status');
     region.setAttribute('aria-live', 'polite');
+    if (typeof region.showPopover === 'function') {
+      region.setAttribute('popover', 'manual');
+      region.setAttribute('data-popover', '');
+    }
     document.body.appendChild(region);
     return region;
+  }
+
+  /** Keep the manual popover region inside any active modal <dialog> (so it
+      stays non-inert and clickable) and promoted to the top of the Top Layer
+      without stealing focus. */
+  function promoteRegion(list) {
+    var modal = topModal();
+    var host = modal || document.body;
+    var moved = false;
+    var prev = list.contains(document.activeElement) ? document.activeElement : null;
+    if (host && list.parentNode !== host) {
+      host.appendChild(list);
+      moved = true;
+      if (modal && !modal.__cornToastClose) {
+        modal.__cornToastClose = true;
+        modal.addEventListener('close', function () {
+          modal.__cornToastClose = false;
+          if (region && region.parentNode === modal && document.body) promoteRegion(region);
+        }, { once: true });
+      }
+    }
+    if (typeof list.showPopover === 'function') {
+      var open = list.matches(':popover-open');
+      var hasPeer = !!document.querySelector('dialog[open], [popover]:popover-open:not(.corn-toast-region)');
+      if (moved || !open || hasPeer) {
+        try {
+          if (open) list.hidePopover();
+          list.showPopover();
+        } catch (err) { /* ignore detached or unsupported states */ }
+      }
+    }
+    if (prev && prev.isConnected) prev.focus({ preventScroll: true });
   }
 
   function el(tag, cls, text) {
@@ -53,7 +98,7 @@
     }
     function hold() {
       if (!clockId) return;
-      var rem = remaining(); // capture BEFORE clearing the clock
+      var rem = remaining();
       clearTimeout(clockId);
       clockId = 0;
       left = rem;
@@ -68,8 +113,6 @@
       var rem = remaining(), frac = Math.max(0, rem / life);
       toast.style.setProperty('--_remaining', frac);
       toast.style.setProperty('--_left', rem + 'ms');
-      // restart the CSS clock from `frac` in BOTH directions — under reduce,
-      // --corn-loop simply keeps the restarted animation on its from frame.
       timer.style.animation = 'none';
       void timer.offsetWidth;
       timer.style.animation = '';
@@ -101,25 +144,27 @@
     toast.addEventListener('focusout', function () { setTimeout(resume, 0); });
 
     list.appendChild(toast);
+    promoteRegion(list);
     var items = list.querySelectorAll('.corn-toast:not([data-leaving])');
     if (items.length > MAX) items[0].querySelector('.corn-toast-close').click();
     syncBar();
-    if (!toast.matches(':hover, :focus-within')) run(); // appended under the cursor stays paused
+    if (!toast.matches(':hover, :focus-within')) run();
     return { close: dismiss, element: toast };
   };
 
-  // Create the live region up front: a region inserted together with its
-  // first message is often not announced by screen readers.
-  Corn.define('toast-region', 'body', function () { getRegion(); });
+  // Create the live region up front so screen readers register it before the first toast.
+  Corn.define('toast-region', 'body', function () { promoteRegion(getRegion()); });
 
   Corn.define('toast-trigger', '[data-corn-toast]', function (btn) {
-    btn.addEventListener('click', function () {
+    function onClick() {
       Corn.toast({
         title: btn.getAttribute('data-toast-title'),
         message: btn.getAttribute('data-toast-message'),
         tone: btn.getAttribute('data-toast-tone'),
         duration: btn.getAttribute('data-toast-duration')
       });
-    });
+    }
+    btn.addEventListener('click', onClick);
+    return function () { btn.removeEventListener('click', onClick); };
   });
-})(window.Corn);
+})(typeof globalThis !== 'undefined' ? globalThis.Corn : typeof window !== 'undefined' ? window.Corn : null);

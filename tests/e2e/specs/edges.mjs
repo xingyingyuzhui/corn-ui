@@ -41,7 +41,6 @@ export default async function edges({ browser, base, report }) {
     const inside = m1.rect.x >= 7 && m1.rect.y >= 7 && m1.rect.r <= m1.vw - 7 && m1.rect.b <= m1.vh - 7;
     report.check('menu fallback: opened inside viewport at edge',
       m1.open && m1.expanded === 'true' && m1.focusIn && inside, JSON.stringify(m1));
-    await page.screenshot({ path: '/tmp/corn-edges-menu-fallback.png' });
 
     // trigger moved onscreen → position follows on resize/scroll, still inside
     await page.evaluate(() => {
@@ -217,7 +216,55 @@ export default async function edges({ browser, base, report }) {
     await page.waitForTimeout(300);
     const t4 = await probe();
     report.check('tooltip: focused Esc hides bubble', t4.vis === 'hidden' || t4.op === '0', JSON.stringify(t4));
-    await page.screenshot({ path: '/tmp/corn-edges-tooltip-esc.png' });
+
+    // WCAG 1.4.13 hoverable: moving pointer across the 8px gap onto the bubble keeps it visible
+    await page.evaluate(() => { if (document.activeElement) document.activeElement.blur(); });
+    await page.locator('h1').first().hover();
+    await page.waitForTimeout(250);
+    const tipBox = await page.locator('.corn-tooltip').first().boundingBox();
+    await page.mouse.move(tipBox.x + tipBox.width / 2, tipBox.y + tipBox.height / 2);
+    await page.waitForTimeout(350);
+    const bubBox = await page.locator('.corn-tooltip .corn-tooltip-bubble').first().boundingBox();
+    await page.mouse.move(bubBox.x + bubBox.width / 2, bubBox.y + bubBox.height / 2, { steps: 10 });
+    await page.waitForTimeout(250);
+    const th = await probe();
+    report.check('tooltip: hover bridge keeps bubble visible when moving onto bubble',
+      th.vis === 'visible' && th.op === '1', JSON.stringify(th));
+
+    // edge clamping & vertical flip near top-left viewport corner
+    await page.evaluate(() => {
+      const tip = document.querySelector('.corn-tooltip');
+      tip.id = 'edge-tip';
+      document.body.appendChild(tip);
+      tip.style.cssText = 'position:fixed;top:4px;left:4px;z-index:999';
+    });
+    await page.locator('#edge-tip').hover();
+    await page.waitForTimeout(350);
+    const edge = await page.evaluate(() => {
+      const tip = document.getElementById('edge-tip');
+      const r = tip.querySelector('.corn-tooltip-bubble').getBoundingClientRect();
+      return {
+        flipped: tip.getAttribute('data-actual-placement') === 'bottom',
+        inside: r.left >= 7 && r.right <= innerWidth - 7 && r.top >= 7 && r.bottom <= innerHeight - 7,
+        rect: { l: r.left, t: r.top, r: r.right, b: r.bottom }
+      };
+    });
+    report.check('tooltip: clamps horizontally and flips vertically at viewport edge',
+      edge.flipped && edge.inside, JSON.stringify(edge));
+
+    // touch tap opens tooltip and Esc closes it
+    await page.locator('h1').first().hover();
+    await page.waitForTimeout(250);
+    await page.evaluate(() => {
+      const tip = document.getElementById('edge-tip');
+      tip.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
+    });
+    await page.waitForTimeout(100);
+    const ttOpen = await page.evaluate(() => document.getElementById('edge-tip').hasAttribute('data-open'));
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(100);
+    const ttClosed = await page.evaluate(() => !document.getElementById('edge-tip').hasAttribute('data-open'));
+    report.check('tooltip: touch tap toggles open and Esc closes', ttOpen && ttClosed, `${ttOpen}/${ttClosed}`);
     await ctx.close();
   }
 

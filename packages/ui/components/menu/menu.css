@@ -68,6 +68,8 @@
 }
 .corn-menu [role="menuitem"]:is(:hover, :focus) { outline: none; background: var(--corn-surface-hover); }
 .corn-menu [role="menuitem"]:focus-visible { box-shadow: inset 2px 0 0 var(--corn-accent); }
+.corn-menu [role="menuitem"]:is(:disabled, [aria-disabled="true"]) { opacity: 0.45; cursor: not-allowed; }
+.corn-menu [role="menuitem"]:is(:disabled, [aria-disabled="true"]):hover { background: transparent; }
 .corn-menu-danger[role="menuitem"] { color: var(--corn-danger-text); }
 .corn-menu-kbd { font-family: var(--corn-mono); font-size: 0.6875rem; color: var(--corn-fg-subtle); }
 .corn-menu-sep { height: 1px; margin: 5px 4px; background: var(--corn-border); }

@@ -40,4 +40,4 @@
 }
 .corn-accordion[open]::details-content { block-size: auto; }
 .corn-accordion-body { padding: 0 4px 18px; color: var(--corn-fg-muted); font-size: 0.875rem; }
-.corn-accordion-body > * { margin: 0; }
+:where(.corn-accordion-body > *) { margin: 0; }

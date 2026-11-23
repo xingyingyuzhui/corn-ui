@@ -1,6 +1,7 @@
-/* Dialog: openers, closers, animated close, optional backdrop close. */
+/* Dialog: openers, closers, animated close, drag-safe optional backdrop close. */
 (function (Corn) {
   'use strict';
+  if (!Corn || typeof document === 'undefined') return;
 
   function animateClose(dialog, value) {
     if (!dialog.open || dialog.hasAttribute('data-closing')) return;
@@ -14,7 +15,7 @@
 
   Corn.define('dialog-open', '[data-corn-dialog-open]', function (btn) {
     btn.setAttribute('aria-haspopup', 'dialog');
-    btn.addEventListener('click', function () {
+    function onClick() {
       var dialog = document.getElementById(btn.getAttribute('data-corn-dialog-open'));
       if (!dialog || typeof dialog.showModal !== 'function') {
         console.warn('[corn] dialog: target missing or <dialog> unsupported', btn);
@@ -24,28 +25,46 @@
         dialog._cornOpener = btn; // engines that don't restore focus get help below
         dialog.showModal();
       }
-    });
+    }
+    btn.addEventListener('click', onClick);
+    return function () { btn.removeEventListener('click', onClick); };
   });
 
   Corn.define('dialog', 'dialog.corn-dialog', function (dialog) {
-    dialog.addEventListener('cancel', function (e) {
-      // Esc: run the exit animation instead of closing instantly
+    var downOnBackdrop = false;
+    function onCancel(e) {
       e.preventDefault();
       animateClose(dialog, '');
-    });
-    dialog.addEventListener('click', function (e) {
+    }
+    function onPointerDown(e) {
+      downOnBackdrop = e.target === dialog;
+    }
+    function onClick(e) {
       var closer = e.target.closest('[data-corn-dialog-close]');
+      var fromBackdrop = downOnBackdrop;
+      downOnBackdrop = false;
       if (closer) {
         animateClose(dialog, closer.value || closer.getAttribute('data-corn-dialog-close') || '');
-      } else if (e.target === dialog && dialog.hasAttribute('data-backdrop-close')) {
+      } else if (fromBackdrop && e.target === dialog && dialog.hasAttribute('data-backdrop-close')) {
         animateClose(dialog, '');
       }
-    });
-    dialog.addEventListener('close', function () {
+    }
+    function onClose() {
+      downOnBackdrop = false;
       var opener = dialog._cornOpener;
-      dialog._cornOpener = null; // snapshot first: a later programmatic open must not refocus it
+      dialog._cornOpener = null;
       if (opener && opener.isConnected && !opener.disabled) opener.focus();
       Corn.emit(dialog, 'close', { value: dialog.returnValue });
-    });
+    }
+    dialog.addEventListener('cancel', onCancel);
+    dialog.addEventListener('pointerdown', onPointerDown);
+    dialog.addEventListener('click', onClick);
+    dialog.addEventListener('close', onClose);
+    return function () {
+      dialog.removeEventListener('cancel', onCancel);
+      dialog.removeEventListener('pointerdown', onPointerDown);
+      dialog.removeEventListener('click', onClick);
+      dialog.removeEventListener('close', onClose);
+    };
   });
-})(window.Corn);
+})(typeof globalThis !== 'undefined' ? globalThis.Corn : typeof window !== 'undefined' ? window.Corn : null);

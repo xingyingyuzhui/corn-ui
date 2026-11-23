@@ -4,24 +4,38 @@
 /* --- packages/ui/src/core.js --- */
 /* Corn core: a tiny hook registry plus helpers shared by component scripts.
    Components call Corn.define(name, selector, setup); setup runs once per
-   matching element now and on every later Corn.init(root). */
+   matching element now and on every later Corn.init(root), and may return a
+   teardown function invoked by Corn.destroy(root). Safe to import in SSR. */
 (function (global) {
   'use strict';
   var Corn = (global.Corn = global.Corn || {});
+  var hasDOM = typeof document !== 'undefined' && typeof window !== 'undefined';
   var hooks = [];
   var booted = false;
 
   Corn.version = '0.1.0';
 
+  function matchNodes(root, selector) {
+    var list = [];
+    if (!root) return list;
+    if (root.nodeType === 1 && root.matches && root.matches(selector)) list.push(root);
+    if (root.querySelectorAll) {
+      var found = root.querySelectorAll(selector);
+      for (var i = 0; i < found.length; i++) list.push(found[i]);
+    }
+    return list;
+  }
+
   function run(hook, root) {
-    var nodes = root.querySelectorAll(hook.selector);
+    var nodes = matchNodes(root, hook.selector);
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
       el.__corn = el.__corn || {};
       if (el.__corn[hook.name]) continue;
       el.__corn[hook.name] = true;
       try {
-        hook.setup(el);
+        var td = hook.setup(el);
+        if (typeof td === 'function') el.__corn[hook.name] = td;
       } catch (err) {
         console.error('[corn] ' + hook.name + ' failed to initialise', el, err);
       }
@@ -31,23 +45,47 @@
   Corn.define = function (name, selector, setup) {
     var hook = { name: name, selector: selector, setup: setup };
     hooks.push(hook);
-    if (booted) run(hook, document);
+    if (booted && hasDOM) run(hook, document);
   };
 
   /** Initialise hooks inside `root` (call after inserting HTML dynamically). */
   Corn.init = function (root) {
-    hooks.forEach(function (hook) { run(hook, root || document); });
+    if (!hasDOM) return;
+    var target = root || document;
+    hooks.forEach(function (hook) { run(hook, target); });
+  };
+
+  /** Run teardown callbacks and clear hook markers inside `root` (SPA unmount). */
+  Corn.destroy = function (root) {
+    if (!hasDOM) return;
+    var target = root || document;
+    hooks.forEach(function (hook) {
+      var nodes = matchNodes(target, hook.selector);
+      for (var i = 0; i < nodes.length; i++) {
+        var el = nodes[i];
+        if (!el.__corn || !el.__corn[hook.name]) continue;
+        var td = el.__corn[hook.name];
+        delete el.__corn[hook.name];
+        if (typeof td === 'function') {
+          try { td(); } catch (err) {
+            console.error('[corn] ' + hook.name + ' failed to destroy', el, err);
+          }
+        }
+      }
+    });
   };
 
   Corn.reducedMotion = function () {
+    if (!hasDOM) return false;
     var pref = document.documentElement.getAttribute('data-corn-motion');
     if (pref === 'reduce') return true;
     if (pref === 'full') return false;
-    return global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
   };
 
   /** Call `done` once el's CSS animation ends (or right away if none/reduced). */
   Corn.afterAnimation = function (el, done) {
+    if (!hasDOM || !el) return done();
     var name = global.getComputedStyle(el).animationName;
     if (Corn.reducedMotion() || !name || name === 'none') return done();
     var finished = false;
@@ -64,12 +102,9 @@
   };
 
   /** Replay a one-shot animation class (.corn-shake / .corn-flash / .corn-repop,
-      .corn-enter): remove → reflow → re-add, so the CSS animation restarts.
-      The inline `animation:none` reset kills names that linger through a
-      sibling class (e.g. a direction modifier) — otherwise the browser sees
-      the same animation instance and never restarts it. */
+      .corn-enter): remove → reflow → re-add, so the CSS animation restarts. */
   Corn.replay = function (el, cls) {
-    if (!el) return;
+    if (!hasDOM || !el) return;
     var prev = el.style.animation;
     el.classList.remove(cls);
     el.style.animation = 'none';
@@ -78,12 +113,16 @@
     el.classList.add(cls);
   };
 
+  var themeTimer = 0;
   /** Swap <html data-corn-theme> behind a uniform colour crossfade: the
       data-corn-theming flag (see motion.css) stays up until the fade finishes.
       Reduced motion: plain attribute swap, no flag. */
   Corn.setTheme = function (theme) {
+    if (!hasDOM) return;
     var root = document.documentElement;
+    clearTimeout(themeTimer);
     if (Corn.reducedMotion()) {
+      root.removeAttribute('data-corn-theming');
       root.setAttribute('data-corn-theme', theme);
       return;
     }
@@ -91,16 +130,16 @@
     var ms = parseFloat(raw) * (raw.slice(-2) === 'ms' ? 1 : 1000);
     root.setAttribute('data-corn-theming', '');
     root.setAttribute('data-corn-theme', theme);
-    setTimeout(function () { root.removeAttribute('data-corn-theming'); },
-      (isNaN(ms) ? 550 : ms) + 120);
+    themeTimer = setTimeout(function () {
+      root.removeAttribute('data-corn-theming');
+      themeTimer = 0;
+    }, (isNaN(ms) ? 550 : ms) + 120);
   };
 
   /** Corn.flip(container, mutate): layout transition — snapshot positions,
-      run the DOM change, then slide each surviving child from its old spot.
-      New children fade in; removed children are gone (mutate handles exits).
-      Reduced motion: mutate only. */
+      run the DOM change, then slide each surviving child from its old spot. */
   Corn.flip = function (container, mutate) {
-    if (Corn.reducedMotion()) { mutate(); return; }
+    if (!hasDOM || Corn.reducedMotion()) { mutate(); return; }
     var els = container.children;
     for (var i = 0; i < els.length; i++) {
       els[i].__cornFlipFrom = els[i].getBoundingClientRect();
@@ -130,17 +169,35 @@
   };
 
   Corn.emit = function (el, name, detail) {
+    if (!hasDOM || !el) return;
     el.dispatchEvent(new CustomEvent('corn:' + name, { bubbles: true, detail: detail }));
   };
 
   var seq = 0;
   Corn.uid = function (prefix) { return (prefix || 'corn') + '-' + ++seq; };
 
-  /** Generic replay: <button data-corn-replay="corn-flash" data-corn-target="#row">
-      replays a one-shot animation class on every element the target selector
-      matches (or on the button itself when no target is given). */
+  if (!hasDOM) return;
+
+  var INERT = '.corn-btn[aria-disabled="true"], .corn-btn[aria-busy="true"], ' +
+    '.corn-btn-icon[aria-disabled="true"], .corn-btn-icon[aria-busy="true"]';
+  /** Block clicks & Enter/Space activation on aria-disabled / aria-busy controls. */
   document.addEventListener('click', function (e) {
-    var btn = e.target.closest && e.target.closest('[data-corn-replay]');
+    var el = e.target && e.target.closest && e.target.closest(INERT);
+    if (!el) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+    var el = e.target && e.target.closest && e.target.closest(INERT);
+    if (!el) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+
+  /** Generic replay: <button data-corn-replay="corn-flash" data-corn-target="#row">. */
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest && e.target.closest('[data-corn-replay]');
     if (!btn) return;
     var sel = btn.getAttribute('data-corn-target');
     var els = sel ? document.querySelectorAll(sel) : [btn];
@@ -149,13 +206,12 @@
 
   /** <button data-corn-set-theme="dark"> swaps the page theme with the crossfade. */
   document.addEventListener('click', function (e) {
-    var btn = e.target.closest && e.target.closest('[data-corn-set-theme]');
+    var btn = e.target && e.target.closest && e.target.closest('[data-corn-set-theme]');
     if (btn) Corn.setTheme(btn.getAttribute('data-corn-set-theme'));
   });
 
   /** Scroll-in entrances: [data-corn-reveal] hides via .corn-reveal (added by
-      the hook, so no-JS pages stay visible), then .is-in lands when it enters
-      view. Siblings crossing together stagger via --reveal-i. */
+      the hook, so no-JS pages stay visible), then .is-in lands when it enters view. */
   var revealIO = null;
   function revealObserver() {
     if (revealIO || !('IntersectionObserver' in global)) return revealIO;
@@ -175,16 +231,41 @@
     if (!ob || Corn.reducedMotion()) return;
     el.classList.add('corn-reveal');
     ob.observe(el);
+    return function () { ob.unobserve(el); };
   });
 
-  /** Generic dismiss: <button data-corn-dismiss> removes its closest [data-corn-dismissible]. */
+  var FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),' +
+    'textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  function findFocusable(el) {
+    if (!el || el.hidden || el.hasAttribute('hidden')) return null;
+    if (el.matches && el.matches(FOCUSABLE)) return el;
+    return el.querySelector ? el.querySelector(FOCUSABLE) : null;
+  }
+  function recoverFocus(box) {
+    if (!box.contains(document.activeElement)) return;
+    var target = null;
+    for (var n = box.nextElementSibling; n && !target; n = n.nextElementSibling) target = findFocusable(n);
+    for (var p = box.previousElementSibling; p && !target; p = p.previousElementSibling) target = findFocusable(p);
+    if (target) { target.focus(); return; }
+    var parent = box.parentElement;
+    if (!parent || parent === document.body || parent === document.documentElement) return;
+    if (!parent.hasAttribute('tabindex')) {
+      parent.setAttribute('tabindex', '-1');
+      parent.addEventListener('blur', function () { parent.removeAttribute('tabindex'); }, { once: true });
+    }
+    parent.focus({ preventScroll: true });
+  }
+
+  /** Generic dismiss: <button data-corn-dismiss> removes its closest [data-corn-dismissible]
+      and hands focus to a neighbouring control (or parent) before detaching. */
   document.addEventListener('click', function (e) {
-    var btn = e.target.closest && e.target.closest('[data-corn-dismiss]');
+    var btn = e.target && e.target.closest && e.target.closest('[data-corn-dismiss]');
     if (!btn) return;
     var box = btn.closest('[data-corn-dismissible]');
-    if (!box) return;
+    if (!box || box.hasAttribute('data-leaving')) return;
     box.setAttribute('data-leaving', '');
     Corn.afterAnimation(box, function () {
+      recoverFocus(box);
       Corn.emit(box, 'dismiss');
       box.remove();
     });
@@ -196,61 +277,80 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
-})(window);
+})(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : this);
 
 /* --- packages/ui/components/stat/stat.js --- */
-/* Stat count-up: [data-corn-count] animates once when first visible. */
+/* Stat count-up: [data-corn-count] animates once when first visible.
+   Exposes the final value via role="img" + aria-label without inserting
+   sibling DOM nodes (safe for React/Vue hydration) and cleans up on destroy. */
 (function (Corn) {
   'use strict';
+  if (!Corn || typeof document === 'undefined') return;
 
   function format(n, decimals) {
     return n.toLocaleString('zh-CN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   }
 
-  function run(el) {
-    var target = parseFloat(el.getAttribute('data-corn-count'));
-    if (isNaN(target)) return;
-    var decimals = parseInt(el.getAttribute('data-decimals') || '0', 10);
-    var suffix = el.getAttribute('data-suffix') || '';
-    var card = el.closest('.corn-stat');
-    if (card) card.classList.add('is-counting');
-    if (Corn.reducedMotion()) {
-      el.textContent = format(target, decimals) + suffix;
-      return;
-    }
-    var start = performance.now();
-    var dur = 1100;
-    (function tick(now) {
-      var t = Math.min(1, (now - start) / dur);
-      var eased = 1 - Math.pow(1 - t, 3);
-      el.textContent = format(target * eased, decimals) + suffix;
-      if (t < 1) requestAnimationFrame(tick);
-    })(start);
-  }
-
   Corn.define('stat-count', '[data-corn-count]', function (el) {
-    // Screen readers get the final value from a hidden twin; the counting
-    // digits are aria-hidden so intermediate numbers are never announced.
-    var twin = document.createElement('span');
-    twin.className = 'corn-sr-only';
-    twin.textContent = el.textContent.trim();
-    el.setAttribute('aria-hidden', 'true');
-    el.after(twin);
-    if (!('IntersectionObserver' in window)) return run(el);
-    var io = new IntersectionObserver(function (entries) {
-      if (entries[0].isIntersecting) {
-        io.disconnect();
-        run(el);
+    var finalText = el.textContent.trim();
+    var prevRole = el.getAttribute('role');
+    var prevLabel = el.getAttribute('aria-label');
+    if (!prevRole) el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', finalText);
+
+    var rafId = 0;
+    var io = null;
+
+    function run() {
+      var target = parseFloat(el.getAttribute('data-corn-count'));
+      if (isNaN(target)) return;
+      var decimals = parseInt(el.getAttribute('data-decimals') || '0', 10);
+      var suffix = el.getAttribute('data-suffix') || '';
+      var card = el.closest('.corn-stat');
+      if (card) card.classList.add('is-counting');
+      if (Corn.reducedMotion()) {
+        el.textContent = format(target, decimals) + suffix;
+        return;
       }
-    }, { threshold: 0.4 });
-    io.observe(el);
+      var start = performance.now();
+      var dur = 1100;
+      (function tick(now) {
+        if (!el.isConnected) return;
+        var t = Math.min(1, (now - start) / dur);
+        var eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = format(target * eased, decimals) + suffix;
+        if (t < 1) rafId = requestAnimationFrame(tick);
+        else rafId = 0;
+      })(start);
+    }
+
+    if (!('IntersectionObserver' in window)) {
+      run();
+    } else {
+      io = new IntersectionObserver(function (entries) {
+        if (entries[0].isIntersecting) {
+          io.disconnect();
+          io = null;
+          run();
+        }
+      }, { threshold: 0.4 });
+      io.observe(el);
+    }
+
+    return function () {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      if (io) { io.disconnect(); io = null; }
+      if (prevRole === null) el.removeAttribute('role'); else el.setAttribute('role', prevRole);
+      if (prevLabel === null) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', prevLabel);
+    };
   });
-})(window.Corn);
+})(typeof globalThis !== 'undefined' ? globalThis.Corn : typeof window !== 'undefined' ? window.Corn : null);
 
 /* --- packages/ui/components/code/code.js --- */
 /* Copy button: [data-corn-copy="#selector"] copies the target's text. */
 (function (Corn) {
   'use strict';
+  if (!Corn || typeof document === 'undefined') return;
 
   function fallback(text) {
     var ta = document.createElement('textarea');
@@ -274,8 +374,10 @@
   Corn.define('copy', '[data-corn-copy]', function (btn) {
     var label = btn.textContent;
     var timer = 0;
-    btn.addEventListener('click', function () {
-      var target = document.querySelector(btn.getAttribute('data-corn-copy'));
+    function onClick() {
+      var sel = btn.getAttribute('data-corn-copy');
+      var target = null;
+      try { target = sel ? document.querySelector(sel) : null; } catch (e) { target = null; }
       var text = target ? target.textContent : '';
       (text ? Corn.copyText(text) : Promise.resolve(false)).then(function (ok) {
         clearTimeout(timer);
@@ -284,11 +386,17 @@
         timer = setTimeout(function () {
           btn.removeAttribute('data-state');
           btn.textContent = label;
+          timer = 0;
         }, 1800);
       });
-    });
+    }
+    btn.addEventListener('click', onClick);
+    return function () {
+      clearTimeout(timer);
+      btn.removeEventListener('click', onClick);
+    };
   });
-})(window.Corn);
+})(typeof globalThis !== 'undefined' ? globalThis.Corn : typeof window !== 'undefined' ? window.Corn : null);
 
 /* --- packages/ui/components/toast/toast.js --- */
 /* Toast: Corn.toast(options) + declarative [data-corn-toast] triggers.
@@ -297,17 +405,62 @@
    whenever the global motion preference changes. */
 (function (Corn) {
   'use strict';
+  if (!Corn || typeof document === 'undefined') return;
   var MAX = 3;
   var region = null;
 
+  function topModal() {
+    var dialogs = document.querySelectorAll('dialog[open]');
+    for (var i = dialogs.length - 1; i >= 0; i--) {
+      try { if (dialogs[i].matches(':modal')) return dialogs[i]; } catch (e) { /* ignore */ }
+    }
+    return null;
+  }
+
   function getRegion() {
-    if (region && document.body.contains(region)) return region;
+    if (region && region.isConnected) return region;
     region = document.createElement('div');
     region.className = 'corn-toast-region';
     region.setAttribute('role', 'status');
     region.setAttribute('aria-live', 'polite');
+    if (typeof region.showPopover === 'function') {
+      region.setAttribute('popover', 'manual');
+      region.setAttribute('data-popover', '');
+    }
     document.body.appendChild(region);
     return region;
+  }
+
+  /** Keep the manual popover region inside any active modal <dialog> (so it
+      stays non-inert and clickable) and promoted to the top of the Top Layer
+      without stealing focus. */
+  function promoteRegion(list) {
+    var modal = topModal();
+    var host = modal || document.body;
+    var moved = false;
+    var prev = list.contains(document.activeElement) ? document.activeElement : null;
+    if (host && list.parentNode !== host) {
+      host.appendChild(list);
+      moved = true;
+      if (modal && !modal.__cornToastClose) {
+        modal.__cornToastClose = true;
+        modal.addEventListener('close', function () {
+          modal.__cornToastClose = false;
+          if (region && region.parentNode === modal && document.body) promoteRegion(region);
+        }, { once: true });
+      }
+    }
+    if (typeof list.showPopover === 'function') {
+      var open = list.matches(':popover-open');
+      var hasPeer = !!document.querySelector('dialog[open], [popover]:popover-open:not(.corn-toast-region)');
+      if (moved || !open || hasPeer) {
+        try {
+          if (open) list.hidePopover();
+          list.showPopover();
+        } catch (err) { /* ignore detached or unsupported states */ }
+      }
+    }
+    if (prev && prev.isConnected) prev.focus({ preventScroll: true });
   }
 
   function el(tag, cls, text) {
@@ -346,7 +499,7 @@
     }
     function hold() {
       if (!clockId) return;
-      var rem = remaining(); // capture BEFORE clearing the clock
+      var rem = remaining();
       clearTimeout(clockId);
       clockId = 0;
       left = rem;
@@ -361,8 +514,6 @@
       var rem = remaining(), frac = Math.max(0, rem / life);
       toast.style.setProperty('--_remaining', frac);
       toast.style.setProperty('--_left', rem + 'ms');
-      // restart the CSS clock from `frac` in BOTH directions — under reduce,
-      // --corn-loop simply keeps the restarted animation on its from frame.
       timer.style.animation = 'none';
       void timer.offsetWidth;
       timer.style.animation = '';
@@ -394,42 +545,78 @@
     toast.addEventListener('focusout', function () { setTimeout(resume, 0); });
 
     list.appendChild(toast);
+    promoteRegion(list);
     var items = list.querySelectorAll('.corn-toast:not([data-leaving])');
     if (items.length > MAX) items[0].querySelector('.corn-toast-close').click();
     syncBar();
-    if (!toast.matches(':hover, :focus-within')) run(); // appended under the cursor stays paused
+    if (!toast.matches(':hover, :focus-within')) run();
     return { close: dismiss, element: toast };
   };
 
-  // Create the live region up front: a region inserted together with its
-  // first message is often not announced by screen readers.
-  Corn.define('toast-region', 'body', function () { getRegion(); });
+  // Create the live region up front so screen readers register it before the first toast.
+  Corn.define('toast-region', 'body', function () { promoteRegion(getRegion()); });
 
   Corn.define('toast-trigger', '[data-corn-toast]', function (btn) {
-    btn.addEventListener('click', function () {
+    function onClick() {
       Corn.toast({
         title: btn.getAttribute('data-toast-title'),
         message: btn.getAttribute('data-toast-message'),
         tone: btn.getAttribute('data-toast-tone'),
         duration: btn.getAttribute('data-toast-duration')
       });
-    });
+    }
+    btn.addEventListener('click', onClick);
+    return function () { btn.removeEventListener('click', onClick); };
   });
-})(window.Corn);
+})(typeof globalThis !== 'undefined' ? globalThis.Corn : typeof window !== 'undefined' ? window.Corn : null);
 
 /* --- packages/ui/components/tooltip/tooltip.js --- */
-/* Tooltip: Esc dismisses the bubble until the pointer/focus leaves
-   (WCAG 1.4.13). Per-tip keydown covers the focused case; a capture listener
-   dismisses hover-opened tips even when focus sits elsewhere. */
+/* Tooltip: viewport clamping/flip, touch tap toggle, and Esc dismissal
+   (WCAG 1.4.13). Capture Esc dismisses hover/focus/touch tips even when
+   focus sits elsewhere, without forcing style recalcs on closed tips. */
 (function (Corn) {
   'use strict';
+  if (!Corn || typeof document === 'undefined') return;
+
+  function bubbleOf(tip) {
+    return tip.querySelector('.corn-tooltip-bubble') || tip.lastElementChild;
+  }
 
   function visible(tip) {
     if (tip.hasAttribute('data-dismissed')) return false;
-    var bub = tip.querySelector('.corn-tooltip-bubble') || tip.lastElementChild;
+    if (!tip.matches(':hover, :focus-within, [data-open]')) return false;
+    var bub = bubbleOf(tip);
     if (!bub) return false;
     var cs = getComputedStyle(bub);
     return cs.visibility !== 'hidden' && cs.opacity !== '0';
+  }
+
+  function position(tip) {
+    var bub = bubbleOf(tip);
+    if (!bub) return;
+    var EDGE = 8, GAP = 12;
+    var tr = tip.getBoundingClientRect();
+    var bw = bub.offsetWidth, bh = bub.offsetHeight;
+    if (!bw || !bh) return;
+    var pref = tip.getAttribute('data-placement') === 'bottom' ? 'bottom' : 'top';
+    var actual = pref;
+    if (pref === 'top' && tr.top - bh - GAP < EDGE && window.innerHeight - tr.bottom > tr.top) {
+      actual = 'bottom';
+    } else if (pref === 'bottom' && tr.bottom + bh + GAP > window.innerHeight - EDGE && tr.top > window.innerHeight - tr.bottom) {
+      actual = 'top';
+    }
+    if (actual !== pref) tip.setAttribute('data-actual-placement', actual);
+    else tip.removeAttribute('data-actual-placement');
+    var ideal = tr.left + tr.width / 2 - bw / 2;
+    var clamped = Math.min(Math.max(EDGE, ideal), Math.max(EDGE, window.innerWidth - EDGE - bw));
+    bub.style.setProperty('--_shift', Math.round(clamped - ideal) + 'px');
+  }
+
+  function closeTouchTips(except) {
+    var open = document.querySelectorAll('.corn-tooltip[data-open]');
+    for (var i = 0; i < open.length; i++) {
+      if (open[i] !== except) open[i].removeAttribute('data-open');
+    }
   }
 
   // First Esc hides any visible tooltip and stops here; with none visible the
@@ -440,35 +627,80 @@
     if (!live.length) return;
     e.preventDefault();
     e.stopPropagation();
-    live.forEach(function (t) { t.setAttribute('data-dismissed', ''); });
+    live.forEach(function (t) {
+      t.setAttribute('data-dismissed', '');
+      t.removeAttribute('data-open');
+    });
+  }, true);
+
+  document.addEventListener('pointerdown', function (e) {
+    var inside = e.target && e.target.closest && e.target.closest('.corn-tooltip[data-open]');
+    closeTouchTips(inside);
   }, true);
 
   Corn.define('tooltip', '.corn-tooltip', function (tip) {
     function reset() { tip.removeAttribute('data-dismissed'); }
-    tip.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') tip.setAttribute('data-dismissed', '');
-    });
-    // Re-arm only once the tip is neither hovered nor focus-within; focus can
-    // hop between children, so check focusout on the next microtask.
-    tip.addEventListener('mouseleave', function () {
-      if (!tip.matches(':focus-within')) reset();
-    });
-    tip.addEventListener('focusout', function (e) {
+    function onEnter() { position(tip); }
+    function onFocusIn() { position(tip); }
+    function onPointerDown(e) {
+      if (e.pointerType !== 'touch') return;
+      if (tip.hasAttribute('data-open')) {
+        tip.removeAttribute('data-open');
+      } else {
+        closeTouchTips(tip);
+        reset();
+        position(tip);
+        tip.setAttribute('data-open', '');
+      }
+    }
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        tip.setAttribute('data-dismissed', '');
+        tip.removeAttribute('data-open');
+      }
+    }
+    function onLeave() {
+      if (!tip.matches(':focus-within, [data-open]')) reset();
+    }
+    function onFocusOut(e) {
       if (e.relatedTarget && tip.contains(e.relatedTarget)) return;
       setTimeout(function () {
-        if (!tip.matches(':hover, :focus-within')) reset();
+        if (!tip.matches(':hover, :focus-within, [data-open]')) reset();
       }, 0);
-    });
+    }
+
+    tip.addEventListener('mouseenter', onEnter);
+    tip.addEventListener('focusin', onFocusIn);
+    tip.addEventListener('pointerdown', onPointerDown);
+    tip.addEventListener('keydown', onKeyDown);
+    tip.addEventListener('mouseleave', onLeave);
+    tip.addEventListener('focusout', onFocusOut);
+
+    return function () {
+      tip.removeAttribute('data-open');
+      tip.removeAttribute('data-dismissed');
+      tip.removeAttribute('data-actual-placement');
+      tip.removeEventListener('mouseenter', onEnter);
+      tip.removeEventListener('focusin', onFocusIn);
+      tip.removeEventListener('pointerdown', onPointerDown);
+      tip.removeEventListener('keydown', onKeyDown);
+      tip.removeEventListener('mouseleave', onLeave);
+      tip.removeEventListener('focusout', onFocusOut);
+    };
   });
-})(window.Corn);
+})(typeof globalThis !== 'undefined' ? globalThis.Corn : typeof window !== 'undefined' ? window.Corn : null);
 
 /* --- packages/ui/components/menu/menu.js --- */
 /* Menu button: [data-corn-menu] toggles the role=menu it aria-controls.
-   The menu is a [popover] — top layer, native light-dismiss — pinned with
-   CSS anchor positioning where supported and JS-computed coordinates
-   elsewhere; pre-popover engines fall back to hidden + absolute. */
+   The menu uses popover="manual" (top layer, explicit toggle so re-clicking
+   the trigger closes instead of light-dismiss + re-open), pinned with CSS
+   anchor positioning where supported and JS-computed coordinates elsewhere;
+   pre-popover engines fall back to hidden + absolute. */
 (function (Corn) {
   'use strict';
+  if (!Corn || typeof document === 'undefined') return;
+  var activeClose = null;
+
   Corn.define('menu', '[data-corn-menu]', function (btn) {
     var menu = document.getElementById(btn.getAttribute('aria-controls'));
     if (!menu) {
@@ -476,7 +708,6 @@
       return;
     }
     var canPopover = typeof menu.showPopover === 'function';
-    // CSS anchoring needs the full feature set, not just anchor-name
     var anchored = canPopover && window.CSS &&
       CSS.supports('anchor-name: --a') &&
       CSS.supports('position-area: block-end') &&
@@ -484,8 +715,8 @@
     btn.setAttribute('aria-haspopup', 'menu');
     btn.setAttribute('aria-expanded', 'false');
     if (canPopover) {
-      menu.setAttribute('popover', '');
-      menu.removeAttribute('hidden'); // popover attr already keeps it out of view
+      menu.setAttribute('popover', 'manual');
+      menu.removeAttribute('hidden');
       menu.setAttribute('data-popover', '');
       if (anchored) {
         var name = '--' + Corn.uid('anchor');
@@ -494,17 +725,18 @@
         menu.setAttribute('data-anchored', '');
       }
     } else {
-      menu.hidden = true; // the popover attr is inert here — hide it ourselves
+      menu.hidden = true;
     }
 
-    function items() { return [].slice.call(menu.querySelectorAll('[role="menuitem"]:not([disabled])')); }
+    function items() {
+      return [].slice.call(menu.querySelectorAll('[role="menuitem"]:not([disabled]):not([aria-disabled="true"])'));
+    }
     function isOpen() { return canPopover ? menu.matches(':popover-open') : !menu.hidden; }
 
     var GAP = 6, EDGE = 8;
     function place() {
-      // popover without CSS anchoring: viewport-fit coords, flipping when needed
       var r = btn.getBoundingClientRect();
-      menu.style.maxHeight = ''; // measure the natural size first
+      menu.style.maxHeight = '';
       var mw = menu.offsetWidth, mh = menu.offsetHeight;
       var below = window.innerHeight - r.bottom - GAP - EDGE;
       var above = r.top - GAP - EDGE;
@@ -513,7 +745,7 @@
       menu.style.maxHeight = mh > avail ? Math.max(80, avail) + 'px' : '';
       menu.style.overflowY = 'auto';
       menu.style.maxWidth = (window.innerWidth - EDGE * 2) + 'px';
-      mw = menu.offsetWidth; var h = menu.offsetHeight; // re-read after constraining
+      mw = menu.offsetWidth; var h = menu.offsetHeight;
       var top = origin === 'bottom' ? r.bottom + GAP : r.top - GAP - h;
       top = Math.min(Math.max(EDGE, top), Math.max(EDGE, window.innerHeight - h - EDGE));
       var left = menu.getAttribute('data-align') === 'end' ? r.right - mw : r.left;
@@ -522,23 +754,39 @@
       menu.style.left = left + 'px';
       menu.style.setProperty('--corn-pop-origin', origin === 'bottom' ? 'top' : 'bottom');
     }
-    // while open, the fallback position follows its trigger on reflow
     function onReflow(e) {
-      if (e && e.target && e.target.nodeType === 1 && menu.contains(e.target)) return; // menu's own scroll
+      if (e && e.target && e.target.nodeType === 1 && menu.contains(e.target)) return;
       if (!btn.isConnected) { close(false); return; }
       var r = btn.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) {
-        close(false); // trigger scrolled away — close without stealing focus
+        close(false);
         return;
       }
       if (canPopover && !anchored) place();
+    }
+    function outside(e) {
+      if (!menu.contains(e.target) && !btn.contains(e.target)) close(false);
+    }
+    function onDocKey(e) {
+      if (e.key !== 'Escape' || e.defaultPrevented || !isOpen()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      close(menu.contains(document.activeElement) || btn.contains(document.activeElement));
+    }
+    function onDocFocus(e) {
+      if (isOpen() && !menu.contains(e.target) && !btn.contains(e.target)) close(false);
     }
     function watch(on) {
       var fn = on ? 'addEventListener' : 'removeEventListener';
       window[fn]('resize', onReflow);
       document[fn]('scroll', onReflow, true);
+      document[fn]('pointerdown', outside, true);
+      document[fn]('keydown', onDocKey, true);
+      document[fn]('focusin', onDocFocus);
     }
     function open(focusLast) {
+      if (activeClose && activeClose !== close) activeClose(false);
+      activeClose = close;
       if (canPopover) {
         menu.showPopover();
         if (!anchored) place();
@@ -549,36 +797,30 @@
       var list = items();
       list.forEach(function (i) { i.tabIndex = -1; });
       if (list.length) list[focusLast ? list.length - 1 : 0].focus();
-      document.addEventListener('pointerdown', outside, true);
       watch(true);
     }
     function close(refocus) {
       if (!isOpen()) return;
+      if (activeClose === close) activeClose = null;
       if (canPopover) menu.hidePopover(); else menu.hidden = true;
       btn.setAttribute('aria-expanded', 'false');
-      document.removeEventListener('pointerdown', outside, true);
       watch(false);
-      if (refocus) btn.focus();
+      if (refocus && btn.isConnected) btn.focus();
     }
-    function outside(e) {
-      if (!menu.contains(e.target) && !btn.contains(e.target)) close(false);
-    }
-    // any native dismissal (light-dismiss click or Esc) keeps aria in sync
-    menu.addEventListener('toggle', function (e) {
+    function onToggle(e) {
       if (e.newState !== 'closed') return;
+      if (activeClose === close) activeClose = null;
       btn.setAttribute('aria-expanded', 'false');
-      document.removeEventListener('pointerdown', outside, true);
       watch(false);
-    });
-
-    btn.addEventListener('click', function () { if (isOpen()) close(true); else open(false); });
-    btn.addEventListener('keydown', function (e) {
+    }
+    function onBtnClick() { if (isOpen()) close(true); else open(false); }
+    function onBtnKey(e) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         open(e.key === 'ArrowUp');
       }
-    });
-    menu.addEventListener('keydown', function (e) {
+    }
+    function onMenuKey(e) {
       var list = items();
       var i = list.indexOf(document.activeElement);
       var map = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 };
@@ -592,20 +834,37 @@
       } else if (e.key === 'Tab') {
         close(false);
       }
-    });
-    menu.addEventListener('click', function (e) {
+    }
+    function onMenuClick(e) {
       var item = e.target.closest('[role="menuitem"]');
-      if (!item || item.disabled) return;
+      if (!item || item.disabled || item.getAttribute('aria-disabled') === 'true') return;
       Corn.emit(menu, 'select', { value: item.value || item.textContent.trim(), item: item });
       close(true);
-    });
+    }
+
+    menu.addEventListener('toggle', onToggle);
+    btn.addEventListener('click', onBtnClick);
+    btn.addEventListener('keydown', onBtnKey);
+    menu.addEventListener('keydown', onMenuKey);
+    menu.addEventListener('click', onMenuClick);
+
+    return function () {
+      close(false);
+      watch(false);
+      menu.removeEventListener('toggle', onToggle);
+      btn.removeEventListener('click', onBtnClick);
+      btn.removeEventListener('keydown', onBtnKey);
+      menu.removeEventListener('keydown', onMenuKey);
+      menu.removeEventListener('click', onMenuClick);
+    };
   });
-})(window.Corn);
+})(typeof globalThis !== 'undefined' ? globalThis.Corn : typeof window !== 'undefined' ? window.Corn : null);
 
 /* --- packages/ui/components/dialog/dialog.js --- */
-/* Dialog: openers, closers, animated close, optional backdrop close. */
+/* Dialog: openers, closers, animated close, drag-safe optional backdrop close. */
 (function (Corn) {
   'use strict';
+  if (!Corn || typeof document === 'undefined') return;
 
   function animateClose(dialog, value) {
     if (!dialog.open || dialog.hasAttribute('data-closing')) return;
@@ -619,7 +878,7 @@
 
   Corn.define('dialog-open', '[data-corn-dialog-open]', function (btn) {
     btn.setAttribute('aria-haspopup', 'dialog');
-    btn.addEventListener('click', function () {
+    function onClick() {
       var dialog = document.getElementById(btn.getAttribute('data-corn-dialog-open'));
       if (!dialog || typeof dialog.showModal !== 'function') {
         console.warn('[corn] dialog: target missing or <dialog> unsupported', btn);
@@ -629,42 +888,64 @@
         dialog._cornOpener = btn; // engines that don't restore focus get help below
         dialog.showModal();
       }
-    });
+    }
+    btn.addEventListener('click', onClick);
+    return function () { btn.removeEventListener('click', onClick); };
   });
 
   Corn.define('dialog', 'dialog.corn-dialog', function (dialog) {
-    dialog.addEventListener('cancel', function (e) {
-      // Esc: run the exit animation instead of closing instantly
+    var downOnBackdrop = false;
+    function onCancel(e) {
       e.preventDefault();
       animateClose(dialog, '');
-    });
-    dialog.addEventListener('click', function (e) {
+    }
+    function onPointerDown(e) {
+      downOnBackdrop = e.target === dialog;
+    }
+    function onClick(e) {
       var closer = e.target.closest('[data-corn-dialog-close]');
+      var fromBackdrop = downOnBackdrop;
+      downOnBackdrop = false;
       if (closer) {
         animateClose(dialog, closer.value || closer.getAttribute('data-corn-dialog-close') || '');
-      } else if (e.target === dialog && dialog.hasAttribute('data-backdrop-close')) {
+      } else if (fromBackdrop && e.target === dialog && dialog.hasAttribute('data-backdrop-close')) {
         animateClose(dialog, '');
       }
-    });
-    dialog.addEventListener('close', function () {
+    }
+    function onClose() {
+      downOnBackdrop = false;
       var opener = dialog._cornOpener;
-      dialog._cornOpener = null; // snapshot first: a later programmatic open must not refocus it
+      dialog._cornOpener = null;
       if (opener && opener.isConnected && !opener.disabled) opener.focus();
       Corn.emit(dialog, 'close', { value: dialog.returnValue });
-    });
+    }
+    dialog.addEventListener('cancel', onCancel);
+    dialog.addEventListener('pointerdown', onPointerDown);
+    dialog.addEventListener('click', onClick);
+    dialog.addEventListener('close', onClose);
+    return function () {
+      dialog.removeEventListener('cancel', onCancel);
+      dialog.removeEventListener('pointerdown', onPointerDown);
+      dialog.removeEventListener('click', onClick);
+      dialog.removeEventListener('close', onClose);
+    };
   });
-})(window.Corn);
+})(typeof globalThis !== 'undefined' ? globalThis.Corn : typeof window !== 'undefined' ? window.Corn : null);
 
 /* --- packages/ui/components/tabs/tabs.js --- */
 /* Tabs ([data-corn-tabs]) and segmented control ([data-corn-segmented]).
-   The sliding indicator is measured with a ResizeObserver, so a control that
-   starts hidden (closed dialog, inactive panel) gets its indicator as soon as
-   it is laid out. Nested tab sets only manage their own tabs and panels. */
+   The sliding indicator is measured with a ResizeObserver so controls hidden
+   at boot still render once laid out. Queries stay live for SPA mutations,
+   skip disabled items, tolerate empty lists, and return teardown callbacks. */
 (function (Corn) {
   'use strict';
+  if (!Corn || typeof document === 'undefined') return;
 
-  /** Keep the indicator on `current()`; until the list has a size, leave the
-      native selected styling (no .is-enhanced) so the choice stays visible. */
+  function isDisabled(el) {
+    return !!(el && (el.disabled || el.getAttribute('aria-disabled') === 'true'));
+  }
+
+  /** Keep the indicator on `current()`; returns { sync, destroy }. */
   function track(list, current) {
     function sync(instant) {
       var item = current();
@@ -678,15 +959,24 @@
       list.style.setProperty('--_x', item.offsetLeft + 'px');
       list.style.setProperty('--_w', item.offsetWidth + 'px');
     }
+    var ro = null;
+    function onResize() { sync(true); }
     if ('ResizeObserver' in window) {
-      new ResizeObserver(function () { sync(true); }).observe(list);
+      ro = new ResizeObserver(onResize);
+      ro.observe(list);
     } else {
-      window.addEventListener('resize', function () { sync(true); });
+      window.addEventListener('resize', onResize);
     }
-    return sync;
+    function destroy() {
+      if (ro) ro.disconnect();
+      else window.removeEventListener('resize', onResize);
+      list.classList.remove('is-enhanced', 'is-instant');
+    }
+    return { sync: sync, destroy: destroy };
   }
 
   function arrowNav(items, e) {
+    if (!items.length) return null;
     var i = items.indexOf(document.activeElement);
     if (i < 0) return null;
     var map = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: items.length - 1 };
@@ -703,62 +993,116 @@
 
   Corn.define('tabs', '[data-corn-tabs]', function (root) {
     var list = own(root, '[role="tablist"]')[0];
-    if (!list) return console.warn('[corn] tabs: no role="tablist" inside', root);
-    var tabs = [].slice.call(list.querySelectorAll('[role="tab"]'));
-    var panels = own(root, '[role="tabpanel"]');
-    if (tabs.length !== panels.length) console.warn('[corn] tabs: tab and panel counts differ', root);
-    tabs.forEach(function (tab, i) {
-      var panel = panels[i];
-      tab.id = tab.id || Corn.uid('corn-tab');
-      if (panel) {
-        panel.id = panel.id || Corn.uid('corn-panel');
-        tab.setAttribute('aria-controls', panel.id);
-        panel.setAttribute('aria-labelledby', tab.id);
-        panel.tabIndex = 0;
-      }
-    });
-    var current = 0;
-    var sync = track(list, function () { return tabs[current]; });
-    function select(i, focus, silent) {
-      current = i;
-      tabs.forEach(function (tab, j) {
-        tab.setAttribute('aria-selected', String(i === j));
-        tab.tabIndex = i === j ? 0 : -1;
-        if (panels[j]) panels[j].hidden = i !== j;
-      });
-      if (focus) tabs[i].focus();
-      sync(silent);
-      if (!silent) Corn.emit(root, 'change', { index: i, value: tabs[i].textContent.trim() });
+    if (!list) {
+      console.warn('[corn] tabs: no role="tablist" inside', root);
+      return;
     }
-    select(Math.max(0, tabs.findIndex(function (t) { return t.getAttribute('aria-selected') === 'true'; })), false, true);
-    list.addEventListener('click', function (e) {
-      var i = tabs.indexOf(e.target.closest('[role="tab"]'));
-      if (i >= 0) select(i, false);
-    });
-    list.addEventListener('keydown', function (e) {
-      var next = arrowNav(tabs, e);
-      if (next) select(tabs.indexOf(next), true);
-    });
+    function getTabs() { return [].slice.call(list.querySelectorAll('[role="tab"]')); }
+    function getPanels() { return own(root, '[role="tabpanel"]'); }
+    function enabled() { return getTabs().filter(function (t) { return !isDisabled(t); }); }
+    function wire() {
+      var tabs = getTabs(), panels = getPanels();
+      tabs.forEach(function (tab, i) {
+        var panel = panels[i];
+        tab.id = tab.id || Corn.uid('corn-tab');
+        if (panel) {
+          panel.id = panel.id || Corn.uid('corn-panel');
+          tab.setAttribute('aria-controls', panel.id);
+          panel.setAttribute('aria-labelledby', tab.id);
+          panel.tabIndex = 0;
+        }
+      });
+      return { tabs: tabs, panels: panels };
+    }
+
+    var initPair = wire();
+    if (initPair.tabs.length !== initPair.panels.length) {
+      console.warn('[corn] tabs: tab and panel counts differ', root);
+    }
+
+    function activeTab() {
+      var listEnabled = enabled();
+      return listEnabled.find(function (t) { return t.getAttribute('aria-selected') === 'true'; }) || listEnabled[0] || null;
+    }
+
+    var tracker = track(list, activeTab);
+
+    function select(target, focus, silent) {
+      if (!target || isDisabled(target)) return;
+      var pair = wire();
+      var tabs = pair.tabs, panels = pair.panels;
+      var i = tabs.indexOf(target);
+      if (i < 0) return;
+      tabs.forEach(function (tab, j) {
+        var on = j === i;
+        tab.setAttribute('aria-selected', String(on));
+        tab.tabIndex = on ? 0 : -1;
+        if (panels[j]) panels[j].hidden = !on;
+      });
+      if (focus) target.focus();
+      tracker.sync(silent);
+      if (!silent) Corn.emit(root, 'change', { index: i, value: target.textContent.trim() });
+    }
+
+    var start = activeTab();
+    if (start) select(start, false, true);
+
+    function onClick(e) {
+      var tab = e.target && e.target.closest && e.target.closest('[role="tab"]');
+      if (tab && list.contains(tab) && !isDisabled(tab)) select(tab, false, false);
+    }
+    function onKeyDown(e) {
+      var next = arrowNav(enabled(), e);
+      if (next) select(next, true, false);
+    }
+    list.addEventListener('click', onClick);
+    list.addEventListener('keydown', onKeyDown);
+
+    return function () {
+      tracker.destroy();
+      list.removeEventListener('click', onClick);
+      list.removeEventListener('keydown', onKeyDown);
+    };
   });
 
   Corn.define('segmented', '[data-corn-segmented]', function (list) {
-    var items = [].slice.call(list.querySelectorAll('button'));
-    var current = 0;
-    var sync = track(list, function () { return items[current]; });
-    function select(i, silent) {
-      current = i;
-      items.forEach(function (b, j) { b.setAttribute('aria-pressed', String(i === j)); });
-      sync(silent);
-      if (!silent) Corn.emit(list, 'change', { index: i, value: items[i].value || items[i].textContent.trim() });
+    function getItems() { return [].slice.call(list.querySelectorAll('button')); }
+    function enabled() { return getItems().filter(function (b) { return !isDisabled(b); }); }
+    function activeItem() {
+      var listEnabled = enabled();
+      return listEnabled.find(function (b) { return b.getAttribute('aria-pressed') === 'true'; }) || listEnabled[0] || null;
     }
-    select(Math.max(0, items.findIndex(function (b) { return b.getAttribute('aria-pressed') === 'true'; })), true);
-    list.addEventListener('click', function (e) {
-      var i = items.indexOf(e.target.closest('button'));
-      if (i >= 0) select(i);
-    });
-    list.addEventListener('keydown', function (e) {
-      var next = arrowNav(items, e);
-      if (next) { next.focus(); select(items.indexOf(next)); }
-    });
+
+    var tracker = track(list, activeItem);
+
+    function select(target, silent) {
+      if (!target || isDisabled(target)) return;
+      var items = getItems();
+      var i = items.indexOf(target);
+      if (i < 0) return;
+      items.forEach(function (b, j) { b.setAttribute('aria-pressed', String(j === i)); });
+      tracker.sync(silent);
+      if (!silent) Corn.emit(list, 'change', { index: i, value: target.value || target.textContent.trim() });
+    }
+
+    var start = activeItem();
+    if (start) select(start, true);
+
+    function onClick(e) {
+      var btn = e.target && e.target.closest && e.target.closest('button');
+      if (btn && list.contains(btn) && !isDisabled(btn)) select(btn, false);
+    }
+    function onKeyDown(e) {
+      var next = arrowNav(enabled(), e);
+      if (next) { next.focus(); select(next, false); }
+    }
+    list.addEventListener('click', onClick);
+    list.addEventListener('keydown', onKeyDown);
+
+    return function () {
+      tracker.destroy();
+      list.removeEventListener('click', onClick);
+      list.removeEventListener('keydown', onKeyDown);
+    };
   });
-})(window.Corn);
+})(typeof globalThis !== 'undefined' ? globalThis.Corn : typeof window !== 'undefined' ? window.Corn : null);
