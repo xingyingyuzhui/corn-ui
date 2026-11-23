@@ -1,7 +1,25 @@
 // Extended UX regressions: multi-component Playground, directory mode/class/URL
-// persistence, component cob status, colors contrast table & Theme Studio.
+// persistence, component cob status, colors contrast table, Theme Studio & light-stage contrast.
+import { contrast } from '../lib.mjs';
+
+// Forward-compatible select helper: drives both native <select> and
+// [data-corn-select] enhanced comboboxes (.corn-select-native has pointer-events:none).
+export async function pickSelect(page, selector, value) {
+  await page.locator(selector).selectOption(value, { force: true });
+}
+
+function isLightRgb(str) {
+  const m = (str || '').match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/);
+  return !!m && Number(m[1]) >= 220 && Number(m[2]) >= 220 && Number(m[3]) >= 220;
+}
+
+function isDarkRgb(str) {
+  const m = (str || '').match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/);
+  return !!m && Number(m[1]) <= 50 && Number(m[2]) <= 55 && Number(m[3]) <= 50;
+}
+
 export async function uxExtras({ browser, base, report, errors }) {
-  /* === button link/icon modes + highlight + dark stage toggle =============== */
+  /* === button link/icon modes + highlight + dark/light stage toggle ========= */
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await ctx.newPage();
@@ -9,16 +27,16 @@ export async function uxExtras({ browser, base, report, errors }) {
     await page.goto(base + 'components/button.html');
     const hasHl = await page.evaluate(() =>
       document.querySelectorAll('[data-wb-code] .tk-t').length > 0);
-    await page.selectOption('#wb-as', 'link');
-    await page.selectOption('#wb-state', 'disabled');
+    await pickSelect(page, '#wb-as', 'link');
+    await pickSelect(page, '#wb-state', 'disabled');
     const linkBtn = await page.evaluate(() => {
       const a = document.querySelector('[data-wb-stage] a.corn-btn');
       return a ? { href: a.getAttribute('href'), dis: a.getAttribute('aria-disabled'),
         code: document.querySelector('[data-wb-code]').textContent } : null;
     });
-    await page.selectOption('#wb-as', 'button');
-    await page.selectOption('#wb-state', 'normal');
-    await page.selectOption('#wb-icon', 'only');
+    await pickSelect(page, '#wb-as', 'button');
+    await pickSelect(page, '#wb-state', 'normal');
+    await pickSelect(page, '#wb-icon', 'only');
     const iconBtn = await page.evaluate(() => {
       const b = document.querySelector('[data-wb-stage] button.corn-btn-icon');
       return b ? { aria: b.getAttribute('aria-label'), hasSvg: !!b.querySelector('svg'),
@@ -34,6 +52,28 @@ export async function uxExtras({ browser, base, report, errors }) {
       !!iconBtn && iconBtn.hasSvg && iconBtn.aria === '保存设置' &&
       stageDark.cls && stageDark.pressed === 'true',
       JSON.stringify({ hasHl, linkBtn: !!linkBtn, iconBtn: !!iconBtn, stageDark }));
+
+    // Global dark mode + explicit light stage toggle yields real light paper RGB
+    await page.evaluate(() => document.documentElement.setAttribute('data-corn-theme', 'dark'));
+    await page.waitForTimeout(350);
+    const wbDarkBg = await page.evaluate(() => getComputedStyle(document.querySelector('[data-wb-stage]')).backgroundColor);
+    await page.click('[data-wb-surface] [data-surface="light"]');
+    await page.waitForTimeout(350);
+    const wbLight = await page.evaluate(() => {
+      const st = document.querySelector('[data-wb-stage]');
+      const sel = document.getElementById('wb-variant');
+      return {
+        bg: getComputedStyle(st).backgroundColor,
+        lightCls: st.classList.contains('corn-light'),
+        darkCls: st.classList.contains('corn-dark'),
+        dogfood: sel.classList.contains('corn-select') && sel.hasAttribute('data-corn-select') &&
+          document.getElementById('wb-label').classList.contains('corn-input') &&
+          document.querySelector('[data-wb-surface]').classList.contains('corn-tabs')
+      };
+    });
+    report.check('wb: global dark -> light stage stays real light paper + dogfoods controls',
+      isDarkRgb(wbDarkBg) && isLightRgb(wbLight.bg) && wbLight.lightCls && !wbLight.darkCls && wbLight.dogfood,
+      JSON.stringify({ wbDarkBg, wbLight }));
     await ctx.close();
   }
 
@@ -44,8 +84,8 @@ export async function uxExtras({ browser, base, report, errors }) {
     page.on('pageerror', (e) => errors.push('wb-multi: ' + e.message));
 
     await page.goto(base + 'components/tag.html');
-    await page.selectOption('#wb-dot', 'live');
-    await page.selectOption('#wb-tone', 'danger');
+    await pickSelect(page, '#wb-dot', 'live');
+    await pickSelect(page, '#wb-tone', 'danger');
     const tagRes = await page.evaluate(() => {
       const el = document.querySelector('[data-wb-stage] .corn-tag');
       return el && el.classList.contains('corn-tag-live') && el.classList.contains('corn-tag-danger') &&
@@ -54,26 +94,29 @@ export async function uxExtras({ browser, base, report, errors }) {
     report.check('wb tag: live dot + tone + exact HTML', !!tagRes);
 
     await page.goto(base + 'components/alert.html');
-    await page.selectOption('#wb-dismissible', 'yes');
+    await pickSelect(page, '#wb-dismissible', 'yes');
     const alertRes = await page.evaluate(() => {
       const el = document.querySelector('[data-wb-stage] .corn-alert');
-      return el && el.hasAttribute('data-corn-dismissible') && !!el.querySelector('[data-corn-dismiss]') &&
+      const svg = el && el.querySelector('.corn-alert-icon svg');
+      return el && el.hasAttribute('data-corn-dismissible') && !!el.querySelector('[data-corn-dismiss] svg') &&
+        !!svg && svg.getAttribute('width') === '15' &&
         document.querySelector('[data-wb-code]').textContent === el.outerHTML;
     });
-    report.check('wb alert: dismissible hook + exact HTML', !!alertRes);
+    report.check('wb alert: 15x15 SVG icon + dismissible hook + exact HTML', !!alertRes);
 
     await page.goto(base + 'components/progress.html');
-    await page.selectOption('#wb-kind', 'spinner');
-    await page.selectOption('#wb-size', 'lg');
+    const progRange = await page.evaluate(() => document.getElementById('wb-value').classList.contains('corn-range'));
+    await pickSelect(page, '#wb-kind', 'spinner');
+    await pickSelect(page, '#wb-size', 'lg');
     const progRes = await page.evaluate(() => {
       const el = document.querySelector('[data-wb-stage] .corn-spinner-lg');
       return !!el && document.querySelector('[data-wb-code]').textContent === el.outerHTML;
     });
-    report.check('wb progress: spinner mode + exact HTML', !!progRes);
+    report.check('wb progress: corn-range + spinner mode + exact HTML', progRange && !!progRes);
 
     await page.goto(base + 'components/card.html');
-    await page.selectOption('#wb-kind', 'well');
-    await page.selectOption('#wb-footer', 'yes');
+    await pickSelect(page, '#wb-kind', 'well');
+    await pickSelect(page, '#wb-footer', 'yes');
     const cardRes = await page.evaluate(() => {
       const el = document.querySelector('[data-wb-stage] .corn-well');
       return !!el && !!el.querySelector('.corn-card-foot') &&
@@ -82,8 +125,8 @@ export async function uxExtras({ browser, base, report, errors }) {
     report.check('wb card: well variant + footer + exact HTML', !!cardRes);
 
     await page.goto(base + 'components/badge.html');
-    await page.selectOption('#wb-tone', 'brand');
-    await page.selectOption('#wb-mode', 'dot');
+    await pickSelect(page, '#wb-tone', 'brand');
+    await pickSelect(page, '#wb-mode', 'dot');
     const badgeRes = await page.evaluate(() => {
       const el = document.querySelector('[data-wb-stage] .corn-badge-dot');
       return !!el && el.classList.contains('corn-badge-brand') &&
@@ -93,8 +136,8 @@ export async function uxExtras({ browser, base, report, errors }) {
     report.check('wb badge: tone + dot mode + highlight + exact HTML', !!badgeRes);
 
     await page.goto(base + 'components/avatar.html');
-    await page.selectOption('#wb-size', 'lg');
-    await page.selectOption('#wb-shape', 'square');
+    await pickSelect(page, '#wb-size', 'lg');
+    await pickSelect(page, '#wb-shape', 'square');
     const avatarRes = await page.evaluate(() => {
       const el = document.querySelector('[data-wb-stage] .corn-avatar-lg');
       return !!el && el.classList.contains('corn-avatar-square') &&
@@ -111,6 +154,16 @@ export async function uxExtras({ browser, base, report, errors }) {
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push('dir-ux: ' + e.message));
     await page.goto(base + 'components/index.html');
+
+    const dirDogfood = await page.evaluate(() => ({
+      input: document.getElementById('comp-filter-q').classList.contains('corn-input'),
+      select: document.getElementById('comp-filter-group').classList.contains('corn-select') &&
+        document.getElementById('comp-filter-group').hasAttribute('data-corn-select'),
+      tabs: document.querySelector('.comp-filter-modes').classList.contains('corn-tabs') &&
+        document.querySelector('.comp-filter-modes').hasAttribute('data-corn-segmented')
+    }));
+    report.check('dir: filter dogfoods corn-input, corn-select, corn-tabs',
+      dirDogfood.input && dirDogfood.select && dirDogfood.tabs, JSON.stringify(dirDogfood));
 
     await page.click('[data-comp-mode="js"]');
     await page.waitForTimeout(80);
@@ -171,7 +224,7 @@ export async function uxExtras({ browser, base, report, errors }) {
       mobileColors.copies >= 15 && mobileColors.ratios >= 30 && mobileColors.ratioFmt,
       JSON.stringify(mobileColors));
 
-    // Theme Studio live customization + contrast + CSS copy
+    // Theme Studio live customization + contrast + CSS copy + dogfooding
     await page.fill('#ts-maize-hex', '#e5a93c');
     await page.locator('#ts-maize-hex').dispatchEvent('change');
     await page.fill('#ts-husk-hex', '#2f5d50');
@@ -191,16 +244,43 @@ export async function uxExtras({ browser, base, report, errors }) {
         maize: pv.style.getPropertyValue('--corn-maize').trim(),
         husk: pv.style.getPropertyValue('--corn-husk').trim(),
         radius: pv.style.getPropertyValue('--corn-radius-md').trim(),
-        badges: document.querySelectorAll('[data-ts-contrast] .ts-badge').length,
+        badges: document.querySelectorAll('[data-ts-contrast] .corn-tag').length,
+        dogfood: document.getElementById('ts-maize').classList.contains('corn-color') &&
+          document.getElementById('ts-maize-hex').classList.contains('corn-input') &&
+          document.getElementById('ts-radius').classList.contains('corn-range') &&
+          document.querySelector('[data-ts-surface-group]').classList.contains('corn-tabs'),
         code: document.querySelector('[data-ts-code]').textContent,
         copied: window.__tsCopied
       };
     });
-    report.check('theme-studio: live vars, contrast readout, CSS copy',
+    report.check('theme-studio: live vars, corn-tag contrast readout, CSS copy',
       ts.maize === '#e5a93c' && ts.husk === '#2f5d50' && ts.radius === '10px' &&
-      ts.badges === 3 && ts.code.includes('--corn-maize: #e5a93c') &&
+      ts.badges === 3 && ts.dogfood && ts.code.includes('--corn-maize: #e5a93c') &&
       ts.code.includes('--corn-radius-md: 10px') && ts.copied === ts.code,
-      JSON.stringify({ maize: ts.maize, husk: ts.husk, radius: ts.radius, badges: ts.badges }));
+      JSON.stringify({ maize: ts.maize, husk: ts.husk, radius: ts.radius, badges: ts.badges, dogfood: ts.dogfood }));
+
+    // Global dark mode -> Theme Studio light preview stays true light paper with readable brand tag
+    await page.evaluate(() => document.documentElement.setAttribute('data-corn-theme', 'dark'));
+    await page.waitForTimeout(350);
+    await page.click('[data-ts-surface="dark"]');
+    await page.waitForTimeout(350);
+    const tsDarkBg = await page.evaluate(() => getComputedStyle(document.querySelector('[data-ts-preview]')).backgroundColor);
+    await page.click('[data-ts-surface="light"]');
+    await page.waitForTimeout(350);
+    const tsLight = await page.evaluate(() => {
+      const pv = document.querySelector('[data-ts-preview]');
+      const tag = pv.querySelector('.corn-tag-brand');
+      return {
+        bg: getComputedStyle(pv).backgroundColor,
+        tagFg: getComputedStyle(tag).color,
+        lightCls: pv.classList.contains('corn-light'),
+        darkCls: pv.classList.contains('corn-dark')
+      };
+    });
+    report.check('theme-studio: global dark -> light preview stays light paper + contrast ≥ 4.5',
+      isDarkRgb(tsDarkBg) && isLightRgb(tsLight.bg) && tsLight.lightCls && !tsLight.darkCls &&
+      contrast(tsLight.tagFg, tsLight.bg) >= 4.5,
+      JSON.stringify({ tsDarkBg, tsLight, ratio: contrast(tsLight.tagFg, tsLight.bg).toFixed(2) }));
     await ctx.close();
   }
 }

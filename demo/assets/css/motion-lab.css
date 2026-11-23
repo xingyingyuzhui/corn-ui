@@ -63,6 +63,8 @@
   .mfx-field { height: 220px; }
 }
 
-/* Behind-the-scenes parameters fold away into a native details. */
+/* Behind-the-scenes parameters fold away into a .corn-accordion. */
 .motion-notes { margin-top: 44px; }
-.motion-notes > summary { cursor: pointer; margin-bottom: 20px; list-style-position: inside; }
+.motion-notes > summary { margin: 0; border-radius: var(--corn-radius-xs); }
+.motion-notes > summary:focus-visible { outline-offset: -2px; }
+.motion-notes .corn-accordion-body { padding-top: 12px; color: var(--corn-fg); }

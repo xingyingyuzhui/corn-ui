@@ -1,5 +1,5 @@
 import { docsNav } from './workbench-docs.mjs';
-import { uxExtras } from './workbench-extra.mjs';
+import { uxExtras, pickSelect } from './workbench-extra.mjs';
 // Workbench regressions: component directory <search> filtering and the
 // button parameter pilot (preview, serialization, escaping, copy).
 import { openFixture, fixturePage, contrast } from '../lib.mjs';
@@ -32,7 +32,7 @@ export default async function workbench({ browser, base, report }) {
 
     // query ∩ group: 'toast' matches a feedback component, not 'action'
     await page.fill('#comp-filter-q', 'toast');
-    await page.selectOption('#comp-filter-group', 'action');
+    await pickSelect(page, '#comp-filter-group', 'action');
     await page.waitForTimeout(150);
     s = await cards();
     const inGroup = await page.evaluate(() =>
@@ -50,7 +50,7 @@ export default async function workbench({ browser, base, report }) {
       emptyVisible && s.shown === s.total, JSON.stringify(s));
 
     // group-only filter hides empty groups
-    await page.selectOption('#comp-filter-group', 'action');
+    await pickSelect(page, '#comp-filter-group', 'action');
     await page.waitForTimeout(150);
     s = await cards();
     report.check('dir: group filter shows only that group',
@@ -63,7 +63,7 @@ export default async function workbench({ browser, base, report }) {
       links.length === s.total && links.every((h) => h && h.endsWith('.html')), links.slice(0, 3).join(','));
 
     // keyboard: focus stays on the control while typing
-    await page.selectOption('#comp-filter-group', '');
+    await pickSelect(page, '#comp-filter-group', '');
     await page.click('#comp-filter-q');
     await page.keyboard.type('表');
     await page.waitForTimeout(150);
@@ -118,31 +118,31 @@ export default async function workbench({ browser, base, report }) {
 
     let varOk = true;
     for (const v of ['maize', 'husk', 'soft', 'ghost', 'danger']) {
-      await page.selectOption('#wb-variant', v);
+      await pickSelect(page, '#wb-variant', v);
       r = await read();
       if (r.cls !== 'corn-btn corn-btn-' + v || r.code !== r.html) varOk = false;
     }
     report.check('wb: all variants render + serialize', varOk, r.cls + ' | ' + r.code.slice(0, 60));
 
-    await page.selectOption('#wb-variant', 'ink');
-    await page.selectOption('#wb-size', 'lg');
+    await pickSelect(page, '#wb-variant', 'ink');
+    await pickSelect(page, '#wb-size', 'lg');
     r = await read();
     const lg = r.cls.includes('corn-btn-lg');
-    await page.selectOption('#wb-size', 'sm');
+    await pickSelect(page, '#wb-size', 'sm');
     r = await read();
     report.check('wb: sizes apply classes', lg && r.cls.includes('corn-btn-sm'), r.cls);
 
-    await page.selectOption('#wb-size', 'default');
-    await page.selectOption('#wb-state', 'disabled');
+    await pickSelect(page, '#wb-size', 'default');
+    await pickSelect(page, '#wb-state', 'disabled');
     r = await read();
     const dis = r.disabled && r.code.includes('disabled');
-    await page.selectOption('#wb-state', 'busy');
+    await pickSelect(page, '#wb-state', 'busy');
     r = await read();
     report.check('wb: disabled + busy states',
       dis && r.busy === 'true' && r.code.includes('aria-busy="true"'), r.code);
 
     // label with HTML-looking input is escaped, never executed
-    await page.selectOption('#wb-state', 'normal');
+    await pickSelect(page, '#wb-state', 'normal');
     await page.fill('#wb-label', '<img src=x onerror=alert(1)>');
     await page.waitForTimeout(100);
     r = await read();
@@ -211,7 +211,7 @@ export default async function workbench({ browser, base, report }) {
   for (const w of [320, 390]) {
     const { ctx, page } = await wbOpen({ viewport: { width: w, height: 844 } });
     await page.fill('#wb-label', '这是一个超长的按钮文字用来测试舞台溢出情况');
-    await page.selectOption('#wb-size', 'lg');
+    await pickSelect(page, '#wb-size', 'lg');
     await page.waitForTimeout(150);
     const st = await page.evaluate(() => {
       const stage = document.querySelector('[data-wb-stage]');

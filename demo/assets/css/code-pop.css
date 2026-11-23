@@ -82,6 +82,8 @@
 .code-pop-tab:focus-visible { outline: 2px solid var(--corn-focus); outline-offset: -2px; }
 
 .code-pop-code {
+  color-scheme: dark;
+  --corn-focus: var(--corn-accent);
   flex: 1;
   min-height: 0;
   margin: 0;

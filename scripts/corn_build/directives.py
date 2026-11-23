@@ -223,18 +223,22 @@ class Directives:
                           for gid, label, _items in self._by_group())
         return f'''<search class="comp-filter" data-comp-filter hidden>
   <form class="comp-filter-form" data-comp-filter-form>
-    <label class="comp-filter-field" for="comp-filter-q">搜索组件
-      <input id="comp-filter-q" type="search" name="q" autocomplete="off"
-             placeholder="组件名、描述或类名（如 corn-btn）"></label>
-    <label class="comp-filter-field" for="comp-filter-group">分组
-      <select id="comp-filter-group" name="group">
-        <option value="">全部分组</option>{options}</select></label>
+    <div class="comp-filter-field">
+      <label for="comp-filter-q">搜索组件</label>
+      <input id="comp-filter-q" class="corn-input" type="search" name="q" autocomplete="off"
+             placeholder="组件名、描述或类名（如 corn-btn）">
+    </div>
+    <div class="comp-filter-field comp-filter-group">
+      <label for="comp-filter-group">分组</label>
+      <select id="comp-filter-group" class="corn-select" data-corn-select name="group">
+        <option value="">全部分组</option>{options}</select>
+    </div>
     <div class="comp-filter-field">
       <span>依赖模式</span>
-      <div class="comp-filter-modes" role="group" aria-label="依赖模式筛选">
-        <button type="button" class="comp-mode-btn" data-comp-mode="" aria-pressed="true">全部</button>
-        <button type="button" class="comp-mode-btn" data-comp-mode="css" aria-pressed="false">纯 CSS</button>
-        <button type="button" class="comp-mode-btn" data-comp-mode="js" aria-pressed="false">需 JS</button>
+      <div class="corn-tabs comp-filter-modes" data-corn-segmented role="group" aria-label="依赖模式筛选">
+        <button type="button" data-comp-mode="" aria-pressed="true">全部</button>
+        <button type="button" data-comp-mode="css" aria-pressed="false">纯 CSS</button>
+        <button type="button" data-comp-mode="js" aria-pressed="false">需 JS</button>
       </div>
     </div>
     <button type="reset" class="corn-btn corn-btn-ghost corn-btn-sm">重置</button>

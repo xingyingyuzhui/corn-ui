@@ -1,9 +1,9 @@
 <section class="wb corn-card" id="playground" data-wb="{{wb_name}}" aria-labelledby="wb-title" data-reveal>
   <div class="wb-head">
     <h2 id="wb-title" class="corn-h3">试试参数</h2>
-    <div class="wb-surface" role="group" aria-label="舞台背景" data-wb-surface>
-      <button type="button" class="wb-surface-btn" data-surface="light" aria-pressed="true" disabled>浅色舞台</button>
-      <button type="button" class="wb-surface-btn" data-surface="dark" aria-pressed="false" disabled>深色 (.corn-dark)</button>
+    <div class="corn-tabs wb-surface" data-corn-segmented role="group" aria-label="舞台背景" data-wb-surface>
+      <button type="button" data-surface="light" aria-pressed="true" disabled>浅色舞台</button>
+      <button type="button" data-surface="dark" aria-pressed="false" disabled>深色 (.corn-dark)</button>
     </div>
   </div>
   <div class="wb-grid">
@@ -13,7 +13,7 @@
       <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-wb-reset>重置</button>
     </fieldset>
     <div class="wb-preview">
-      <div class="wb-stage" data-wb-stage>
+      <div class="wb-stage corn-light" data-wb-stage>
         {{wb_preview}}
       </div>
       <pre class="wb-code"><code class="corn-mono" data-wb-code>{{wb_code}}</code></pre>

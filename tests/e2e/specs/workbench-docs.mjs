@@ -13,11 +13,12 @@ export async function docsNav({ browser, base, report, errors }) {
       const s = d.querySelector('summary');
       const h1 = document.querySelector('.docs-main h1');
       return { open: d.open, sumH: s.getBoundingClientRect().height,
+        noMarker: getComputedStyle(s).listStyleType === 'none' && !!s.querySelector('svg.docs-directory-ic'),
         h1Top: h1.getBoundingClientRect().top,
         wbTop: document.querySelector('[data-wb]').getBoundingClientRect().top };
     });
-    report.check('docs dir: collapsed on mobile, content above fold',
-      !d1.open && d1.sumH > 0 && d1.h1Top < 844 && d1.wbTop < 844, JSON.stringify(d1));
+    report.check('docs dir: collapsed on mobile, custom chevron, content above fold',
+      !d1.open && d1.sumH > 0 && d1.noMarker && d1.h1Top < 844 && d1.wbTop < 844, JSON.stringify(d1));
     await page.evaluate(() => document.querySelector('.docs-directory summary').focus());
     await page.keyboard.press('Enter');
     const d2 = await page.evaluate(() => {

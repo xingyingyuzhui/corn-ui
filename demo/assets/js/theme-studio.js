@@ -19,6 +19,7 @@
     var codeEl = root.querySelector('[data-ts-code]');
     var copyBtn = root.querySelector('[data-ts-copy]');
     var resetBtn = root.querySelector('[data-ts-reset]');
+    var surfaceGroup = root.querySelector('[data-ts-surface-group]');
     var surfaceBtns = [].slice.call(root.querySelectorAll('[data-ts-surface]'));
 
     var state = { maize: DEFAULTS.maize, husk: DEFAULTS.husk, radius: DEFAULTS.radius };
@@ -64,7 +65,7 @@
         var r = item[1];
         var ok = r >= 4.5;
         var badge = document.createElement('span');
-        badge.className = 'ts-badge ' + (ok ? 'ts-badge-ok' : 'ts-badge-warn');
+        badge.className = 'corn-tag corn-tag-sm ' + (ok ? 'corn-tag-brand' : 'corn-tag-danger');
         badge.textContent = r.toFixed(1) + ':1 ' + (r >= 7 ? 'AAA' : ok ? 'AA' : '偏低');
         row.appendChild(name);
         row.appendChild(badge);
@@ -160,24 +161,35 @@
       });
     });
 
+    function setSurface(mode, refresh) {
+      var dark = mode === 'dark';
+      preview.classList.toggle('corn-dark', dark);
+      preview.classList.toggle('corn-light', !dark);
+      surfaceBtns.forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.getAttribute('data-ts-surface') === mode));
+      });
+      if (refresh && surfaceGroup && window.Corn && window.Corn.destroy && window.Corn.init) {
+        window.Corn.destroy(surfaceGroup);
+        window.Corn.init(surfaceGroup);
+      }
+      apply();
+    }
+
     surfaceBtns.forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var dark = btn.getAttribute('data-ts-surface') === 'dark';
-        preview.classList.toggle('corn-dark', dark);
-        surfaceBtns.forEach(function (b) {
-          b.setAttribute('aria-pressed', String(b === btn));
-        });
-        apply();
+        setSurface(btn.getAttribute('data-ts-surface'), false);
       });
     });
+    if (surfaceGroup) {
+      surfaceGroup.addEventListener('corn:change', function () {
+        var cur = surfaceGroup.querySelector('[aria-pressed="true"]');
+        if (cur) setSurface(cur.getAttribute('data-ts-surface'), false);
+      });
+    }
 
     resetBtn.addEventListener('click', function () {
       state = { maize: DEFAULTS.maize, husk: DEFAULTS.husk, radius: DEFAULTS.radius };
-      preview.classList.remove('corn-dark');
-      surfaceBtns.forEach(function (b) {
-        b.setAttribute('aria-pressed', String(b.getAttribute('data-ts-surface') === 'light'));
-      });
-      apply();
+      setSurface('light', true);
     });
 
     var copyT = 0;
@@ -191,7 +203,7 @@
       });
     });
 
-    apply();
+    setSurface('light', false);
   }
   if (document.readyState === 'complete') init();
   else document.addEventListener('DOMContentLoaded', init);

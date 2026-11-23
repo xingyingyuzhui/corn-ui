@@ -1,4 +1,23 @@
-/* Online Theme Studio on foundations/colors.html */
+/* Online Theme Studio on foundations/colors.html.
+   Dogfoods .corn-tabs[data-corn-segmented], .corn-color, .corn-input, .corn-range, .corn-tag. */
+@layer corn.base {
+  .corn-color {
+    box-sizing: border-box;
+    padding: 2px;
+    border: 1px solid var(--corn-control-border);
+    border-radius: var(--corn-radius-sm);
+    background: var(--corn-surface-raised);
+    cursor: pointer;
+    transition: border-color var(--corn-dur) var(--corn-ease), box-shadow var(--corn-dur) var(--corn-ease);
+  }
+  .corn-color:hover { border-color: var(--corn-fg); }
+  .corn-color:focus-visible {
+    outline: none;
+    border-color: var(--corn-focus);
+    box-shadow: 0 0 0 1px var(--corn-focus), 0 0 0 5px var(--corn-focus-glow);
+  }
+}
+
 .ts-card { padding: 24px 28px; }
 .ts-head {
   display: flex;
@@ -9,29 +28,6 @@
   margin-bottom: 20px;
 }
 .ts-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ts-surface {
-  display: inline-flex;
-  padding: 3px;
-  gap: 3px;
-  border: 1px solid var(--corn-border);
-  border-radius: var(--corn-radius-sm);
-  background: var(--corn-surface);
-}
-.ts-surface-btn {
-  min-height: 32px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--corn-radius-xs);
-  background: transparent;
-  color: var(--corn-fg-muted);
-  font: 500 0.75rem var(--corn-sans);
-  cursor: pointer;
-}
-.ts-surface-btn[aria-pressed="true"] {
-  background: var(--corn-surface-raised);
-  color: var(--corn-fg);
-  box-shadow: var(--corn-shadow-sm);
-}
 
 .ts-grid {
   display: grid;
@@ -50,27 +46,12 @@
 .ts-field { display: grid; gap: 6px; font-size: 0.8125rem; color: var(--corn-fg-muted); }
 .ts-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ts-color-row { display: flex; align-items: center; gap: 8px; }
-.ts-color-row input[type="color"] {
-  width: 44px;
-  height: 40px;
-  padding: 2px;
-  border: 1px solid var(--corn-control-border);
-  border-radius: var(--corn-radius-sm);
-  background: var(--corn-surface);
-  cursor: pointer;
-  flex: none;
-}
-.ts-color-row input[type="text"] {
-  flex: 1;
-  min-width: 0;
-  height: 40px;
-  padding: 0 10px;
-  border: 1px solid var(--corn-control-border);
-  border-radius: var(--corn-radius-sm);
-  background: var(--corn-surface);
-  color: var(--corn-fg);
-  font: 0.875rem var(--corn-mono);
-}
+.ts-color-row .corn-color { width: 44px; height: 40px; flex: none; }
+.ts-color-row .corn-color::-webkit-color-swatch-wrapper { padding: 0; }
+.ts-color-row .corn-color::-webkit-color-swatch { border: 0; border-radius: calc(var(--corn-radius-sm) - 1px); }
+.ts-color-row .corn-color::-moz-color-swatch { border: 0; border-radius: calc(var(--corn-radius-sm) - 1px); }
+.ts-color-row .corn-input { flex: 1; min-width: 0; }
+
 .ts-presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .ts-preset {
   display: inline-flex;
@@ -93,7 +74,7 @@
   background: var(--swatch);
   border: 1px solid var(--corn-border-strong);
 }
-.ts-range { width: 100%; height: 34px; margin: 0; accent-color: var(--corn-accent-text); cursor: pointer; }
+.ts-range { width: 100%; }
 
 .ts-contrast {
   display: grid;
@@ -103,14 +84,6 @@
   font-size: 0.75rem;
 }
 .ts-contrast-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ts-badge {
-  padding: 2px 6px;
-  border-radius: var(--corn-radius-xs);
-  font-family: var(--corn-mono);
-  font-size: 0.6875rem;
-}
-.ts-badge-ok { background: var(--corn-brand-soft); color: var(--corn-brand-text); }
-.ts-badge-warn { background: var(--corn-danger-soft); color: var(--corn-danger-text); }
 
 .ts-output { display: grid; gap: 16px; min-width: 0; }
 .ts-preview {
@@ -124,9 +97,12 @@
   min-width: 0;
 }
 .ts-preview-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ts-preview-input { max-width: 220px; }
 .ts-preview-card { max-width: 440px; }
 
 .ts-code-box {
+  color-scheme: dark;
+  --corn-focus: var(--corn-accent);
   border: 1px solid var(--corn-border);
   border-radius: var(--corn-radius-sm);
   overflow: hidden;
@@ -144,6 +120,8 @@
   color: var(--corn-ondark-muted);
 }
 .ts-code {
+  color-scheme: dark;
+  --corn-focus: var(--corn-accent);
   margin: 0;
   padding: 14px 16px;
   overflow-x: auto;
