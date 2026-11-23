@@ -10,10 +10,11 @@
     if (text !== undefined) n.textContent = text;
     return n;
   }
-  function makeIcon(d) {
+  function makeIcon(d, size) {
+    var sz = String(size || 16);
     var svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('width', '16');
-    svg.setAttribute('height', '16');
+    svg.setAttribute('width', sz);
+    svg.setAttribute('height', sz);
     svg.setAttribute('viewBox', '0 0 16 16');
     svg.setAttribute('fill', 'none');
     svg.setAttribute('aria-hidden', 'true');
@@ -128,21 +129,28 @@
       ],
       build: function (v) {
         var tone = pick(v.tone, ['neutral', 'brand', 'accent', 'danger'], 'accent');
-        var icons = { neutral: '●', brand: '✓', accent: '!', danger: '×' };
+        var icons = {
+          neutral: 'M8 1.75a6.25 6.25 0 1 0 0 12.5 6.25 6.25 0 0 0 0-12.5ZM8 7.2v3.8M8 5h.01',
+          brand: 'M8 1.75a6.25 6.25 0 1 0 0 12.5 6.25 6.25 0 0 0 0-12.5ZM5.4 8.2 7.2 10l3.5-3.8',
+          accent: 'M8 1.75a6.25 6.25 0 1 0 0 12.5 6.25 6.25 0 0 0 0-12.5ZM8 4.8v3.9M8 11.2h.01',
+          danger: 'M8 1.75a6.25 6.25 0 1 0 0 12.5 6.25 6.25 0 0 0 0-12.5ZM5.7 5.7l4.6 4.6M10.3 5.7l-4.6 4.6'
+        };
         var roles = { neutral: 'note', brand: 'status', accent: 'note', danger: 'alert' };
         var cls = tone === 'neutral' ? 'corn-alert' : 'corn-alert corn-alert-' + tone;
         var box = el('div', cls);
         box.setAttribute('role', roles[tone]);
         if (v.dismissible === 'yes') box.setAttribute('data-corn-dismissible', '');
-        var ic = el('span', 'corn-alert-icon', icons[tone]);
+        var ic = el('span', 'corn-alert-icon');
         ic.setAttribute('aria-hidden', 'true');
+        ic.appendChild(makeIcon(icons[tone], 15));
         box.appendChild(ic);
         box.appendChild(el('p', 'corn-alert-title', v.title || '提示'));
         if (v.dismissible === 'yes') {
-          var close = el('button', 'corn-alert-close', '×');
+          var close = el('button', 'corn-alert-close');
           close.type = 'button';
           close.setAttribute('data-corn-dismiss', '');
           close.setAttribute('aria-label', '关闭提示');
+          close.appendChild(makeIcon('M4 4l8 8M12 4l-8 8', 14));
           box.appendChild(close);
         }
         if (v.body) box.appendChild(el('p', 'corn-alert-body', v.body));

@@ -24,7 +24,10 @@ PLAYGROUNDS = {
     "tag": '<span class="corn-tag corn-tag-brand corn-tag-dot">运行中</span>',
     "alert": (
         '<div class="corn-alert corn-alert-accent" role="note">'
-        '<span class="corn-alert-icon" aria-hidden="true">!</span>'
+        '<span class="corn-alert-icon" aria-hidden="true">'
+        '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">'
+        '<path d="M8 1.75a6.25 6.25 0 1 0 0 12.5 6.25 6.25 0 0 0 0-12.5ZM8 4.8v3.9M8 11.2h.01" '
+        'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>'
         '<p class="corn-alert-title">今晚有霜冻风险</p>'
         '<p class="corn-alert-body">预报最低 1°C，建议提前覆膜。</p></div>'
     ),

@@ -1,5 +1,6 @@
 /* Component directory filter: <search> controls shown only once JS owns
-   them; without JS the whole grid stays visible. */
+   them; without JS the whole grid stays visible. Reuses .corn-input,
+   .corn-select[data-corn-select] and .corn-tabs[data-corn-segmented]. */
 .comp-filter {
   margin-block-end: 28px;
 }
@@ -15,59 +16,25 @@
   font-size: 0.8125rem;
   color: var(--corn-fg-muted);
 }
-.comp-filter-field input,
-.comp-filter-field select {
-  height: 48px;
-  font: inherit;
-  font-size: 16px; /* prevents iOS zoom */
-  color: var(--corn-fg);
-  background: var(--corn-surface);
-  border: 1px solid var(--corn-control-border);
-  border-radius: var(--corn-radius-sm, 10px);
-  padding: 0 14px;
-}
-.comp-filter-field input {
+.comp-filter-field .corn-input {
   width: min(320px, 78vw);
 }
-.comp-filter-field input:focus-visible,
-.comp-filter-field select:focus-visible {
-  outline: 2px solid var(--corn-fg);
-  outline-offset: 2px;
+.comp-filter-field input[type="search"]::-webkit-search-cancel-button,
+.comp-filter-field input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+.comp-filter-group {
+  min-width: 156px;
 }
 .comp-filter-modes {
-  display: inline-flex;
-  align-items: center;
-  height: 48px;
-  padding: 4px;
-  gap: 4px;
   box-sizing: border-box;
-  border: 1px solid var(--corn-control-border);
-  border-radius: var(--corn-radius-sm, 10px);
-  background: var(--corn-surface);
+  height: 44px;
 }
-.comp-mode-btn {
-  height: 100%;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--corn-radius-xs);
-  background: transparent;
-  color: var(--corn-fg-muted);
-  font: 500 0.8125rem var(--corn-sans);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color var(--corn-dur) var(--corn-ease), color var(--corn-dur) var(--corn-ease);
+.comp-filter-modes > button {
+  height: 38px;
 }
-.comp-mode-btn:hover { color: var(--corn-fg); }
-.comp-mode-btn[aria-pressed="true"] {
-  background: var(--corn-solid-bg);
-  color: var(--corn-solid-fg);
-}
-.comp-mode-btn:focus-visible {
-  outline: 2px solid var(--corn-focus);
-  outline-offset: 1px;
-}
-.comp-filter-form .corn-btn {
-  height: 48px;
+.comp-filter-form > .corn-btn {
+  height: 44px;
 }
 .comp-filter-status {
   margin: 10px 0 0;

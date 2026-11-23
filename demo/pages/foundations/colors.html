@@ -26,7 +26,7 @@
   <span class="corn-eyebrow" data-reveal>Themes</span>
   <h2 class="corn-h3 section-title" data-reveal>语义变量：浅色 / 深色</h2>
   <p class="corn-lead" data-reveal>组件只读这一层。<code class="corn-mono">.corn-dark</code> 容器或 <code class="corn-mono">&lt;html data-corn-theme="dark"&gt;</code> 会整体换值。</p>
-  <div class="table-wrap" data-reveal>
+  <div class="corn-table-wrap" data-reveal>
   {{@theme-table bg surface surface-raised surface-hover fg fg-muted fg-subtle border-strong control-border solid-bg accent accent-text brand-text danger-text success warning info focus code-bg}}
   </div>
 </section>
@@ -46,9 +46,9 @@
   <div class="ts-head" data-reveal>
     <h2 class="corn-h3 section-title" style="margin:0">在线主题定制器</h2>
     <div class="ts-head-actions">
-      <div class="ts-surface" role="group" aria-label="预览背景">
-        <button type="button" class="ts-surface-btn" data-ts-surface="light" aria-pressed="true">浅色预览</button>
-        <button type="button" class="ts-surface-btn" data-ts-surface="dark" aria-pressed="false">深色 (.corn-dark)</button>
+      <div class="corn-tabs ts-surface" data-corn-segmented role="group" aria-label="预览背景" data-ts-surface-group>
+        <button type="button" data-ts-surface="light" aria-pressed="true">浅色预览</button>
+        <button type="button" data-ts-surface="dark" aria-pressed="false">深色 (.corn-dark)</button>
       </div>
       <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-ts-reset>恢复默认</button>
     </div>
@@ -59,8 +59,8 @@
         <div class="ts-field">
           <label class="ts-field-head" for="ts-maize"><span>主强调色</span><code class="corn-mono">--corn-maize</code></label>
           <div class="ts-color-row">
-            <input id="ts-maize" type="color" value="#f2c84b" aria-label="选择主强调色">
-            <input id="ts-maize-hex" type="text" value="#f2c84b" maxlength="7" aria-label="主强调色十六进制值">
+            <input id="ts-maize" class="corn-color" type="color" value="#f2c84b" aria-label="选择主强调色">
+            <input id="ts-maize-hex" class="corn-input corn-input-sm corn-mono" type="text" value="#f2c84b" maxlength="7" aria-label="主强调色十六进制值">
           </div>
           <div class="ts-presets">
             <button type="button" class="ts-preset" data-ts-preset="maize" data-ts-value="#f2c84b"><i style="--swatch:#f2c84b" aria-hidden="true"></i>玉米黄</button>
@@ -71,8 +71,8 @@
         <div class="ts-field">
           <label class="ts-field-head" for="ts-husk"><span>品牌绿</span><code class="corn-mono">--corn-husk</code></label>
           <div class="ts-color-row">
-            <input id="ts-husk" type="color" value="#4d6847" aria-label="选择品牌绿">
-            <input id="ts-husk-hex" type="text" value="#4d6847" maxlength="7" aria-label="品牌绿十六进制值">
+            <input id="ts-husk" class="corn-color" type="color" value="#4d6847" aria-label="选择品牌绿">
+            <input id="ts-husk-hex" class="corn-input corn-input-sm corn-mono" type="text" value="#4d6847" maxlength="7" aria-label="品牌绿十六进制值">
           </div>
           <div class="ts-presets">
             <button type="button" class="ts-preset" data-ts-preset="husk" data-ts-value="#4d6847"><i style="--swatch:#4d6847" aria-hidden="true"></i>苞叶绿</button>
@@ -82,12 +82,12 @@
         </div>
         <label class="ts-field" for="ts-radius">
           <span class="ts-field-head"><span>基础圆角 <code class="corn-mono">--corn-radius-md</code></span><output class="corn-mono" data-ts-radius-out>4px</output></span>
-          <input id="ts-radius" class="ts-range" type="range" min="0" max="16" step="1" value="4">
+          <input id="ts-radius" class="corn-range ts-range" type="range" min="0" max="16" step="1" value="4">
         </label>
         <div class="ts-contrast" data-ts-contrast aria-live="polite"></div>
       </div>
       <div class="ts-output">
-        <div class="ts-preview" data-ts-preview>
+        <div class="ts-preview corn-light" data-ts-preview>
           <div class="ts-preview-row">
             <button type="button" class="corn-btn corn-btn-maize corn-btn-sm">立即发布</button>
             <button type="button" class="corn-btn corn-btn-husk corn-btn-sm">同步苞叶</button>
@@ -96,7 +96,7 @@
           <div class="ts-preview-row">
             <span class="corn-tag corn-tag-accent">主强调</span>
             <span class="corn-tag corn-tag-brand corn-tag-dot">运行中</span>
-            <input type="text" class="corn-input" value="东坡 7 号地" aria-label="预览输入框" style="max-width:220px;height:38px">
+            <input type="text" class="corn-input corn-input-sm ts-preview-input" value="东坡 7 号地" aria-label="预览输入框">
           </div>
           <article class="corn-card corn-card-pad ts-preview-card">
             <span class="corn-eyebrow">Live Preview</span>

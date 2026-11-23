@@ -136,7 +136,6 @@ body { margin: 0; }
 }
 .demo-label:first-child { margin-top: 0; }
 .rules { max-width: 68ch; }
-.table-wrap { max-width: 860px; overflow-x: auto; }
 
 /* --- home --- */
 .quickstart { display: grid; grid-template-columns: 1fr 1.15fr; gap: 40px 48px; align-items: start; }
@@ -184,16 +183,26 @@ body { margin: 0; }
 .docs-side li a[aria-current="page"] { color: var(--corn-fg); border-left-color: var(--corn-accent); font-weight: 500; }
 .docs-main { min-width: 0; padding-block: 40px 72px; }
 .docs-directory > summary {
-  display: list-item;
-  min-height: 48px;
-  align-content: center;
-  padding-inline-end: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px;
+  list-style: none;
+  border-bottom: 1px solid var(--corn-border);
+  border-radius: var(--corn-radius-xs);
   font-size: 0.8125rem;
+  font-weight: 500;
   color: var(--corn-fg-muted);
   cursor: pointer;
+  transition: color var(--corn-dur) var(--corn-ease);
 }
+.docs-directory > summary::-webkit-details-marker { display: none; }
+.docs-directory-ic { flex: none; transition: transform var(--corn-dur) var(--corn-ease-out); }
+.docs-directory[open] > summary .docs-directory-ic { transform: rotate(180deg); }
 .docs-directory > summary:hover { color: var(--corn-fg); }
-.docs-directory > summary:focus-visible { outline: 2px solid var(--corn-fg); outline-offset: 2px; }
+.docs-directory > summary:focus-visible { outline: 2px solid var(--corn-focus); outline-offset: -2px; }
 /* JS decides open state per breakpoint; once enhanced, the summary is
    desktop-only chrome and gets out of the way of the sticky nav. */
 .docs-directory.is-enhanced > summary { display: none; }
@@ -222,7 +231,7 @@ body { margin: 0; }
 @media (max-width: 900px) {
   .quickstart, .docs { grid-template-columns: 1fr; }
   /* the summary is a real disclosure row on mobile, enhanced or not */
-  .docs-directory.is-enhanced > summary { display: list-item; }
+  .docs-directory.is-enhanced > summary { display: flex; }
   .docs-directory { margin-block-end: 8px; }
   .docs-directory .docs-side {
     position: static;
@@ -247,4 +256,27 @@ body { margin: 0; }
   /* --reveal-i is the position inside the batch that entered together,
      capped by site.js, so late items never wait more than ~4 steps */
   transition-delay: calc(var(--reveal-i, 0) * var(--corn-stagger));
+}
+
+/* Pre-merge fallback for .corn-range inside @layer corn.base so library
+   @layer corn.components rules override cleanly with zero specificity conflict. */
+@layer corn.base {
+  .corn-range { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; margin: 0; background: transparent; cursor: pointer; }
+  .corn-range:focus { outline: none; }
+  .corn-range::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: var(--corn-border-strong); }
+  .corn-range::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6px;
+    border: 2px solid var(--corn-accent-text); border-radius: 50%; background: var(--corn-surface-raised);
+    box-shadow: var(--corn-shadow-sm); transition: transform var(--corn-dur-fast) var(--corn-ease), box-shadow var(--corn-dur) var(--corn-ease);
+  }
+  .corn-range:hover::-webkit-slider-thumb { transform: scale(1.12); }
+  .corn-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--corn-bg), 0 0 0 4px var(--corn-focus); }
+  .corn-range::-moz-range-track { height: 4px; border: 0; border-radius: 999px; background: var(--corn-border-strong); }
+  .corn-range::-moz-range-thumb {
+    width: 16px; height: 16px; box-sizing: border-box; border: 2px solid var(--corn-accent-text);
+    border-radius: 50%; background: var(--corn-surface-raised); box-shadow: var(--corn-shadow-sm);
+    transition: transform var(--corn-dur-fast) var(--corn-ease), box-shadow var(--corn-dur) var(--corn-ease);
+  }
+  .corn-range:hover::-moz-range-thumb { transform: scale(1.12); }
+  .corn-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--corn-bg), 0 0 0 4px var(--corn-focus); }
 }

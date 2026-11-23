@@ -41,7 +41,13 @@
 /* "plain": the example brings its own surface (e.g. a .corn-dark block). The
    stage never adds layout: wrappers live in the example source so copied
    code renders the same on its own. */
-.specimen-stage--plain { padding: 0; background: transparent; }
+.specimen-stage--plain { padding: 0; background: transparent; overflow: hidden; }
+.specimen-stage--plain > .corn-block {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-bottom-left-radius: calc(var(--corn-radius-lg) - 1px);
+  border-bottom-right-radius: calc(var(--corn-radius-lg) - 1px);
+}
 
 /* --- the code trigger (sits outside the stage: never hijacks the component) --- */
 .code-trigger {

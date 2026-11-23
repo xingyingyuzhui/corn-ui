@@ -31,18 +31,20 @@
   {{> motion-gallery-more}}
   {{> motion-snippets}}
   {{> motion-lab-snippets}}
-  <details class="motion-notes">
+  <details class="corn-accordion motion-notes">
     <summary class="corn-h3">参数参考</summary>
-    <h2 class="demo-label">缓动与时长</h2>
-    <div class="motion-lanes">
-      <button type="button" class="motion-lane" style="--lane-ease:var(--corn-ease);--lane-dur:var(--corn-dur-slow)"><span class="corn-mono">ease · dur-slow 0.55s</span><span class="motion-dot" aria-hidden="true"></span><span class="motion-use">卡片浮起、开关滑块、面板展开</span></button>
-      <button type="button" class="motion-lane" style="--lane-ease:var(--corn-ease-out);--lane-dur:var(--corn-dur)"><span class="corn-mono">ease-out · dur 0.2s</span><span class="motion-dot" aria-hidden="true"></span><span class="motion-use">浮层弹出、勾选描绘、提示淡入</span></button>
-      <button type="button" class="motion-lane" style="--lane-ease:var(--corn-ease-in);--lane-dur:var(--corn-dur)"><span class="corn-mono">ease-in · dur 0.2s</span><span class="motion-dot" aria-hidden="true"></span><span class="motion-use">离场：通知退出、弹窗关闭</span></button>
-      <button type="button" class="motion-lane" style="--lane-ease:var(--corn-ease-spring);--lane-dur:var(--corn-dur-slow)"><span class="corn-mono">ease-spring · dur-slow 0.55s</span><span class="motion-dot" aria-hidden="true"></span><span class="motion-use">回弹入场、徽标弹跳</span></button>
-      <button type="button" class="motion-lane" style="--lane-ease:var(--corn-ease);--lane-dur:var(--corn-dur-fast)"><span class="corn-mono">ease · dur-fast 0.12s</span><span class="motion-dot" aria-hidden="true"></span><span class="motion-use">按下轻压、复选框缩放</span></button>
+    <div class="corn-accordion-body">
+      <h2 class="demo-label">缓动与时长</h2>
+      <div class="motion-lanes">
+        <button type="button" class="motion-lane" style="--lane-ease:var(--corn-ease);--lane-dur:var(--corn-dur-slow)"><span class="corn-mono">ease · dur-slow 0.55s</span><span class="motion-dot" aria-hidden="true"></span><span class="motion-use">卡片浮起、开关滑块、面板展开</span></button>
+        <button type="button" class="motion-lane" style="--lane-ease:var(--corn-ease-out);--lane-dur:var(--corn-dur)"><span class="corn-mono">ease-out · dur 0.2s</span><span class="motion-dot" aria-hidden="true"></span><span class="motion-use">浮层弹出、勾选描绘、提示淡入</span></button>
+        <button type="button" class="motion-lane" style="--lane-ease:var(--corn-ease-in);--lane-dur:var(--corn-dur)"><span class="corn-mono">ease-in · dur 0.2s</span><span class="motion-dot" aria-hidden="true"></span><span class="motion-use">离场：通知退出、弹窗关闭</span></button>
+        <button type="button" class="motion-lane" style="--lane-ease:var(--corn-ease-spring);--lane-dur:var(--corn-dur-slow)"><span class="corn-mono">ease-spring · dur-slow 0.55s</span><span class="motion-dot" aria-hidden="true"></span><span class="motion-use">回弹入场、徽标弹跳</span></button>
+        <button type="button" class="motion-lane" style="--lane-ease:var(--corn-ease);--lane-dur:var(--corn-dur-fast)"><span class="corn-mono">ease · dur-fast 0.12s</span><span class="motion-dot" aria-hidden="true"></span><span class="motion-use">按下轻压、复选框缩放</span></button>
+      </div>
+      <h2 class="demo-label">变量</h2>
+      <div class="corn-table-wrap">{{@token-table motion}}</div>
     </div>
-    <h2 class="demo-label">变量</h2>
-    <div class="table-wrap">{{@token-table motion}}</div>
   </details>
 </section>
 <link rel="stylesheet" href="{{ROOT}}assets/css/motion-lab.css">

@@ -161,10 +161,11 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--corn-accent) 20%, transparent);
 }
 .specimen { transition: border-color var(--corn-dur) var(--corn-ease), box-shadow var(--corn-dur) var(--corn-ease); }
-.specimen:is(:hover, :focus-within) {
+.specimen:hover {
   border-color: var(--corn-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--corn-accent) 20%, transparent);
 }
+.specimen:focus-within { border-color: var(--corn-border-strong); }
 /* Pager labels nudge toward the travel direction. */
 .pager-link > * { transition: translate var(--corn-dur) var(--corn-ease); }
 .pager-prev:is(:hover, :focus-visible) > * { translate: -2px 0; }

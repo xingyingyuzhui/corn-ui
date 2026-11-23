@@ -18,6 +18,7 @@
     var copyBtn = root.querySelector('[data-wb-copy]');
     var note = root.querySelector('[data-wb-note]');
     var resetBtn = root.querySelector('[data-wb-reset]');
+    var surfaceBox = root.querySelector('[data-wb-surface]');
     var surfaceBtns = [].slice.call(root.querySelectorAll('[data-wb-surface] [data-surface]'));
     var inputs = {};
     var readouts = {};
@@ -25,12 +26,14 @@
     function buildControls() {
       fieldsBox.replaceChildren();
       cfg.fields.forEach(function (fd) {
-        var lab = document.createElement('label');
-        lab.className = 'wb-field';
-        lab.htmlFor = 'wb-' + fd.name;
-        var head = document.createElement('span');
+        var row = document.createElement('div');
+        row.className = 'wb-field';
+        var head = document.createElement('label');
         head.className = 'wb-field-head';
-        head.appendChild(document.createTextNode(fd.label));
+        head.htmlFor = 'wb-' + fd.name;
+        var labelSpan = document.createElement('span');
+        labelSpan.textContent = fd.label;
+        head.appendChild(labelSpan);
         if (fd.type === 'range') {
           var out = document.createElement('output');
           out.className = 'corn-mono';
@@ -38,11 +41,13 @@
           head.appendChild(out);
           readouts[fd.name] = { el: out, unit: fd.unit || '' };
         }
-        lab.appendChild(head);
+        row.appendChild(head);
 
         var ctrl;
         if (fd.type === 'select') {
           ctrl = document.createElement('select');
+          ctrl.className = 'corn-select corn-input-sm';
+          ctrl.setAttribute('data-corn-select', '');
           fd.options.forEach(function (opt) {
             var o = document.createElement('option');
             o.value = opt[0];
@@ -53,6 +58,7 @@
         } else {
           ctrl = document.createElement('input');
           ctrl.type = fd.type === 'range' ? 'range' : 'text';
+          ctrl.className = fd.type === 'range' ? 'corn-range' : 'corn-input corn-input-sm';
           if (fd.maxLength) ctrl.maxLength = fd.maxLength;
           if (fd.min !== undefined) ctrl.min = String(fd.min);
           if (fd.max !== undefined) ctrl.max = String(fd.max);
@@ -61,10 +67,11 @@
         }
         ctrl.id = 'wb-' + fd.name;
         ctrl.name = fd.name;
-        lab.appendChild(ctrl);
-        fieldsBox.appendChild(lab);
+        row.appendChild(ctrl);
+        fieldsBox.appendChild(row);
         inputs[fd.name] = ctrl;
       });
+      if (window.Corn && window.Corn.init) window.Corn.init(fieldsBox);
     }
 
     function values() {
@@ -97,13 +104,22 @@
       else codeEl.textContent = html;
     }
 
-    function setSurface(mode) {
+    function syncSegmented() {
+      if (surfaceBox && window.Corn && window.Corn.destroy && window.Corn.init) {
+        window.Corn.destroy(surfaceBox);
+        window.Corn.init(surfaceBox);
+      }
+    }
+
+    function setSurface(mode, refresh) {
       var dark = mode === 'dark';
       stage.classList.toggle('corn-dark', dark);
+      stage.classList.toggle('corn-light', !dark);
       stage.classList.toggle('wb-stage-dark', dark);
       surfaceBtns.forEach(function (b) {
         b.setAttribute('aria-pressed', String(b.getAttribute('data-surface') === mode));
       });
+      if (refresh) syncSegmented();
     }
 
     buildControls();
@@ -111,14 +127,25 @@
     copyBtn.disabled = false;
     surfaceBtns.forEach(function (b) {
       b.disabled = false;
-      b.addEventListener('click', function () { setSurface(b.getAttribute('data-surface')); });
+      b.addEventListener('click', function () { setSurface(b.getAttribute('data-surface'), false); });
     });
+    if (surfaceBox) {
+      surfaceBox.addEventListener('corn:change', function () {
+        var cur = surfaceBox.querySelector('[aria-pressed="true"]');
+        if (cur) setSurface(cur.getAttribute('data-surface'), false);
+      });
+    }
+    setSurface('light', true);
 
     params.addEventListener('input', render);
     params.addEventListener('change', render);
     resetBtn.addEventListener('click', function () {
-      cfg.fields.forEach(function (fd) { inputs[fd.name].value = fd.value; });
-      setSurface('light');
+      cfg.fields.forEach(function (fd) {
+        var ctrl = inputs[fd.name];
+        ctrl.value = fd.value;
+        if (fd.type === 'select') ctrl.dispatchEvent(new Event('corn:sync'));
+      });
+      setSurface('light', true);
       render();
     });
     copyBtn.addEventListener('click', function () {
