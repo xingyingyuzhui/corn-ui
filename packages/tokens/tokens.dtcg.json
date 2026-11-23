@@ -37,6 +37,10 @@
       "$type": "color",
       "$value": "#141713"
     },
+    "ink-sunken": {
+      "$type": "color",
+      "$value": "#171a16"
+    },
     "ink": {
       "$type": "color",
       "$value": "#1b1e1a"
@@ -45,9 +49,17 @@
       "$type": "color",
       "$value": "#252922"
     },
+    "ink-elevated": {
+      "$type": "color",
+      "$value": "#2d3229"
+    },
     "ink-3": {
       "$type": "color",
       "$value": "#32372c"
+    },
+    "ink-hover": {
+      "$type": "color",
+      "$value": "#343a2e"
     },
     "muted": {
       "$type": "color",
@@ -601,7 +613,7 @@
       },
       "bg-subtle": {
         "$type": "color",
-        "$value": "{color.ink}"
+        "$value": "{color.ink-sunken}"
       },
       "surface": {
         "$type": "color",
@@ -609,15 +621,15 @@
       },
       "surface-raised": {
         "$type": "color",
-        "$value": "{color.ink-2}"
+        "$value": "{color.ink-elevated}"
       },
       "surface-sunken": {
         "$type": "color",
-        "$value": "{color.ink}"
+        "$value": "{color.ink-deep}"
       },
       "surface-hover": {
         "$type": "color",
-        "$value": "{color.ink-3}"
+        "$value": "{color.ink-hover}"
       },
       "fg": {
         "$type": "color",

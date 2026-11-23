@@ -13,9 +13,12 @@
     --corn-raised: #fafbf5;
     --corn-panel-hover: #e3e5d6;
     --corn-ink-deep: #141713;
+    --corn-ink-sunken: #171a16;
     --corn-ink: #1b1e1a;
     --corn-ink-2: #252922;
+    --corn-ink-elevated: #2d3229;
     --corn-ink-3: #32372c;
+    --corn-ink-hover: #343a2e;
     --corn-muted: #58635a;
     --corn-muted-2: #5c675e;
     --corn-ondark-muted: #aeb9ae;
@@ -132,11 +135,11 @@
   [data-corn-theme="dark"] {
     color-scheme: dark;
     --corn-bg: var(--corn-ink);
-    --corn-bg-subtle: var(--corn-ink);
+    --corn-bg-subtle: var(--corn-ink-sunken);
     --corn-surface: var(--corn-ink-2);
-    --corn-surface-raised: var(--corn-ink-2);
-    --corn-surface-sunken: var(--corn-ink);
-    --corn-surface-hover: var(--corn-ink-3);
+    --corn-surface-raised: var(--corn-ink-elevated);
+    --corn-surface-sunken: var(--corn-ink-deep);
+    --corn-surface-hover: var(--corn-ink-hover);
     --corn-fg: var(--corn-paper);
     --corn-fg-muted: var(--corn-ondark-muted);
     --corn-fg-subtle: var(--corn-ondark-subtle);
@@ -187,11 +190,11 @@
     [data-corn-theme="auto"] {
       color-scheme: dark;
       --corn-bg: var(--corn-ink);
-      --corn-bg-subtle: var(--corn-ink);
+      --corn-bg-subtle: var(--corn-ink-sunken);
       --corn-surface: var(--corn-ink-2);
-      --corn-surface-raised: var(--corn-ink-2);
-      --corn-surface-sunken: var(--corn-ink);
-      --corn-surface-hover: var(--corn-ink-3);
+      --corn-surface-raised: var(--corn-ink-elevated);
+      --corn-surface-sunken: var(--corn-ink-deep);
+      --corn-surface-hover: var(--corn-ink-hover);
       --corn-fg: var(--corn-paper);
       --corn-fg-muted: var(--corn-ondark-muted);
       --corn-fg-subtle: var(--corn-ondark-subtle);

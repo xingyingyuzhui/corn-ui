@@ -1,0 +1,14 @@
+<!-- @example {"title": "滑块与取色器", "note": "corn-range 与 corn-color 清理各浏览器原生双框与焦点黑块，聚焦光环仅贴合圆钮或外框。"} -->
+<div class="corn-stack corn-narrow">
+  <div class="corn-field">
+    <label class="corn-label" for="fm-irrigation">灌溉阈值 / Threshold</label>
+    <input id="fm-irrigation" class="corn-range" type="range" min="10" max="90" value="42">
+  </div>
+  <div class="corn-field">
+    <label class="corn-label" for="fm-marker">分区标色 / Swatch</label>
+    <div class="corn-cluster">
+      <input id="fm-marker" class="corn-color" type="color" value="#f2c84b">
+      <span class="corn-hint">单层外框、无内嵌双边，跨引擎一致。</span>
+    </div>
+  </div>
+</div>

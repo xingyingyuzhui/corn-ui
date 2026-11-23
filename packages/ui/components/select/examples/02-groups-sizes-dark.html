@@ -1,0 +1,51 @@
+<!-- @example {"title": "分组、禁用、尺寸与深色块", "note": "自动承接 <optgroup> 分组标题、disabled 项跳过、corn-input-sm / corn-input-xs 尺寸、aria-invalid 错误态以及 .corn-dark 深色层级。", "js": true} -->
+<div class="corn-stack">
+  <div class="corn-grid">
+    <div class="corn-field">
+      <label class="corn-label" for="sel-station">气象站点（分组 + 禁用项）</label>
+      <select id="sel-station" class="corn-select corn-input-sm" data-corn-select>
+        <optgroup label="东区试验田">
+          <option value="east-a">东坡主站 A1</option>
+          <option value="east-b" disabled>东坡备用站 A2（维护中）</option>
+        </optgroup>
+        <optgroup label="西区灌渠">
+          <option value="west-c" selected>西坪水文站 C4</option>
+          <option value="west-d">南洼雨量站 D2</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="corn-field">
+      <label class="corn-label" for="sel-xs">紧凑筛选（xs）</label>
+      <select id="sel-xs" class="corn-select corn-input-xs" data-corn-select>
+        <option value="7d">近 7 天</option>
+        <option value="30d">近 30 天</option>
+        <option value="90d">近 90 天</option>
+      </select>
+    </div>
+    <div class="corn-field">
+      <label class="corn-label" for="sel-disabled">禁用态</label>
+      <select id="sel-disabled" class="corn-select corn-input-sm" data-corn-select disabled>
+        <option value="locked">仅管理员可变更</option>
+      </select>
+    </div>
+    <div class="corn-field">
+      <label class="corn-label" for="sel-invalid">错误态</label>
+      <select id="sel-invalid" class="corn-select corn-input-sm" data-corn-select aria-invalid="true" aria-describedby="sel-invalid-msg">
+        <option value="">请选择责任人</option>
+        <option value="lin">林工</option>
+        <option value="zhou">周工</option>
+      </select>
+      <p class="corn-error-text" id="sel-invalid-msg">必须指定一名巡田责任人。</p>
+    </div>
+  </div>
+  <section class="corn-dark corn-block">
+    <div class="corn-field corn-narrow">
+      <label class="corn-label" for="sel-dark">深色块下拉 / Dark Block</label>
+      <select id="sel-dark" class="corn-select" data-corn-select>
+        <option value="auto">自动调度（夜间滴灌）</option>
+        <option value="manual">人工审批</option>
+        <option value="off">暂停灌溉</option>
+      </select>
+    </div>
+  </section>
+</div>

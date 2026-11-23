@@ -1,0 +1,29 @@
+<!-- @example {"title": "基础选择与双向同步", "note": "点击或按 ↓ / Enter / Space 展开顶层列表，支持 ↑↓、Home / End、首字母检索与 Esc 归位；写回原生 select.value 并冒泡 change，外部改值后派发 corn:sync 即同步。", "js": true} -->
+<div class="corn-stack corn-narrow">
+  <div class="corn-field">
+    <label class="corn-label" for="sel-crop">作物分区 / Crop</label>
+    <select id="sel-crop" class="corn-select" data-corn-select aria-describedby="sel-crop-hint">
+      <option value="maize">玉米 · 东坡 7 号</option>
+      <option value="soy">大豆 · 北岭 3 号</option>
+      <option value="wheat">冬小麦 · 南洼 12 号</option>
+      <option value="millet">谷子 · 西坪 2 号</option>
+    </select>
+    <p class="corn-hint" id="sel-crop-hint">点击左侧标签也能直接聚焦自定义触发器。</p>
+  </div>
+  <div class="corn-cluster">
+    <button type="button" class="corn-btn corn-btn-soft corn-btn-sm" id="sel-crop-jump">程序切至冬小麦</button>
+    <span class="corn-mono corn-text-sm corn-text-muted" id="sel-crop-out" aria-live="polite">当前值：maize</span>
+  </div>
+</div>
+<script>
+  (function () {
+    var el = document.getElementById('sel-crop');
+    var out = document.getElementById('sel-crop-out');
+    el.addEventListener('change', function () { out.textContent = '当前值：' + el.value; });
+    document.getElementById('sel-crop-jump').addEventListener('click', function () {
+      el.value = 'wheat';
+      el.dispatchEvent(new Event('corn:sync'));
+      out.textContent = '当前值：' + el.value;
+    });
+  })();
+</script>

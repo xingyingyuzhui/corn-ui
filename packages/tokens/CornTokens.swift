@@ -11,9 +11,12 @@ public enum CornTokens {
         public static let raised = srgb(0.9804, 0.9843, 0.9608)
         public static let panelHover = srgb(0.8902, 0.8980, 0.8392)
         public static let inkDeep = srgb(0.0784, 0.0902, 0.0745)
+        public static let inkSunken = srgb(0.0902, 0.1020, 0.0863)
         public static let ink = srgb(0.1059, 0.1176, 0.1020)
         public static let ink2 = srgb(0.1451, 0.1608, 0.1333)
+        public static let inkElevated = srgb(0.1765, 0.1961, 0.1608)
         public static let ink3 = srgb(0.1961, 0.2157, 0.1725)
+        public static let inkHover = srgb(0.2039, 0.2275, 0.1804)
         public static let muted = srgb(0.3451, 0.3882, 0.3529)
         public static let muted2 = srgb(0.3608, 0.4039, 0.3686)
         public static let ondarkMuted = srgb(0.6824, 0.7255, 0.6824)
@@ -223,11 +226,11 @@ public enum CornTokens {
 
     public static let dark = Theme(
         bg: srgb(0.1059, 0.1176, 0.1020),
-        bgSubtle: srgb(0.1059, 0.1176, 0.1020),
+        bgSubtle: srgb(0.0902, 0.1020, 0.0863),
         surface: srgb(0.1451, 0.1608, 0.1333),
-        surfaceRaised: srgb(0.1451, 0.1608, 0.1333),
-        surfaceSunken: srgb(0.1059, 0.1176, 0.1020),
-        surfaceHover: srgb(0.1961, 0.2157, 0.1725),
+        surfaceRaised: srgb(0.1765, 0.1961, 0.1608),
+        surfaceSunken: srgb(0.0784, 0.0902, 0.0745),
+        surfaceHover: srgb(0.2039, 0.2275, 0.1804),
         fg: srgb(0.9490, 0.9529, 0.9137),
         fgMuted: srgb(0.6824, 0.7255, 0.6824),
         fgSubtle: srgb(0.6039, 0.6471, 0.6078),
