@@ -42,7 +42,7 @@ export interface CornAPI {
   readonly version: string;
   define(name: string, selector: string, setup: CornHookSetup): void;
   init(root?: Document | Element | DocumentFragment): void;
-  destroy?(root?: Document | Element | DocumentFragment): void;
+  destroy(root?: Document | Element | DocumentFragment): void;
   reducedMotion(): boolean;
   afterAnimation(el: Element, done: () => void): void;
   replay(el: Element | null | undefined, cls: string): void;

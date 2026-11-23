@@ -232,6 +232,8 @@ export default async function edges({ browser, base, report }) {
       th.vis === 'visible' && th.op === '1', JSON.stringify(th));
 
     // edge clamping & vertical flip near top-left viewport corner
+    await page.locator('h1').first().hover();
+    await page.waitForTimeout(150);
     await page.evaluate(() => {
       const tip = document.querySelector('.corn-tooltip');
       tip.id = 'edge-tip';
