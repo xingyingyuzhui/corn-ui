@@ -1,0 +1,46 @@
+/* Breadcrumb: ordered trail with mono separator, current-page emphasis and wrap. */
+.corn-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.corn-breadcrumb li {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--corn-fg-muted);
+}
+.corn-breadcrumb li + li::before {
+  content: var(--corn-crumb-sep, "/");
+  margin-inline: 8px;
+  color: var(--corn-fg-subtle);
+  font-family: var(--corn-mono);
+  font-size: 0.75rem;
+  user-select: none;
+}
+.corn-breadcrumb a {
+  color: var(--corn-fg-muted);
+  text-decoration: none;
+  border-radius: var(--corn-radius-xs);
+  transition: color var(--corn-dur-fast) var(--corn-ease);
+}
+.corn-breadcrumb a:hover {
+  color: var(--corn-fg);
+  text-decoration: underline;
+  text-decoration-color: var(--corn-accent);
+  text-underline-offset: 4px;
+}
+.corn-breadcrumb [aria-current="page"] {
+  color: var(--corn-fg);
+  font-weight: 600;
+}
+.corn-breadcrumb a[aria-current="page"] {
+  pointer-events: none;
+  text-decoration: none;
+}

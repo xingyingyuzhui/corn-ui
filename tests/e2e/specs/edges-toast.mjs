@@ -149,5 +149,57 @@ export async function toastEdges({ browser, base, report, errors }) {
     report.check('toast: clickable close button works over open modal <dialog>', closed);
     await ctx.close();
   }
+  // P1: duration:0 persistent, tone:'danger' assertive alert, action button, hover-aware MAX eviction
+  {
+    const { ctx, page } = await toastCase(async (page) => {
+      await page.evaluate(() => {
+        window.__undone = false;
+        window.__sticky = window.Corn.toast({ title: '常驻', duration: 0 });
+        window.__danger = window.Corn.toast({
+          title: '失败', tone: 'danger', duration: 8000,
+          action: { label: '撤销', onClick: () => { window.__undone = true; } }
+        });
+      });
+    });
+    const roleOk = await page.evaluate(() => ({
+      role: window.__danger.element.getAttribute('role'),
+      live: window.__danger.element.getAttribute('aria-live'),
+      noTimer: !window.__sticky.element.querySelector('.corn-toast-timer')
+    }));
+    await page.locator('.corn-toast-action').click();
+    await page.waitForTimeout(2100);
+    const after = await page.evaluate(() => ({
+      undone: window.__undone,
+      dangerGone: !window.__danger.element.isConnected,
+      stickyAlive: window.__sticky.element.isConnected
+    }));
+    report.check('toast: duration:0 stays, danger role=alert/assertive, action runs & closes',
+      roleOk.role === 'alert' && roleOk.live === 'assertive' && roleOk.noTimer &&
+      after.undone && after.dangerGone && after.stickyAlive, JSON.stringify({ roleOk, after }));
+    await page.evaluate(() => window.__sticky.close());
+    await page.waitForTimeout(450);
+
+    // hover toast #1 while pushing beyond MAX(3) -> evicts non-hovered #2, keeps hovered #1
+    await page.evaluate(() => {
+      window.__t1 = window.Corn.toast({ title: '第一条', duration: 0 });
+      window.__t2 = window.Corn.toast({ title: '第二条', duration: 0 });
+      window.__t3 = window.Corn.toast({ title: '第三条', duration: 0 });
+    });
+    const box1 = await page.evaluate(() => {
+      const r = window.__t1.element.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    });
+    await page.mouse.move(box1.x, box1.y);
+    await page.evaluate(() => { window.__t4 = window.Corn.toast({ title: '第四条', duration: 0 }); });
+    await page.waitForTimeout(450);
+    const evict = await page.evaluate(() => ({
+      t1Alive: window.__t1.element.isConnected,
+      t2Gone: !window.__t2.element.isConnected,
+      t4Alive: window.__t4.element.isConnected
+    }));
+    report.check('toast: overflow evicts earliest non-hovered toast',
+      evict.t1Alive && evict.t2Gone && evict.t4Alive, JSON.stringify(evict));
+    await ctx.close();
+  }
 
 }

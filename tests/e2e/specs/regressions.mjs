@@ -3,7 +3,8 @@
 import { contrast, fixturePage, listPages, openFixture } from '../lib.mjs';
 
 const HIDDEN_CLASSES = ['corn-empty', 'corn-alert', 'corn-card', 'corn-btn', 'corn-tag', 'corn-field',
-  'corn-stack', 'corn-cluster', 'corn-grid', 'corn-stat', 'corn-panel', 'corn-well', 'corn-table-wrap'];
+  'corn-stack', 'corn-cluster', 'corn-grid', 'corn-stat', 'corn-panel', 'corn-well', 'corn-table-wrap',
+  'corn-breadcrumb', 'corn-pagination', 'corn-avatar', 'corn-badge'];
 
 export default async function regressions({ browser, base, dist, report }) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });

@@ -1,0 +1,21 @@
+<!-- @example {"title": "对齐与快捷设置表单", "note": "支持 data-placement=\"top\" 与 data-align=\"end\"，靠近视口边缘时自动翻转与夹紧防裁切。", "js": true} -->
+<div class="corn-cluster">
+  <div class="corn-popover-wrap">
+    <button type="button" class="corn-btn corn-btn-soft corn-btn-sm" data-corn-popover aria-controls="pop-filter">阈值微调</button>
+    <div class="corn-popover" id="pop-filter" role="dialog" aria-labelledby="pop-filter-t" data-align="end" popover="manual">
+      <div class="corn-popover-head">
+        <p class="corn-popover-title" id="pop-filter-t">补水触发阈值</p>
+      </div>
+      <div class="corn-popover-body">
+        <div class="corn-field">
+          <label class="corn-label" for="pop-th">最低湿度（%）</label>
+          <input id="pop-th" class="corn-input corn-input-xs corn-mono" type="number" value="25" min="10" max="60">
+        </div>
+      </div>
+      <div class="corn-popover-foot">
+        <button type="button" class="corn-btn corn-btn-ghost corn-btn-xs" data-corn-popover-close>取消</button>
+        <button type="button" class="corn-btn corn-btn-ink corn-btn-xs" data-corn-popover-close>应用</button>
+      </div>
+    </div>
+  </div>
+</div>

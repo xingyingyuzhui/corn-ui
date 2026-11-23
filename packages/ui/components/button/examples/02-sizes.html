@@ -1,5 +1,6 @@
-<!-- @example {"title": "尺寸与图标", "note": "sm 40 / md 48 / lg 54px；图标与文字间距 10px，图标按钮必须带 aria-label。"} -->
+<!-- @example {"title": "尺寸与图标", "note": "xs 30 / sm 40 / md 48 / lg 54px；图标按钮同步提供 xs / sm / md 尺寸，必须带 aria-label。"} -->
 <div class="corn-cluster">
+  <button type="button" class="corn-btn corn-btn-ink corn-btn-xs">超小 · 30</button>
   <button type="button" class="corn-btn corn-btn-ink corn-btn-sm">小 · 40</button>
   <button type="button" class="corn-btn corn-btn-ink">中 · 48</button>
   <button type="button" class="corn-btn corn-btn-ink corn-btn-lg">
@@ -11,6 +12,16 @@
   <button type="button" class="corn-btn-icon" aria-label="更多操作">
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <circle cx="8" cy="3" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="13" r="1.4" fill="currentColor"/>
+    </svg>
+  </button>
+  <button type="button" class="corn-btn-icon corn-btn-icon-sm" aria-label="紧凑操作">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <button type="button" class="corn-btn-icon corn-btn-icon-xs" aria-label="表格行操作">
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
     </svg>
   </button>
 </div>

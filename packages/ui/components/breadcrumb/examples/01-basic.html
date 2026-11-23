@@ -1,0 +1,19 @@
+<!-- @example {"title": "基础面包屑", "note": "有序列表承载层级，最后一项用 aria-current=\"page\" 高亮；窄屏下自动折行。"} -->
+<div class="corn-stack">
+  <nav class="corn-breadcrumb" aria-label="地块路径">
+    <ol>
+      <li><a href="#home">首页</a></li>
+      <li><a href="#farm">示范农场</a></li>
+      <li><a href="#zone">东坡片区</a></li>
+      <li aria-current="page">东坡 7 号地块</li>
+    </ol>
+  </nav>
+  <nav class="corn-breadcrumb" aria-label="文档路径" style="--corn-crumb-sep: '›'">
+    <ol>
+      <li><a href="#docs">文档</a></li>
+      <li><a href="#comp">组件规范</a></li>
+      <li><a href="#nav">结构与导航</a></li>
+      <li aria-current="page">面包屑</li>
+    </ol>
+  </nav>
+</div>

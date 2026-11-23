@@ -3,14 +3,19 @@
 .corn-tabs {
   position: relative;
   display: inline-flex;
+  max-width: 100%;
   gap: 2px;
   padding: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
   border-radius: var(--corn-radius-sm);
   background: var(--corn-surface);
 }
+.corn-tabs::-webkit-scrollbar { display: none; }
 .corn-tabs > button {
   position: relative;
   z-index: 1;
+  flex: none;
   height: 34px;
   padding: 0 14px;
   border: 0;
@@ -20,6 +25,7 @@
   font-family: var(--corn-sans);
   font-size: 0.8125rem;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition: color var(--corn-dur) var(--corn-ease), background-color var(--corn-dur) var(--corn-ease);
 }
@@ -66,6 +72,54 @@
   border-radius: 0;
   background: var(--corn-accent);
   box-shadow: none;
+}
+
+/* vertical tabs */
+.corn-tabs[aria-orientation="vertical"] {
+  flex-direction: column;
+  align-items: stretch;
+  overflow-x: visible;
+  overflow-y: auto;
+}
+.corn-tabs[aria-orientation="vertical"] > button { text-align: left; }
+.corn-tabs[aria-orientation="vertical"].is-enhanced::before {
+  top: 0;
+  bottom: auto;
+  left: 3px;
+  right: 3px;
+  width: auto;
+  height: var(--_h, 0);
+  transform: translateY(var(--_y, 0));
+  transition: transform var(--corn-dur-slow) var(--corn-ease-out), height var(--corn-dur-slow) var(--corn-ease-out);
+}
+.corn-tabs-line[aria-orientation="vertical"] {
+  border-bottom: 0;
+  border-right: 1px solid var(--corn-border);
+}
+.corn-tabs-line[aria-orientation="vertical"] > button { margin-right: 0; padding: 0 14px; }
+.corn-tabs-line[aria-orientation="vertical"] > :is([aria-selected="true"], [aria-pressed="true"]) {
+  box-shadow: inset -2px 0 0 var(--corn-accent);
+}
+.corn-tabs-line[aria-orientation="vertical"].is-enhanced::before {
+  left: auto;
+  right: -1px;
+  width: 2px;
+  height: var(--_h, 0);
+}
+.corn-tabs-vertical,
+[data-corn-tabs]:has(> [aria-orientation="vertical"]) {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--corn-space-5);
+}
+:is(.corn-tabs-vertical, [data-corn-tabs]:has(> [aria-orientation="vertical"])) > .corn-tab-panel {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0;
+}
+@media (max-width: 640px) {
+  .corn-tabs-vertical,
+  [data-corn-tabs]:has(> [aria-orientation="vertical"]) { flex-direction: column; }
 }
 
 .corn-tab-panel { padding-top: 18px; }

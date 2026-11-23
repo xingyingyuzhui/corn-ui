@@ -1,0 +1,31 @@
+<!-- @example {"title": "表单抽屉", "note": "未加 data-backdrop-close 时不会因点遮罩丢失输入；长表单仅中间 corn-drawer-body 滚动，头尾固定。", "js": true} -->
+<div class="corn-cluster">
+  <button type="button" class="corn-btn corn-btn-maize corn-btn-sm" data-corn-drawer-open="drw-form">编辑灌溉计划</button>
+</div>
+<dialog class="corn-drawer" id="drw-form" data-side="right" aria-labelledby="drw-form-t">
+  <form method="dialog">
+    <div class="corn-drawer-head">
+      <h2 class="corn-h3" id="drw-form-t">编辑灌溉计划</h2>
+      <button type="button" class="corn-btn-icon corn-btn-icon-sm corn-btn-icon-plain" data-corn-drawer-close aria-label="关闭">×</button>
+    </div>
+    <div class="corn-drawer-body">
+      <div class="corn-stack">
+        <div class="corn-field">
+          <label class="corn-label corn-required" for="drw-plan-name">计划名称</label>
+          <input id="drw-plan-name" class="corn-input corn-input-sm" type="text" value="清晨低蒸发补水" required>
+        </div>
+        <div class="corn-field">
+          <label class="corn-label" for="drw-plan-dur">单次时长</label>
+          <div class="corn-input-group">
+            <input id="drw-plan-dur" class="corn-input corn-input-sm corn-mono" type="number" value="30">
+            <span class="corn-addon">分钟</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="corn-drawer-foot">
+      <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-corn-drawer-close>取消</button>
+      <button type="submit" class="corn-btn corn-btn-ink corn-btn-sm" value="save">保存计划</button>
+    </div>
+  </form>
+</dialog>

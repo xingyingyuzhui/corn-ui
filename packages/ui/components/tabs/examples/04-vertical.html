@@ -1,0 +1,11 @@
+<!-- @example {"title": "垂直标签页", "note": "tablist 设置 aria-orientation=\"vertical\"：↑ ↓ 切换，指示条改为纵向滑动；窄屏自动堆叠。", "js": true} -->
+<div data-corn-tabs>
+  <div class="corn-tabs corn-tabs-line" role="tablist" aria-orientation="vertical" aria-label="系统偏好">
+    <button type="button" role="tab" aria-selected="true">常规</button>
+    <button type="button" role="tab" aria-selected="false">灌溉策略</button>
+    <button type="button" role="tab" aria-selected="false">告警阈值</button>
+  </div>
+  <div class="corn-tab-panel" role="tabpanel"><p class="corn-text-muted">站点时区 Asia/Shanghai，默认单位采用公顷与立方米。</p></div>
+  <div class="corn-tab-panel" role="tabpanel" hidden><p class="corn-text-muted">清晨 05:30 自动按土壤墒情补水，雨天跳过。</p></div>
+  <div class="corn-tab-panel" role="tabpanel" hidden><p class="corn-text-muted">湿度低于 22% 或低温低于 2°C 时即时推送告警。</p></div>
+</div>

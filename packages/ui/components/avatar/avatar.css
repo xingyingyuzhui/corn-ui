@@ -1,0 +1,71 @@
+/* Avatar: image or initials, sm/md/lg sizes, status dot and stacked group. */
+.corn-avatar {
+  --_size: 36px;
+  --_bg: var(--corn-surface);
+  --_fg: var(--corn-fg);
+  --_bd: var(--corn-border-strong);
+  box-sizing: border-box;
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--_size);
+  height: var(--_size);
+  border: 1px solid var(--_bd);
+  border-radius: 50%;
+  background: var(--_bg);
+  color: var(--_fg);
+  font-family: var(--corn-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+  user-select: none;
+}
+.corn-avatar > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.corn-avatar-sm { --_size: 28px; font-size: 0.6875rem; }
+.corn-avatar-md { --_size: 36px; font-size: 0.8125rem; }
+.corn-avatar-lg { --_size: 48px; font-size: 1rem; }
+.corn-avatar-square { border-radius: var(--corn-radius); }
+
+.corn-avatar-brand { --_bg: var(--corn-brand-soft); --_fg: var(--corn-brand-text); --_bd: transparent; }
+.corn-avatar-accent { --_bg: var(--corn-accent-soft); --_fg: var(--corn-accent-text); --_bd: transparent; }
+.corn-avatar-solid { --_bg: var(--corn-solid-bg); --_fg: var(--corn-solid-fg); --_bd: transparent; }
+
+.corn-avatar-status {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--corn-fg-subtle);
+  box-shadow: 0 0 0 2px var(--corn-bg);
+}
+.corn-avatar-sm > .corn-avatar-status { width: 7px; height: 7px; }
+.corn-avatar-lg > .corn-avatar-status { width: 11px; height: 11px; }
+.corn-avatar-status-online,
+.corn-avatar-status[data-status="online"] { background: var(--corn-brand-text); }
+.corn-avatar-status-away,
+.corn-avatar-status[data-status="away"] { background: var(--corn-accent); }
+.corn-avatar-status-busy,
+.corn-avatar-status[data-status="busy"] { background: var(--corn-danger-border); }
+
+.corn-avatar-group {
+  display: inline-flex;
+  align-items: center;
+}
+.corn-avatar-group > .corn-avatar {
+  box-shadow: 0 0 0 2px var(--corn-bg);
+  transition: transform var(--corn-dur-fast) var(--corn-ease);
+}
+.corn-avatar-group > .corn-avatar + .corn-avatar { margin-left: -10px; }
+.corn-avatar-group > .corn-avatar:hover { z-index: 1; transform: translateY(-2px); }

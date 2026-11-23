@@ -1,5 +1,6 @@
 // Behaviour of the scripted components (keyboard paths included).
 import { fixturePage, openFixture } from '../lib.mjs';
+import { componentsP1 } from './components-p1.mjs';
 
 export default async function components({ browser, base, report }) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -204,5 +205,6 @@ export default async function components({ browser, base, report }) {
     await fp.close();
   }
 
+  await componentsP1({ ctx, base, report });
   await ctx.close();
 }

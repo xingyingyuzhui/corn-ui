@@ -1,0 +1,11 @@
+{
+  "title": "头像 Avatar",
+  "summary": "承载成员照片或文字首字母，提供 sm / md / lg 三档尺寸、在线状态点与叠放头像组 corn-avatar-group。",
+  "group": "display",
+  "order": 7,
+  "rules": [
+    "图片头像必须提供 alt；纯文字首字母头像在独立展示时加 aria-label 标明完整姓名。",
+    "状态点仅做辅助信号，重要在线/忙碌信息需配合文字或 title 说明。",
+    "叠放头像组 .corn-avatar-group 建议最多展示 4–5 人，超出部分用 +N 占位头像收敛。"
+  ]
+}

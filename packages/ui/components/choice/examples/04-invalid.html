@@ -1,0 +1,16 @@
+<!-- @example {"title": "校验错误态", "note": "复选框、单选框、开关均支持 aria-invalid=\"true\" 错误红框态。"} -->
+<div class="corn-stack corn-narrow">
+  <label class="corn-choice">
+    <input type="checkbox" class="corn-checkbox" aria-invalid="true" aria-describedby="ch-err">
+    <span>同意数据采集与灌溉调度协议</span>
+  </label>
+  <label class="corn-choice">
+    <input type="radio" name="ch-inv-radio" class="corn-radio" aria-invalid="true">
+    <span>确认灌溉分区（未选）</span>
+  </label>
+  <label class="corn-choice">
+    <input type="checkbox" role="switch" class="corn-switch" aria-invalid="true">
+    <span>开启异常告警推送</span>
+  </label>
+  <p class="corn-error-text" id="ch-err" role="alert">请先勾选必要授权后再继续。</p>
+</div>

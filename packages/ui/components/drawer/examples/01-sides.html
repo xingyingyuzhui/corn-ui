@@ -1,0 +1,52 @@
+<!-- @example {"title": "右 / 左 / 底部抽屉", "note": "data-side 指定滑出方向；支持 Esc、点击遮罩（拖选防误关）与按钮关闭，关闭后焦点自动回到触发按钮。", "js": true} -->
+<div class="corn-cluster">
+  <button type="button" class="corn-btn corn-btn-ink corn-btn-sm" data-corn-drawer-open="drw-right">右侧详情</button>
+  <button type="button" class="corn-btn corn-btn-soft corn-btn-sm" data-corn-drawer-open="drw-left">左侧导航</button>
+  <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-corn-drawer-open="drw-bottom">底部面板</button>
+  <span class="corn-mono corn-text-sm corn-text-muted" id="drw-out" aria-live="polite"></span>
+</div>
+<dialog class="corn-drawer" id="drw-right" data-side="right" aria-labelledby="drw-right-t" data-backdrop-close>
+  <div class="corn-drawer-head">
+    <h2 class="corn-h3" id="drw-right-t">东坡 7 号地块</h2>
+    <button type="button" class="corn-btn-icon corn-btn-icon-sm corn-btn-icon-plain" data-corn-drawer-close="close" aria-label="关闭抽屉">×</button>
+  </div>
+  <div class="corn-drawer-body">
+    <span class="corn-eyebrow">Field Detail</span>
+    <p>面积 128.5 亩，当前土壤湿度 31%，最近一次灌溉在今天 05:30。</p>
+    <p>按住正文拖动到遮罩松开不会误关抽屉；直接点击遮罩或按 Esc 可平滑收起。</p>
+  </div>
+  <div class="corn-drawer-foot">
+    <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-corn-drawer-close="cancel">关闭</button>
+    <button type="button" class="corn-btn corn-btn-ink corn-btn-sm" data-corn-drawer-close="irrigate">立即灌溉</button>
+  </div>
+</dialog>
+<dialog class="corn-drawer" id="drw-left" data-side="left" aria-labelledby="drw-left-t" data-backdrop-close>
+  <div class="corn-drawer-head">
+    <h2 class="corn-h3" id="drw-left-t">片区目录</h2>
+    <button type="button" class="corn-btn-icon corn-btn-icon-sm corn-btn-icon-plain" data-corn-drawer-close aria-label="关闭抽屉">×</button>
+  </div>
+  <div class="corn-drawer-body">
+    <ul class="corn-list">
+      <li>东坡片区（4 块地）</li>
+      <li>河湾片区（3 块地）</li>
+      <li>北岭片区（2 块地）</li>
+    </ul>
+  </div>
+</dialog>
+<dialog class="corn-drawer" id="drw-bottom" data-side="bottom" aria-labelledby="drw-bottom-t" data-backdrop-close>
+  <div class="corn-drawer-head">
+    <h2 class="corn-h3" id="drw-bottom-t">快捷筛选</h2>
+    <button type="button" class="corn-btn-icon corn-btn-icon-sm corn-btn-icon-plain" data-corn-drawer-close aria-label="关闭抽屉">×</button>
+  </div>
+  <div class="corn-drawer-body">
+    <p>底部抽屉适合移动端操作面板或轻量筛选条件。</p>
+  </div>
+  <div class="corn-drawer-foot">
+    <button type="button" class="corn-btn corn-btn-maize corn-btn-sm" data-corn-drawer-close="apply">应用筛选</button>
+  </div>
+</dialog>
+<script>
+  document.getElementById('drw-right').addEventListener('corn:close', function (e) {
+    document.getElementById('drw-out').textContent = '结果：' + (e.detail.value || '关闭');
+  });
+</script>

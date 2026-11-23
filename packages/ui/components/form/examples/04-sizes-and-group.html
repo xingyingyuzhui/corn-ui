@@ -1,0 +1,22 @@
+<!-- @example {"title": "紧凑尺寸与组合输入", "note": "corn-input-sm（40px）与 corn-btn-sm 对齐，corn-input-xs（30px）适合表格筛选；corn-input-group 支持拼接下拉与按钮，聚焦光环自动浮于顶层。"} -->
+<div class="corn-stack corn-narrow">
+  <div class="corn-field">
+    <label class="corn-label corn-required" for="fm-search">快速检索</label>
+    <div class="corn-input-group">
+      <select class="corn-select corn-input-sm" aria-label="检索范围">
+        <option>地块</option>
+        <option>传感</option>
+      </select>
+      <input id="fm-search" class="corn-input corn-input-sm" type="search" placeholder="输入地块编号……">
+      <button type="button" class="corn-btn corn-btn-ink corn-btn-sm">搜索</button>
+    </div>
+  </div>
+  <div class="corn-field">
+    <label class="corn-label" for="fm-filter">表格内联筛选 <span class="corn-required" aria-hidden="true">*</span></label>
+    <div class="corn-input-group">
+      <span class="corn-addon">编号</span>
+      <input id="fm-filter" class="corn-input corn-input-xs corn-mono" type="text" placeholder="DP-07">
+      <button type="button" class="corn-btn corn-btn-soft corn-btn-xs">筛选</button>
+    </div>
+  </div>
+</div>

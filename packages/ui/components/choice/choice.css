@@ -108,6 +108,21 @@
 .corn-switch:checked::after { background: var(--corn-brand-fg); transform: translateX(16px); }
 .corn-switch:checked:active::after { transform: translateX(12px); }
 
+:is(.corn-checkbox, .corn-radio, .corn-switch)[aria-invalid="true"] {
+  border-color: var(--corn-danger-border);
+  background-color: var(--corn-danger-soft);
+  box-shadow: 0 0 0 2px var(--corn-danger-soft);
+}
+:is(.corn-checkbox, .corn-radio, .corn-switch):checked[aria-invalid="true"] {
+  border-color: var(--corn-danger-border);
+  background-color: var(--corn-danger);
+}
+:is(.corn-checkbox, .corn-radio, .corn-switch)[aria-invalid="true"]:focus-visible {
+  outline: 2px solid var(--corn-danger-border);
+  outline-offset: 2px;
+}
+.corn-choice:has([aria-invalid="true"]) { color: var(--corn-danger-text); }
+
 :is(.corn-checkbox, .corn-radio, .corn-switch):focus-visible {
   outline: 2px solid var(--corn-focus);
   outline-offset: 2px;

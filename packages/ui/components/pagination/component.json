@@ -1,0 +1,11 @@
+{
+  "title": "分页器 Pagination",
+  "summary": "表格与列表的分页导航：等宽数字页码、当前页 aria-current=\"page\"、上/下一页禁用态与省略号。",
+  "group": "structure",
+  "order": 5,
+  "rules": [
+    "外层使用 <nav class=\"corn-pagination\" aria-label=\"分页导航\">，当前页标记 aria-current=\"page\"。",
+    "到达首页或末页时，给上一页 / 下一页加 disabled 或 aria-disabled=\"true\"。",
+    "页数超过 7 页时用 .corn-page-ellipsis 折叠中间页码，避免按钮溢出换行过长。"
+  ]
+}

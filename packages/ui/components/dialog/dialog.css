@@ -1,9 +1,12 @@
 /* Dialog on native <dialog>; enter via [open] animation, exit via
    [data-closing] (corn.js waits for animationend before close()). */
+body:has(dialog[open]) { overflow: hidden; }
+
 .corn-dialog {
   box-sizing: border-box;
   width: min(480px, calc(100vw - 32px));
   max-height: calc(100vh - 64px);
+  max-height: calc(100dvh - 64px);
   padding: 0;
   border: 1px solid var(--corn-border);
   border-radius: var(--corn-radius-lg);
@@ -11,7 +14,22 @@
   color: var(--corn-fg);
   box-shadow: var(--corn-shadow-pop);
 }
-.corn-dialog[open] { animation: corn-dialog-in var(--corn-dur-slow) var(--corn-ease-out); }
+.corn-dialog-sm { width: min(360px, calc(100vw - 32px)); }
+.corn-dialog-lg { width: min(720px, calc(100vw - 32px)); }
+.corn-dialog-full {
+  width: calc(100vw - 32px);
+  max-width: none;
+  height: calc(100vh - 32px);
+  height: calc(100dvh - 32px);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+}
+.corn-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: corn-dialog-in var(--corn-dur-slow) var(--corn-ease-out);
+}
 .corn-dialog[open]::backdrop {
   background: var(--corn-overlay);
   animation: corn-fade-in var(--corn-dur) var(--corn-ease);
@@ -19,10 +37,23 @@
 .corn-dialog[data-closing] { animation: corn-dialog-out var(--corn-dur) var(--corn-ease-in) forwards; }
 .corn-dialog[data-closing]::backdrop { animation: corn-fade-out var(--corn-dur) var(--corn-ease-in) forwards; }
 
-.corn-dialog-body { padding: 26px 28px 8px; }
+.corn-dialog > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+}
+.corn-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 26px 28px 8px;
+}
 :where(.corn-dialog-body > * + *) { margin-top: 10px; }
 :where(.corn-dialog-body p) { margin: 0; color: var(--corn-fg-muted); font-size: 0.875rem; }
 .corn-dialog-foot {
+  flex: none;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
