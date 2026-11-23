@@ -166,13 +166,55 @@ export default async function regressions({ browser, base, dist, report }) {
     await page.close();
   }
 
-  // P3-8 stat: accessible name is the final value while counting
+  // P3-8 stat: accessible name is the final value while counting (no sibling DOM mutation)
   {
     const page = await ctx.newPage();
     await page.goto(`${base}components/stat.html`);
     await page.waitForTimeout(250);
     const snap = await page.locator('.corn-stat').first().ariaSnapshot();
-    report.check('stat exposes final value during count-up', snap.includes('612.4'), snap.replace(/\n/g, ' ').slice(0, 80));
+    const twins = await ev(page, () => document.querySelectorAll('.corn-stat-value .corn-sr-only').length);
+    report.check('stat exposes final value during count-up', snap.includes('612.4') && twins === 0, `${twins} twins; ${snap.replace(/\n/g, ' ').slice(0, 80)}`);
+    await page.close();
+  }
+
+  // P0: disabled link / busy button keyboard & click guard + alert dismiss focus recovery
+  {
+    const body = `<a id="dl" class="corn-btn corn-btn-soft" href="#jumped" aria-disabled="true">禁链</a>
+<button id="bb" type="button" class="corn-btn corn-btn-ink" aria-busy="true">加载中</button>
+<div id="a-wrap-sib" class="corn-stack">
+  <div class="corn-alert" data-corn-dismissible role="note"><p class="corn-alert-title">A</p><button id="a-close-1" type="button" data-corn-dismiss>x</button></div>
+  <button id="a-next" type="button" class="corn-btn">下一个</button>
+</div>
+<div id="a-wrap-solo" class="corn-stack">
+  <div class="corn-alert" data-corn-dismissible role="note"><p class="corn-alert-title">B</p><button id="a-close-2" type="button" data-corn-dismiss>x</button></div>
+</div>`;
+    const { page } = await openFixture(ctx, base, fixturePage(body));
+    await ev(page, () => {
+      window.__hits = 0;
+      document.getElementById('dl').addEventListener('click', () => { window.__hits++; });
+      document.getElementById('bb').addEventListener('click', () => { window.__hits++; });
+    });
+    await page.focus('#dl');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Space');
+    await page.focus('#bb');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Space');
+    const inert = await ev(page, () => ({ hash: location.hash, hits: window.__hits }));
+    report.check('aria-disabled link & aria-busy button block keyboard activation',
+      inert.hash !== '#jumped' && inert.hits === 0, JSON.stringify(inert));
+
+    await page.focus('#a-close-1');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(350);
+    const f1 = await ev(page, () => document.activeElement && document.activeElement.id);
+    report.check('alert dismiss moves focus to next focusable sibling', f1 === 'a-next', String(f1));
+
+    await page.focus('#a-close-2');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(350);
+    const f2 = await ev(page, () => document.activeElement && document.activeElement.id);
+    report.check('alert dismiss falls back to parent container instead of body', f2 === 'a-wrap-solo', String(f2));
     await page.close();
   }
   await ctx.close();

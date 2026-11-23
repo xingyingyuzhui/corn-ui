@@ -22,7 +22,6 @@ export async function toastEdges({ browser, base, report, errors }) {
     await page.waitForTimeout(2000);
     const gone = await page.evaluate(() => !window.__t.element.isConnected);
     report.check('toast: normal→reduce still expires', gone);
-    await page.screenshot({ path: '/tmp/corn-edges-toast-reduce.png' });
     await ctx.close();
   }
   // reduce → normal: same deadline holds
@@ -118,6 +117,36 @@ export async function toastEdges({ browser, base, report, errors }) {
     await page.waitForTimeout(800);
     const n = await page.evaluate(() => document.querySelectorAll('.corn-toast').length);
     report.check('toast: manual close removes + no duplicates', n === 0, `n=${n}`);
+    await ctx.close();
+  }
+  // toast spawned while a modal <dialog> is open sits ABOVE the dialog in Top Layer
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errors.push('toast-dialog: ' + e.message));
+    await page.goto(base + 'components/dialog.html');
+    await page.click('[data-corn-dialog-open="dlg-archive"]');
+    await page.waitForTimeout(200);
+    const res = await page.evaluate(() => {
+      const dlg = document.getElementById('dlg-archive');
+      const beforeFocus = dlg.contains(document.activeElement);
+      const t = window.Corn.toast({ title: '弹窗内通知', message: '应在顶层可见', tone: 'danger', duration: 8000 });
+      const region = document.querySelector('.corn-toast-region');
+      const r = t.element.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return {
+        beforeFocus,
+        stillInDialog: dlg.contains(document.activeElement),
+        popoverOpen: typeof region.showPopover === 'function' ? region.matches(':popover-open') : true,
+        hitToast: !!(hit && t.element.contains(hit))
+      };
+    });
+    report.check('toast: renders above open modal <dialog> without stealing focus',
+      res.beforeFocus && res.stillInDialog && res.popoverOpen && res.hitToast, JSON.stringify(res));
+    await page.locator('.corn-toast-close').first().click();
+    await page.waitForTimeout(450);
+    const closed = await page.evaluate(() => !document.querySelector('.corn-toast') && document.getElementById('dlg-archive').open);
+    report.check('toast: clickable close button works over open modal <dialog>', closed);
     await ctx.close();
   }
 

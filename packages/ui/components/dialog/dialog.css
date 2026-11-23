@@ -20,8 +20,8 @@
 .corn-dialog[data-closing]::backdrop { animation: corn-fade-out var(--corn-dur) var(--corn-ease-in) forwards; }
 
 .corn-dialog-body { padding: 26px 28px 8px; }
-.corn-dialog-body > * + * { margin-top: 10px; }
-.corn-dialog-body p { margin: 0; color: var(--corn-fg-muted); font-size: 0.875rem; }
+:where(.corn-dialog-body > * + *) { margin-top: 10px; }
+:where(.corn-dialog-body p) { margin: 0; color: var(--corn-fg-muted); font-size: 0.875rem; }
 .corn-dialog-foot {
   display: flex;
   justify-content: flex-end;

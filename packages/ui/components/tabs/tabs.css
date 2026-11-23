@@ -24,6 +24,7 @@
   transition: color var(--corn-dur) var(--corn-ease), background-color var(--corn-dur) var(--corn-ease);
 }
 .corn-tabs > button:hover { color: var(--corn-fg); }
+.corn-tabs > button:is(:disabled, [aria-disabled="true"]) { opacity: 0.45; cursor: not-allowed; color: var(--corn-fg-muted); }
 .corn-tabs > :is([aria-selected="true"], [aria-pressed="true"]) {
   background: var(--corn-surface-raised);
   color: var(--corn-fg);

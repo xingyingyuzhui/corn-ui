@@ -1,6 +1,7 @@
 /* Copy button: [data-corn-copy="#selector"] copies the target's text. */
 (function (Corn) {
   'use strict';
+  if (!Corn || typeof document === 'undefined') return;
 
   function fallback(text) {
     var ta = document.createElement('textarea');
@@ -24,8 +25,10 @@
   Corn.define('copy', '[data-corn-copy]', function (btn) {
     var label = btn.textContent;
     var timer = 0;
-    btn.addEventListener('click', function () {
-      var target = document.querySelector(btn.getAttribute('data-corn-copy'));
+    function onClick() {
+      var sel = btn.getAttribute('data-corn-copy');
+      var target = null;
+      try { target = sel ? document.querySelector(sel) : null; } catch (e) { target = null; }
       var text = target ? target.textContent : '';
       (text ? Corn.copyText(text) : Promise.resolve(false)).then(function (ok) {
         clearTimeout(timer);
@@ -34,8 +37,14 @@
         timer = setTimeout(function () {
           btn.removeAttribute('data-state');
           btn.textContent = label;
+          timer = 0;
         }, 1800);
       });
-    });
+    }
+    btn.addEventListener('click', onClick);
+    return function () {
+      clearTimeout(timer);
+      btn.removeEventListener('click', onClick);
+    };
   });
-})(window.Corn);
+})(typeof globalThis !== 'undefined' ? globalThis.Corn : typeof window !== 'undefined' ? window.Corn : null);

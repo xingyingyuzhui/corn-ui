@@ -9,7 +9,7 @@
   box-shadow: var(--corn-shadow-card);
 }
 .corn-card-pad { padding: 28px; }
-.corn-card-pad > * + * { margin-top: 10px; }
+:where(.corn-card-pad > * + *) { margin-top: 10px; }
 
 .corn-card-link,
 a.corn-card,

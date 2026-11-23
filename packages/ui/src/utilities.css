@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: var(--corn-gap, var(--corn-space-4));
 }
-.corn-stack > * { margin: 0; }
+:where(.corn-stack > *) { margin: 0; }
 
 .corn-cluster {
   display: flex;
