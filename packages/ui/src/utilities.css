@@ -16,6 +16,7 @@
 
 .corn-split {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--corn-gap, var(--corn-space-4));

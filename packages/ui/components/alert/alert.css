@@ -18,6 +18,9 @@
 .corn-alert-brand { --_accent: var(--corn-brand-text); --_bg: var(--corn-brand-soft); }
 .corn-alert-accent { --_accent: var(--corn-accent-text); --_bg: var(--corn-accent-soft); }
 .corn-alert-danger { --_accent: var(--corn-danger-text); --_bg: var(--corn-danger-soft); }
+.corn-alert-success { --_accent: var(--corn-success); --_bg: var(--corn-success-soft); }
+.corn-alert-warning { --_accent: var(--corn-warning); --_bg: var(--corn-warning-soft); }
+.corn-alert-info { --_accent: var(--corn-info); --_bg: var(--corn-info-soft); }
 
 .corn-alert-icon { grid-row: span 2; display: grid; place-items: center; width: 18px; height: 22px; color: var(--_accent); }
 .corn-alert-title { margin: 0; font-weight: 600; line-height: 1.6; }

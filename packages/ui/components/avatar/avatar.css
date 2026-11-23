@@ -36,7 +36,25 @@
 .corn-avatar-lg { --_size: 48px; font-size: 1rem; }
 .corn-avatar-square { border-radius: var(--corn-radius); }
 
-.corn-avatar-brand { --_bg: color-mix(in srgb, var(--corn-brand) 14%, var(--corn-bg)); --_fg: var(--corn-brand-text); --_bd: transparent; }
+.corn-avatar-brand {
+  --_bg: color-mix(in srgb, var(--corn-brand-text) 14%, var(--corn-bg));
+  --_fg: var(--corn-brand-text);
+  --_bd: color-mix(in srgb, var(--corn-brand-text) 24%, transparent);
+}
+:is(.corn-dark, [data-corn-theme="dark"]) .corn-avatar-brand {
+  --_bg: color-mix(in srgb, var(--corn-brand-text) 20%, var(--corn-bg));
+  --_bd: color-mix(in srgb, var(--corn-brand-text) 32%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  [data-corn-theme="auto"] .corn-avatar-brand {
+    --_bg: color-mix(in srgb, var(--corn-brand-text) 20%, var(--corn-bg));
+    --_bd: color-mix(in srgb, var(--corn-brand-text) 32%, transparent);
+  }
+}
+.corn-light .corn-avatar-brand {
+  --_bg: color-mix(in srgb, var(--corn-brand-text) 14%, var(--corn-bg));
+  --_bd: color-mix(in srgb, var(--corn-brand-text) 24%, transparent);
+}
 .corn-avatar-accent { --_bg: color-mix(in srgb, var(--corn-accent) 24%, var(--corn-bg)); --_fg: var(--corn-accent-text); --_bd: transparent; }
 .corn-avatar-solid { --_bg: var(--corn-solid-bg); --_fg: var(--corn-solid-fg); --_bd: transparent; }
 

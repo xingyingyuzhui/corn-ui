@@ -27,6 +27,9 @@
 .corn-badge-brand,
 .corn-badge-husk { --_bg: var(--corn-brand); --_fg: var(--corn-brand-fg); }
 .corn-badge-danger { --_bg: var(--corn-danger); --_fg: var(--corn-paper); }
+.corn-badge-success { --_bg: var(--corn-success); --_fg: var(--corn-solid-fg); }
+.corn-badge-warning { --_bg: var(--corn-warning); --_fg: var(--corn-solid-fg); }
+.corn-badge-info { --_bg: var(--corn-info); --_fg: var(--corn-solid-fg); }
 .corn-badge-soft { --_bg: var(--corn-surface); --_fg: var(--corn-fg-muted); --_bd: var(--corn-border); }
 
 .corn-badge-dot {

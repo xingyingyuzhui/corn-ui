@@ -1,5 +1,5 @@
 /* Form fields: label, control, hint/error; states from native attributes. */
-.corn-field { display: grid; gap: 6px; }
+.corn-field { display: grid; gap: 6px; align-content: start; }
 
 .corn-label {
   font-family: var(--corn-mono);
@@ -136,7 +136,7 @@
   box-shadow: 0 0 0 1px var(--corn-danger-border), 0 0 0 5px var(--corn-danger-soft);
 }
 :is(.corn-input, .corn-select, .corn-textarea):user-valid { border-color: var(--corn-brand-text); }
-:is(.corn-input, .corn-select, .corn-textarea):disabled {
+:is(.corn-input, .corn-select, .corn-textarea):disabled:not(.corn-select-native) {
   opacity: 0.5;
   cursor: not-allowed;
   border-style: dashed;

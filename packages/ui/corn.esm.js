@@ -4,300 +4,301 @@ const hasDOM = typeof window !== 'undefined' && typeof document !== 'undefined';
 
 if (hasDOM) {
 /* --- packages/ui/src/core.js --- */
-/* Corn core: hook registry + shared helpers (SSR-safe). */
+/* Corn core: hooks, shared overlay/modal stacks, config + helpers (SSR-safe). */
 (function (global) {
   'use strict';
   var Corn = (global.Corn = global.Corn || {});
   var hasDOM = typeof document !== 'undefined' && typeof window !== 'undefined';
-  var hooks = [], booted = false, seq = 0, themeTimer = 0;
+  var doc = hasDOM ? document : null, hooks = [], booted = false, seq = 0, themeTimer = 0;
+  var ov = [], md = [], ovDown = null, watchingOv = false;
+  var cfg = { locale: '', i18n: { copied: '已复制', copyFailed: '复制失败', toastTitle: '完成', toastClose: '关闭通知' } };
+  Corn.version = '0.1.0'; Corn._overlays = ov; Corn._modals = md;
 
-  Corn.version = '0.1.0';
-
-  function matchNodes(root, selector) {
-    var list = [];
-    if (!root) return list;
-    if (root.nodeType === 1 && root.matches && root.matches(selector)) list.push(root);
-    if (root.querySelectorAll) {
-      var found = root.querySelectorAll(selector);
-      for (var i = 0; i < found.length; i++) list.push(found[i]);
+  Corn.config = function (opts) {
+    if (opts && typeof opts === 'object') {
+      if (typeof opts.locale === 'string') cfg.locale = opts.locale;
+      if (opts.i18n && typeof opts.i18n === 'object') {
+        Object.keys(opts.i18n).forEach(function (k) { if (typeof opts.i18n[k] === 'string') cfg.i18n[k] = opts.i18n[k]; });
+      }
     }
-    return list;
-  }
+    return { locale: cfg.locale || (doc && doc.documentElement && doc.documentElement.lang) || 'zh-CN', i18n: Object.assign({}, cfg.i18n) };
+  };
 
+  function attr(el, k) { return el.getAttribute(k); }
+  function set(el, k, v) { if (v === null) el.removeAttribute(k); else el.setAttribute(k, v); }
+  function on(el, ev, fn, cap) { el.addEventListener(ev, fn, cap); }
+  function off(el, ev, fn, cap) { el.removeEventListener(ev, fn, cap); }
+  function closest(e, sel) { return e.target && e.target.closest ? e.target.closest(sel) : null; }
+  function durMs(el) {
+    var raw = global.getComputedStyle(el).getPropertyValue('--corn-dur-slow').trim();
+    var ms = parseFloat(raw) * (raw.slice(-2) === 'ms' ? 1 : 1000);
+    return isNaN(ms) ? 550 : ms;
+  }
+  function eachNode(root, sel, fn) {
+    if (!root) return;
+    if (root.nodeType === 1 && root.matches && root.matches(sel)) fn(root);
+    if (root.querySelectorAll) for (var found = root.querySelectorAll(sel), i = 0; i < found.length; i++) fn(found[i]);
+  }
   function run(hook, root) {
-    var nodes = matchNodes(root, hook.selector);
-    for (var i = 0; i < nodes.length; i++) {
-      var el = nodes[i];
+    eachNode(root, hook.selector, function (el) {
       el.__corn = el.__corn || {};
-      if (el.__corn[hook.name]) continue;
+      if (el.__corn[hook.name]) return;
       el.__corn[hook.name] = true;
-      try {
-        var td = hook.setup(el);
-        if (typeof td === 'function') el.__corn[hook.name] = td;
-      } catch (err) { console.error('[corn] ' + hook.name + ' failed to initialise', el, err); }
-    }
+      try { var td = hook.setup(el); if (typeof td === 'function') el.__corn[hook.name] = td; }
+      catch (err) { console.error('[corn] ' + hook.name + ' init failed', el, err); }
+    });
   }
-
-  Corn.define = function (name, selector, setup) {
-    var hook = { name: name, selector: selector, setup: setup };
-    hooks.push(hook);
-    if (booted && hasDOM) run(hook, document);
-  };
-
-  Corn.init = function (root) {
-    if (!hasDOM) return;
-    var target = root || document;
-    hooks.forEach(function (hook) { run(hook, target); });
-  };
-
+  Corn.define = function (name, selector, setup) { var h = { name: name, selector: selector, setup: setup }; hooks.push(h); if (booted && hasDOM) run(h, doc); };
+  Corn.init = function (root) { if (hasDOM) hooks.forEach(function (h) { run(h, root || doc); }); };
   Corn.destroy = function (root) {
     if (!hasDOM) return;
-    var target = root || document;
-    hooks.forEach(function (hook) {
-      var nodes = matchNodes(target, hook.selector);
-      for (var i = 0; i < nodes.length; i++) {
-        var el = nodes[i];
-        if (!el.__corn || !el.__corn[hook.name]) continue;
-        var td = el.__corn[hook.name];
-        delete el.__corn[hook.name];
-        if (typeof td === 'function') {
-          try { td(); } catch (err) { console.error('[corn] ' + hook.name + ' failed to destroy', el, err); }
-        }
-      }
+    hooks.forEach(function (h) {
+      eachNode(root || doc, h.selector, function (el) {
+        var td = el.__corn && el.__corn[h.name]; if (!td) return;
+        delete el.__corn[h.name];
+        if (typeof td === 'function') { try { td(); } catch (err) { console.error('[corn] ' + h.name + ' destroy failed', el, err); } }
+      });
     });
   };
-
   Corn.reducedMotion = function () {
     if (!hasDOM) return false;
-    var pref = document.documentElement.getAttribute('data-corn-motion');
-    if (pref === 'reduce') return true;
-    if (pref === 'full') return false;
-    return global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
+    var p = attr(doc.documentElement, 'data-corn-motion');
+    return p === 'reduce' || p === 'full' ? p === 'reduce' : (global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)').matches : false);
   };
-
   Corn.afterAnimation = function (el, done) {
     if (!hasDOM || !el) return done();
     var name = global.getComputedStyle(el).animationName;
     if (Corn.reducedMotion() || !name || name === 'none') return done();
-    var finished = false, timer = setTimeout(finish, 700);
+    var fin = false, timer = setTimeout(finish, 700);
     function onEnd(e) { if (e.target === el) finish(); }
-    function finish() {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      el.removeEventListener('animationend', onEnd);
-      done();
-    }
-    el.addEventListener('animationend', onEnd);
+    function finish() { if (fin) return; fin = true; clearTimeout(timer); off(el, 'animationend', onEnd); done(); }
+    on(el, 'animationend', onEnd);
   };
-
   Corn.replay = function (el, cls) {
     if (!hasDOM || !el) return;
     var prev = el.style.animation;
-    el.classList.remove(cls);
-    el.style.animation = 'none';
-    void el.offsetWidth;
-    el.style.animation = prev;
-    el.classList.add(cls);
+    el.classList.remove(cls); el.style.animation = 'none'; void el.offsetWidth;
+    el.style.animation = prev; el.classList.add(cls);
   };
-
   Corn.setTheme = function (theme) {
     if (!hasDOM) return;
-    var root = document.documentElement;
-    clearTimeout(themeTimer);
-    if (Corn.reducedMotion()) {
-      root.removeAttribute('data-corn-theming');
-      root.setAttribute('data-corn-theme', theme);
-      return;
-    }
-    var raw = global.getComputedStyle(root).getPropertyValue('--corn-dur-slow').trim();
-    var ms = parseFloat(raw) * (raw.slice(-2) === 'ms' ? 1 : 1000);
-    root.setAttribute('data-corn-theming', '');
-    root.setAttribute('data-corn-theme', theme);
-    themeTimer = setTimeout(function () { root.removeAttribute('data-corn-theming'); themeTimer = 0; }, (isNaN(ms) ? 550 : ms) + 120);
+    var r = doc.documentElement; clearTimeout(themeTimer);
+    if (Corn.reducedMotion()) { set(r, 'data-corn-theming', null); set(r, 'data-corn-theme', theme); return; }
+    set(r, 'data-corn-theming', ''); set(r, 'data-corn-theme', theme);
+    themeTimer = setTimeout(function () { set(r, 'data-corn-theming', null); themeTimer = 0; }, durMs(r) + 120);
   };
-
-  Corn.flip = function (container, mutate) {
+  Corn.flip = function (box, mutate) {
     if (!hasDOM || Corn.reducedMotion()) { mutate(); return; }
-    var els = container.children, i;
+    var els = box.children, i;
     for (i = 0; i < els.length; i++) els[i].__cornFlipFrom = els[i].getBoundingClientRect();
     mutate();
-    var cs = global.getComputedStyle(container);
-    var raw = cs.getPropertyValue('--corn-dur-slow').trim();
-    var ms = parseFloat(raw) * (raw.slice(-2) === 'ms' ? 1 : 1000);
-    if (isNaN(ms)) ms = 550;
-    var ease = cs.getPropertyValue('--corn-ease-out').trim() || 'ease-out';
+    var ms = durMs(box), ease = global.getComputedStyle(box).getPropertyValue('--corn-ease-out').trim() || 'ease-out';
     for (i = 0; i < els.length; i++) {
-      var el = els[i], before = el.__cornFlipFrom;
-      delete el.__cornFlipFrom;
+      var el = els[i], before = el.__cornFlipFrom; delete el.__cornFlipFrom;
       var now = el.getBoundingClientRect();
       if (!before) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: ease }); continue; }
       var dx = before.left - now.left, dy = before.top - now.top;
-      if (dx || dy) el.animate([{ transform: 'translate(' + dx + 'px, ' + dy + 'px)' }, { transform: 'translate(0, 0)' }], { duration: ms, easing: ease });
+      if (dx || dy) el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'translate(0,0)' }], { duration: ms, easing: ease });
     }
   };
-
-  Corn.emit = function (el, name, detail) {
-    if (!hasDOM || !el) return;
-    el.dispatchEvent(new CustomEvent('corn:' + name, { bubbles: true, detail: detail }));
-  };
-
+  Corn.emit = function (el, name, detail) { if (hasDOM && el) el.dispatchEvent(new CustomEvent('corn:' + name, { bubbles: true, detail: detail })); };
   Corn.uid = function (prefix) { return (prefix || 'corn') + '-' + ++seq; };
 
-  /** Shared modal <dialog> helper used by dialog and drawer. */
+  function isModal(d) { if (!d || !d.isConnected || !d.open) return false; try { return d.matches(':modal'); } catch (e) { return true; } }
+  function popModal(d) { var i = md.indexOf(d); if (i >= 0) md.splice(i, 1); }
+  function pushModal(d) { popModal(d); md.push(d); }
+  md.top = function () {
+    for (var i = md.length - 1; i >= 0; i--) if (!isModal(md[i])) md.splice(i, 1);
+    if (md.length) return md[md.length - 1];
+    if (!hasDOM) return null;
+    for (var ds = doc.querySelectorAll('dialog[open]'), j = ds.length - 1; j >= 0; j--) if (isModal(ds[j])) return ds[j];
+    return null;
+  };
+
+  function ovHas(o, n) { return o.el.contains(n) || o.trigger.contains(n); }
+  function restorePortal(en) {
+    var h = en._home; if (!h) return;
+    en._home = null;
+    if (en._mc && h.m) { off(h.m, 'close', en._mc); en._mc = null; }
+    if (h.p && h.p.isConnected) h.n && h.n.parentNode === h.p ? h.p.insertBefore(en.el, h.n) : h.p.appendChild(en.el);
+  }
+  function onOvKey(e) {
+    if (e.key !== 'Escape' || e.defaultPrevented || !ov.length) return;
+    var top = ov[ov.length - 1];
+    e.preventDefault(); e.stopPropagation();
+    top.close(ovHas(top, doc.activeElement));
+  }
+  function onOvOut(e) {
+    if (!ov.length) return;
+    var list = [], i;
+    for (i = ov.length - 1; i >= 0; i--) {
+      if (ovHas(ov[i], e.target)) break;
+      list.push(ov[i]);
+    }
+    if (!list.length) return;
+    if (e.type === 'pointerdown') { ovDown = e; setTimeout(function () { if (ovDown === e) ovDown = null; }, 0); }
+    for (i = 0; i < list.length; i++) list[i].close(false);
+  }
+  function onOvReflow(e) {
+    var t = e && e.target && e.target.nodeType === 1 ? e.target : null, snap = ov.slice();
+    for (var i = 0; i < snap.length; i++) {
+      var o = snap[i], idx = ov.indexOf(o), inside = false;
+      if (idx < 0) continue;
+      if (t) for (var k = idx; k < ov.length; k++) if (ov[k].el.contains(t)) { inside = true; break; }
+      if (inside) continue;
+      if (!o.trigger.isConnected) { o.close(false); continue; }
+      var r = o.trigger.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) o.close(false);
+      else if (o.place) o.place();
+    }
+  }
+  function watchOv(act) {
+    if (watchingOv === act || !hasDOM) return;
+    watchingOv = act;
+    var bind = act ? on : off;
+    bind(window, 'resize', onOvReflow); bind(doc, 'scroll', onOvReflow, true);
+    bind(doc, 'keydown', onOvKey, true); bind(doc, 'pointerdown', onOvOut, true); bind(doc, 'focusin', onOvOut);
+  }
+  ov.open = function (en) {
+    var list = [], cur = en.trigger, i;
+    for (i = ov.length - 1; i >= 0; i--) {
+      if (ov[i] === en) continue;
+      if (ov[i].el.contains(cur)) cur = ov[i].trigger; else list.push(ov[i]);
+    }
+    for (i = 0; i < list.length; i++) list[i].close(false);
+    if (ov.indexOf(en) < 0) ov.push(en);
+    watchOv(true);
+    var m = md.top();
+    if (m && m.contains(en.trigger) && !m.contains(en.el) && en.el.parentNode) {
+      en._home = { p: en.el.parentNode, n: en.el.nextSibling, m: m }; m.appendChild(en.el);
+      en._mc = function () { en.close(false); }; on(m, 'close', en._mc, { once: true });
+    }
+  };
+  ov.close = function (en) {
+    var idx = ov.indexOf(en);
+    if (idx >= 0) {
+      var kids = ov.slice(idx + 1); ov.splice(idx, 1);
+      for (var i = kids.length - 1; i >= 0; i--) kids[i].close(false);
+    }
+    restorePortal(en);
+    if (!ov.length) watchOv(false);
+  };
+
+  function resetClose(el) { el._cornTok = (el._cornTok || 0) + 1; set(el, 'data-closing', null); return el._cornTok; }
   Corn._modal = function (openAttr, closeAttr) {
-    function close(el, value) {
+    function close(el, val) {
       if (!el || !el.open || el.hasAttribute('data-closing')) return;
-      el.setAttribute('data-closing', '');
-      Corn.afterAnimation(el, function () { el.removeAttribute('data-closing'); el.close(value); });
+      var tok = resetClose(el); set(el, 'data-closing', '');
+      Corn.afterAnimation(el, function () { if (el._cornTok === tok) { set(el, 'data-closing', null); if (el.open) el.close(val); } });
     }
     return {
       close: close,
       opener: function (btn) {
-        btn.setAttribute('aria-haspopup', 'dialog');
+        set(btn, 'aria-haspopup', 'dialog');
         function onClick() {
-          var el = document.getElementById(btn.getAttribute(openAttr));
-          if (!el || typeof el.showModal !== 'function') {
-            console.warn('[corn] modal: target missing or <dialog> unsupported', btn);
-            return;
-          }
-          if (!el.open) { el._cornOpener = btn; el.showModal(); }
+          var el = doc.getElementById(attr(btn, openAttr));
+          if (!el || typeof el.showModal !== 'function') { console.warn('[corn] modal: target missing', btn); return; }
+          if (!el.open) { el._cornOpener = btn; resetClose(el); el.showModal(); pushModal(el); }
         }
-        btn.addEventListener('click', onClick);
-        return function () { btn.removeEventListener('click', onClick); };
+        on(btn, 'click', onClick); return function () { off(btn, 'click', onClick); };
       },
       panel: function (el) {
-        var down = false;
-        function onCancel(e) { e.preventDefault(); close(el, ''); }
-        function onDown(e) { down = e.target === el; }
-        function onClick(e) {
-          var c = e.target.closest('[' + closeAttr + ']'), from = down;
-          down = false;
-          if (c) close(el, c.value || c.getAttribute(closeAttr) || '');
-          else if (from && e.target === el && el.hasAttribute('data-backdrop-close')) close(el, '');
-        }
-        function onClose() {
-          down = false;
-          var op = el._cornOpener; el._cornOpener = null;
-          if (op && op.isConnected && !op.disabled) op.focus();
-          Corn.emit(el, 'close', { value: el.returnValue });
-        }
-        el.addEventListener('cancel', onCancel);
-        el.addEventListener('pointerdown', onDown);
-        el.addEventListener('click', onClick);
-        el.addEventListener('close', onClose);
+        var down = false, own = Object.prototype.hasOwnProperty.call(el, 'showModal'), prev = own ? el.showModal : null, nat = el.showModal;
+        if (typeof nat === 'function') el.showModal = function () { resetClose(el); nat.apply(this, arguments); pushModal(el); };
+        if (isModal(el)) pushModal(el);
+        var evs = [
+          ['cancel', function (e) { if (e.target === el) { e.preventDefault(); close(el, ''); } }],
+          ['pointerdown', function (e) { down = e.target === el && !ov.length && ovDown !== e; }],
+          ['click', function (e) {
+            var c = closest(e, '[' + closeAttr + ']'), from = down; down = false;
+            if (c && c.closest('dialog') === el) close(el, c.value || attr(c, closeAttr) || '');
+            else if (from && e.target === el && el.hasAttribute('data-backdrop-close')) close(el, '');
+          }],
+          ['close', function (e) {
+            if (e && e.target !== el) return;
+            down = false; resetClose(el);
+            if (!el.open) {
+              popModal(el);
+              for (var i = ov.length - 1; i >= 0; i--) if (el.contains(ov[i].trigger) || el.contains(ov[i].el)) ov[i].close(false);
+              var op = el._cornOpener; el._cornOpener = null;
+              if (op && op.isConnected && !op.disabled) op.focus();
+            }
+            Corn.emit(el, 'close', { value: el.returnValue });
+          }]
+        ];
+        evs.forEach(function (p) { on(el, p[0], p[1]); });
         return function () {
-          el.removeEventListener('cancel', onCancel);
-          el.removeEventListener('pointerdown', onDown);
-          el.removeEventListener('click', onClick);
-          el.removeEventListener('close', onClose);
+          resetClose(el); popModal(el);
+          if (typeof nat === 'function') { if (own) el.showModal = prev; else delete el.showModal; }
+          evs.forEach(function (p) { off(el, p[0], p[1]); });
         };
       }
     };
   };
 
-  /** Viewport-edge-safe placement for fixed popovers (menu / popover). */
+  function clamp(v, lo, hi) { return Math.min(Math.max(lo, v), Math.max(lo, hi)); }
   Corn._place = function (btn, pop, gap, edge) {
-    var r = btn.getBoundingClientRect();
-    pop.style.maxHeight = '';
-    var pw = pop.offsetWidth, ph = pop.offsetHeight;
-    var below = window.innerHeight - r.bottom - gap - edge, above = r.top - gap - edge;
-    var wantTop = pop.getAttribute('data-placement') === 'top';
-    var side = wantTop ? (ph <= above || above >= below ? 'top' : 'bottom') : (ph <= below || below >= above ? 'bottom' : 'top');
+    var r = btn.getBoundingClientRect(), ih = window.innerHeight, iw = window.innerWidth; pop.style.maxHeight = '';
+    var pw = pop.offsetWidth, ph = pop.offsetHeight, below = ih - r.bottom - gap - edge, above = r.top - gap - edge;
+    var side = (attr(pop, 'data-placement') === 'top' ? ph <= above || above >= below : !(ph <= below || below >= above)) ? 'top' : 'bottom';
     var avail = side === 'bottom' ? below : above;
     pop.style.maxHeight = ph > avail ? Math.max(80, avail) + 'px' : '';
-    pop.style.overflowY = 'auto';
-    pop.style.maxWidth = (window.innerWidth - edge * 2) + 'px';
-    pw = pop.offsetWidth;
-    var h = pop.offsetHeight;
-    var top = side === 'bottom' ? r.bottom + gap : r.top - gap - h;
-    top = Math.min(Math.max(edge, top), Math.max(edge, window.innerHeight - h - edge));
-    var align = pop.getAttribute('data-align');
-    var left = align === 'end' ? r.right - pw : align === 'center' ? r.left + (r.width - pw) / 2 : r.left;
-    left = Math.min(Math.max(edge, left), Math.max(edge, window.innerWidth - pw - edge));
-    pop.style.top = top + 'px';
-    pop.style.left = left + 'px';
+    pop.style.overflowY = 'auto'; pop.style.maxWidth = (iw - edge * 2) + 'px';
+    pw = pop.offsetWidth; var h = pop.offsetHeight, align = attr(pop, 'data-align');
+    pop.style.top = clamp(side === 'bottom' ? r.bottom + gap : r.top - gap - h, edge, ih - h - edge) + 'px';
+    pop.style.left = clamp(align === 'end' ? r.right - pw : align === 'center' ? r.left + (r.width - pw) / 2 : r.left, edge, iw - pw - edge) + 'px';
     pop.style.setProperty('--corn-pop-origin', side === 'bottom' ? 'top' : 'bottom');
   };
 
   if (!hasDOM) return;
-
-  var INERT = '.corn-btn[aria-disabled="true"], .corn-btn[aria-busy="true"], ' +
-    '.corn-btn-icon[aria-disabled="true"], .corn-btn-icon[aria-busy="true"], ' +
-    '.corn-page-btn[aria-disabled="true"]';
-  document.addEventListener('click', function (e) {
-    var el = e.target && e.target.closest && e.target.closest(INERT);
-    if (el) { e.preventDefault(); e.stopImmediatePropagation(); }
-  }, true);
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
-    var el = e.target && e.target.closest && e.target.closest(INERT);
-    if (el) { e.preventDefault(); e.stopImmediatePropagation(); }
-  }, true);
-
-  document.addEventListener('click', function (e) {
-    var btn = e.target && e.target.closest && e.target.closest('[data-corn-replay]');
+  var INERT = ':is(.corn-btn,.corn-btn-icon)[aria-busy="true"],:is(.corn-btn,.corn-btn-icon,.corn-page-btn)[aria-disabled="true"]';
+  function blockInert(e) { if (closest(e, INERT)) { e.preventDefault(); e.stopImmediatePropagation(); } }
+  on(doc, 'click', blockInert, true);
+  on(doc, 'keydown', function (e) { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') blockInert(e); }, true);
+  on(doc, 'click', function (e) {
+    var btn = closest(e, '[data-corn-replay]'), th = closest(e, '[data-corn-set-theme]'), dis = closest(e, '[data-corn-dismiss]');
     if (btn) {
-      var sel = btn.getAttribute('data-corn-target'), els = sel ? document.querySelectorAll(sel) : [btn];
-      for (var i = 0; i < els.length; i++) Corn.replay(els[i], btn.getAttribute('data-corn-replay'));
+      var sel = attr(btn, 'data-corn-target'), els = [btn];
+      if (sel) { try { els = doc.querySelectorAll(sel); } catch (err) { els = []; } }
+      for (var i = 0; i < els.length; i++) Corn.replay(els[i], attr(btn, 'data-corn-replay'));
     }
-    var th = e.target && e.target.closest && e.target.closest('[data-corn-set-theme]');
-    if (th) Corn.setTheme(th.getAttribute('data-corn-set-theme'));
-    var dis = e.target && e.target.closest && e.target.closest('[data-corn-dismiss]');
+    if (th) Corn.setTheme(attr(th, 'data-corn-set-theme'));
     if (dis) {
       var box = dis.closest('[data-corn-dismissible]');
-      if (!box || box.hasAttribute('data-leaving')) return;
-      box.setAttribute('data-leaving', '');
-      Corn.afterAnimation(box, function () { recoverFocus(box); Corn.emit(box, 'dismiss'); box.remove(); });
+      if (box && !box.hasAttribute('data-leaving')) { set(box, 'data-leaving', ''); Corn.afterAnimation(box, function () { recoverFocus(box); Corn.emit(box, 'dismiss'); box.remove(); }); }
     }
   });
-
   var revealIO = null;
-  function revealObserver() {
-    if (revealIO || !('IntersectionObserver' in global)) return revealIO;
-    revealIO = new IntersectionObserver(function (entries) {
-      var n = 0;
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        en.target.style.setProperty('--reveal-i', String(Math.min(n++, 4)));
-        en.target.classList.add('is-in');
-        revealIO.unobserve(en.target);
-      });
-    }, { rootMargin: '0px 0px -40px 0px' });
-    return revealIO;
-  }
   Corn.define('reveal', '[data-corn-reveal]', function (el) {
-    var ob = revealObserver();
-    if (!ob || Corn.reducedMotion()) return;
-    el.classList.add('corn-reveal');
-    ob.observe(el);
-    return function () { ob.unobserve(el); };
-  });
-
-  var FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),' +
-    'textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
-  function findFocusable(el) {
-    if (!el || el.hidden || el.hasAttribute('hidden')) return null;
-    return el.matches && el.matches(FOCUSABLE) ? el : (el.querySelector ? el.querySelector(FOCUSABLE) : null);
-  }
-  function recoverFocus(box) {
-    if (!box.contains(document.activeElement)) return;
-    var target = null, n, p;
-    for (n = box.nextElementSibling; n && !target; n = n.nextElementSibling) target = findFocusable(n);
-    for (p = box.previousElementSibling; p && !target; p = p.previousElementSibling) target = findFocusable(p);
-    if (target) { target.focus(); return; }
-    var parent = box.parentElement;
-    if (!parent || parent === document.body || parent === document.documentElement) return;
-    if (!parent.hasAttribute('tabindex')) {
-      parent.setAttribute('tabindex', '-1');
-      parent.addEventListener('blur', function () { parent.removeAttribute('tabindex'); }, { once: true });
+    if (!revealIO && 'IntersectionObserver' in global) {
+      revealIO = new IntersectionObserver(function (entries) {
+        var n = 0;
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          en.target.style.setProperty('--reveal-i', String(Math.min(n++, 4)));
+          en.target.classList.add('is-in'); revealIO.unobserve(en.target);
+        });
+      }, { rootMargin: '0px 0px -40px 0px' });
     }
-    parent.focus({ preventScroll: true });
+    if (!revealIO || Corn.reducedMotion()) return;
+    el.classList.add('corn-reveal'); revealIO.observe(el);
+    return function () { revealIO.unobserve(el); el.classList.remove('corn-reveal', 'is-in'); el.style.removeProperty('--reveal-i'); };
+  });
+  var FOCUSABLE = 'a[href],:is(button,input,select,textarea):not([disabled]),[tabindex]:not([tabindex="-1"])';
+  function findFocusable(el) { return !el || el.hidden || el.hasAttribute('hidden') ? null : el.matches && el.matches(FOCUSABLE) ? el : (el.querySelector ? el.querySelector(FOCUSABLE) : null); }
+  function recoverFocus(box) {
+    if (!box.contains(doc.activeElement)) return;
+    var t = null, n, p;
+    for (n = box.nextElementSibling; n && !t; n = n.nextElementSibling) t = findFocusable(n);
+    for (p = box.previousElementSibling; p && !t; p = p.previousElementSibling) t = findFocusable(p);
+    if (t) { t.focus(); return; }
+    var par = box.parentElement;
+    if (!par || par === doc.body || par === doc.documentElement) return;
+    if (!par.hasAttribute('tabindex')) { set(par, 'tabindex', '-1'); on(par, 'blur', function () { set(par, 'tabindex', null); }, { once: true }); }
+    par.focus({ preventScroll: true });
   }
-
-  function boot() { booted = true; Corn.init(document); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  function boot() { booted = true; Corn.init(doc); }
+  if (doc.readyState === 'loading') on(doc, 'DOMContentLoaded', boot); else boot();
 })(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : this);
 
 /* --- packages/ui/components/select/select.js --- */
@@ -306,7 +307,6 @@ if (hasDOM) {
 (function (Corn) {
   'use strict';
   if (!Corn || typeof document === 'undefined') return;
-  var activeClose = null;
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var ENABLED = '[role="option"]:not([disabled]):not([aria-disabled="true"])';
   var MIRROR = ['corn-input-sm', 'corn-input-xs', 'corn-mono'];
@@ -376,58 +376,39 @@ if (hasDOM) {
     function isOpen() { return canPop ? menu.matches(':popover-open') : !menu.hidden; }
 
     function syncAttrs() {
-      for (var i = 0; i < MIRROR.length; i++) trigger.classList.toggle(MIRROR[i], sel.classList.contains(MIRROR[i]));
+      var i, alb = sel.getAttribute('aria-labelledby'), al = sel.getAttribute('aria-label'), lab = labels[0];
+      for (i = 0; i < MIRROR.length; i++) trigger.classList.toggle(MIRROR[i], sel.classList.contains(MIRROR[i]));
       trigger.disabled = sel.disabled;
       if (sel.disabled && isOpen()) close(false);
       setOpt(trigger, 'aria-invalid', sel.getAttribute('aria-invalid'));
       setOpt(trigger, 'aria-required', sel.required || sel.getAttribute('aria-required') === 'true' ? 'true' : null);
       setOpt(trigger, 'aria-describedby', sel.getAttribute('aria-describedby'));
-      var alb = sel.getAttribute('aria-labelledby'), al = sel.getAttribute('aria-label');
-      if (alb) { setOpt(trigger, 'aria-labelledby', alb); setOpt(trigger, 'aria-label', null); }
-      else if (al) { setOpt(trigger, 'aria-label', al); setOpt(trigger, 'aria-labelledby', null); }
-      else if (labels.length) {
-        var lab = labels[0];
-        if (lab.contains(wrap)) {
-          setOpt(trigger, 'aria-label', labelText(lab, wrap));
-          setOpt(trigger, 'aria-labelledby', null);
-        } else {
-          if (!lab.id) { genLabel = lab; lab.id = Corn.uid('corn-sel-lbl'); }
-          setOpt(trigger, 'aria-labelledby', lab.id);
-          setOpt(trigger, 'aria-label', null);
-        }
-      } else { setOpt(trigger, 'aria-label', null); setOpt(trigger, 'aria-labelledby', null); }
+      if (!alb && !al && lab) {
+        if (lab.contains(wrap)) al = labelText(lab, wrap);
+        else { if (!lab.id) { genLabel = lab; lab.id = Corn.uid('corn-sel-lbl'); } alb = lab.id; }
+      }
+      setOpt(trigger, 'aria-labelledby', alb || null);
+      setOpt(trigger, 'aria-label', alb ? null : (al || null));
     }
 
     function optionBtn(opt, idx, grpDis) {
-      var btn = el('button', 'corn-select-option', {
-        type: 'button', role: 'option', tabindex: '-1',
-        'data-index': String(idx), 'aria-selected': 'false'
-      });
+      var btn = el('button', 'corn-select-option', { type: 'button', role: 'option', tabindex: '-1', 'data-index': String(idx), 'aria-selected': 'false' });
       if (opt.disabled || grpDis) { btn.disabled = true; btn.setAttribute('aria-disabled', 'true'); }
-      var txt = el('span', 'corn-select-option-label');
-      txt.textContent = opt.textContent.trim();
-      btn.appendChild(txt);
-      return btn;
+      var txt = el('span', 'corn-select-option-label'); txt.textContent = opt.textContent.trim();
+      btn.appendChild(txt); return btn;
     }
 
     function rebuild() {
       menu.replaceChildren();
-      var idx = 0;
-      for (var i = 0; i < sel.children.length; i++) {
+      for (var idx = 0, i = 0; i < sel.children.length; i++) {
         var ch = sel.children[i];
         if (ch.tagName === 'OPTGROUP') {
-          var gid = Corn.uid('corn-sel-grp');
-          var grp = el('div', 'corn-select-group', { role: 'group', 'aria-labelledby': gid });
-          var lbl = el('div', 'corn-select-group-label', { id: gid, role: 'presentation' });
-          lbl.textContent = ch.label || '';
+          var gid = Corn.uid('corn-sel-grp'), grp = el('div', 'corn-select-group', { role: 'group', 'aria-labelledby': gid });
+          var lbl = el('div', 'corn-select-group-label', { id: gid, role: 'presentation' }); lbl.textContent = ch.label || '';
           grp.appendChild(lbl);
-          for (var j = 0; j < ch.children.length; j++) {
-            if (ch.children[j].tagName === 'OPTION') grp.appendChild(optionBtn(ch.children[j], idx++, ch.disabled));
-          }
+          for (var j = 0; j < ch.children.length; j++) if (ch.children[j].tagName === 'OPTION') grp.appendChild(optionBtn(ch.children[j], idx++, ch.disabled));
           menu.appendChild(grp);
-        } else if (ch.tagName === 'OPTION') {
-          menu.appendChild(optionBtn(ch, idx++, false));
-        }
+        } else if (ch.tagName === 'OPTION') menu.appendChild(optionBtn(ch, idx++, false));
       }
       sync();
     }
@@ -436,71 +417,34 @@ if (hasDOM) {
       syncAttrs();
       var idx = sel.selectedIndex, cur = idx >= 0 ? sel.options[idx] : null;
       valueEl.textContent = cur ? cur.textContent.trim() : '';
-      var btns = menu.querySelectorAll('[role="option"]');
-      for (var i = 0; i < btns.length; i++) {
+      for (var btns = menu.querySelectorAll('[role="option"]'), i = 0; i < btns.length; i++) {
         btns[i].setAttribute('aria-selected', String(btns[i].getAttribute('data-index') === String(idx)));
       }
     }
 
-    function place() {
-      menu.style.minWidth = Math.round(trigger.getBoundingClientRect().width) + 'px';
-      Corn._place(trigger, menu, 6, 8);
-    }
-
-    function onReflow(e) {
-      if (e && e.target && e.target.nodeType === 1 && menu.contains(e.target)) return;
-      if (!trigger.isConnected) { close(false); return; }
-      var r = trigger.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) close(false);
-      else if (canPop) place();
-    }
-    function outside(e) { if (!menu.contains(e.target) && !trigger.contains(e.target)) close(false); }
-    function onDocFocus(e) { if (isOpen() && !menu.contains(e.target) && !trigger.contains(e.target)) close(false); }
-    function onDocKey(e) {
-      if (e.key !== 'Escape' || e.defaultPrevented || !isOpen()) return;
-      e.preventDefault(); e.stopPropagation();
-      close(menu.contains(document.activeElement) || trigger.contains(document.activeElement));
-    }
-    function watch(on) {
-      var fn = on ? 'addEventListener' : 'removeEventListener';
-      window[fn]('resize', onReflow);
-      document[fn]('scroll', onReflow, true);
-      document[fn]('pointerdown', outside, true);
-      document[fn]('keydown', onDocKey, true);
-      document[fn]('focusin', onDocFocus);
-    }
-
-    function focusOpt(opt) {
-      if (!opt) return;
-      opt.focus({ preventScroll: true });
-      if (opt.scrollIntoView) opt.scrollIntoView({ block: 'nearest' });
-    }
+    function place() { menu.style.minWidth = Math.round(trigger.getBoundingClientRect().width) + 'px'; Corn._place(trigger, menu, 6, 8); }
+    var entry = { el: menu, trigger: trigger, close: close, place: canPop ? place : null };
+    function focusOpt(opt) { if (!opt) return; opt.focus({ preventScroll: true }); if (opt.scrollIntoView) opt.scrollIntoView({ block: 'nearest' }); }
 
     function open(mode) {
-      if (sel.disabled) return;
-      sync();
-      if (activeClose && activeClose !== close) activeClose(false);
-      activeClose = close;
+      if (sel.disabled || isOpen()) return;
+      sync(); Corn._overlays.open(entry);
       if (canPop) { menu.showPopover(); place(); } else menu.hidden = false;
       trigger.setAttribute('aria-expanded', 'true');
-      var list = options(), target = null;
-      if (mode === 'first') target = list[0];
-      else if (mode === 'last') target = list[list.length - 1];
-      else {
+      var list = options(), target = mode === 'first' ? list[0] : mode === 'last' ? list[list.length - 1] : null;
+      if (!target) {
         for (var i = 0; i < list.length; i++) if (list[i].getAttribute('aria-selected') === 'true') { target = list[i]; break; }
         target = target || list[0];
       }
       focusOpt(target);
-      watch(true);
     }
 
     function close(refocus) {
       clearTimeout(typeTimer); typeBuf = '';
-      if (!isOpen()) return;
-      if (activeClose === close) activeClose = null;
+      if (!isOpen()) { Corn._overlays.close(entry); return; }
       if (canPop) menu.hidePopover(); else menu.hidden = true;
+      Corn._overlays.close(entry);
       trigger.setAttribute('aria-expanded', 'false');
-      watch(false);
       if (refocus && trigger.isConnected) trigger.focus();
     }
 
@@ -508,92 +452,61 @@ if (hasDOM) {
       if (!item || item.disabled || item.getAttribute('aria-disabled') === 'true') return;
       var idx = Number(item.getAttribute('data-index'));
       if (isNaN(idx) || !sel.options[idx]) return;
-      var changed = sel.selectedIndex !== idx;
-      sel.selectedIndex = idx;
-      sync();
-      if (changed) {
-        sel.dispatchEvent(new Event('input', { bubbles: true }));
-        sel.dispatchEvent(new Event('change', { bubbles: true }));
-      }
+      var changed = sel.selectedIndex !== idx; sel.selectedIndex = idx; sync();
+      if (changed) { sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); }
       close(true);
     }
 
-    function onToggle(e) {
-      if (e.newState !== 'closed') return;
-      if (activeClose === close) activeClose = null;
-      trigger.setAttribute('aria-expanded', 'false');
-      watch(false);
-    }
+    function onToggle(e) { if (e.newState === 'closed') { Corn._overlays.close(entry); trigger.setAttribute('aria-expanded', 'false'); } }
     function onTriggerClick() { if (isOpen()) close(true); else open(); }
     function onTriggerKey(e) {
-      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-        e.preventDefault(); if (isOpen()) close(true); else open();
-      } else if (e.key === 'ArrowUp' || e.key === 'End') { e.preventDefault(); open('last'); }
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); if (isOpen()) close(true); else open(); }
+      else if (e.key === 'ArrowUp' || e.key === 'End') { e.preventDefault(); open('last'); }
       else if (e.key === 'Home') { e.preventDefault(); open('first'); }
     }
     function onMenuKey(e) {
       var list = options(), i = list.indexOf(document.activeElement);
       var map = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 };
-      if (e.key in map) {
-        e.preventDefault();
-        if (list.length) focusOpt(list[(map[e.key] + list.length) % list.length]);
-      } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-        e.preventDefault(); if (i >= 0) choose(list[i]);
-      } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
+      if (e.key in map) { e.preventDefault(); if (list.length) focusOpt(list[(map[e.key] + list.length) % list.length]); }
+      else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); if (i >= 0) choose(list[i]); }
       else if (e.key === 'Tab') close(false);
       else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && list.length) {
-        var ch = e.key.toLowerCase();
-        clearTimeout(typeTimer);
+        var ch = e.key.toLowerCase(); clearTimeout(typeTimer);
         typeBuf = typeBuf === ch ? ch : typeBuf + ch;
         typeTimer = setTimeout(function () { typeBuf = ''; }, 500);
-        var start = typeBuf.length === 1 ? (i + 1) % list.length : Math.max(0, i);
-        for (var k = 0; k < list.length; k++) {
+        for (var start = typeBuf.length === 1 ? (i + 1) % list.length : Math.max(0, i), k = 0; k < list.length; k++) {
           var cand = list[(start + k) % list.length];
-          if (cand.textContent.trim().toLowerCase().indexOf(typeBuf) === 0) {
-            e.preventDefault(); focusOpt(cand); break;
-          }
+          if (cand.textContent.trim().toLowerCase().indexOf(typeBuf) === 0) { e.preventDefault(); focusOpt(cand); break; }
         }
       }
     }
-    function onMenuClick(e) {
-      var item = e.target.closest('[role="option"]');
-      if (item) choose(item); else e.preventDefault();
-    }
-    function onLabelClick(e) {
-      if (wrap.contains(e.target) || menu.contains(e.target)) return;
-      e.preventDefault(); if (!sel.disabled) trigger.focus();
-    }
+    function onMenuClick(e) { var item = e.target.closest('[role="option"]'); if (item) choose(item); else e.preventDefault(); }
+    function onLabelClick(e) { if (!wrap.contains(e.target) && !menu.contains(e.target)) { e.preventDefault(); if (!sel.disabled) trigger.focus(); } }
     function onNativeFocus() { if (!sel.disabled && trigger.isConnected) trigger.focus(); }
     function onFormReset() { clearTimeout(resetTimer); resetTimer = setTimeout(sync, 0); }
 
     rebuild();
-
     var mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(function (recs) {
-      for (var i = 0; i < recs.length; i++) {
-        if (recs[i].type !== 'attributes' || recs[i].target !== sel) { rebuild(); return; }
-      }
+      for (var i = 0; i < recs.length; i++) if (recs[i].type !== 'attributes' || recs[i].target !== sel) { rebuild(); return; }
       sync();
     }) : null;
     if (mo) mo.observe(sel, { childList: true, subtree: true, attributes: true, characterData: true });
 
-    var form = sel.form;
     var bound = [
       [sel, 'change', sync], [sel, 'corn:sync', sync], [sel, 'focus', onNativeFocus],
       [menu, 'toggle', onToggle], [menu, 'keydown', onMenuKey], [menu, 'click', onMenuClick],
       [trigger, 'click', onTriggerClick], [trigger, 'keydown', onTriggerKey]
     ];
-    if (form) bound.push([form, 'reset', onFormReset]);
+    if (sel.form) bound.push([sel.form, 'reset', onFormReset]);
     for (var li = 0; li < labels.length; li++) bound.push([labels[li], 'click', onLabelClick]);
-    for (var bi = 0; bi < bound.length; bi++) bound[bi][0].addEventListener(bound[bi][1], bound[bi][2]);
+    bound.forEach(function (b) { b[0].addEventListener(b[1], b[2]); });
 
     return function () {
-      close(false); watch(false); clearTimeout(resetTimer);
-      if (mo) mo.disconnect();
-      for (var i = 0; i < bound.length; i++) bound[i][0].removeEventListener(bound[i][1], bound[i][2]);
+      close(false); clearTimeout(resetTimer); if (mo) mo.disconnect();
+      bound.forEach(function (b) { b[0].removeEventListener(b[1], b[2]); });
       if (genLabel) genLabel.removeAttribute('id');
       sel.classList.remove('corn-select-native');
-      setOpt(sel, 'tabindex', prevTab);
-      setOpt(sel, 'aria-hidden', prevHidden);
+      setOpt(sel, 'tabindex', prevTab); setOpt(sel, 'aria-hidden', prevHidden);
       if (wrap.parentNode) { wrap.parentNode.insertBefore(sel, wrap); wrap.remove(); }
     };
   });
@@ -601,58 +514,45 @@ if (hasDOM) {
 
 /* --- packages/ui/components/stat/stat.js --- */
 /* Stat count-up: [data-corn-count] animates once when first visible.
-   Exposes the final value via role="img" + aria-label without inserting
-   sibling DOM nodes (safe for React/Vue hydration) and cleans up on destroy. */
+   Exposes final value via role="img" + aria-label and cleans up on destroy. */
 (function (Corn) {
   'use strict';
   if (!Corn || typeof document === 'undefined') return;
 
-  function format(n, decimals) {
-    return n.toLocaleString('zh-CN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  function format(n, decimals, locale) {
+    var opts = { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
+    try { return n.toLocaleString(locale, opts); } catch (e) { return n.toLocaleString('zh-CN', opts); }
   }
 
   Corn.define('stat-count', '[data-corn-count]', function (el) {
-    var finalText = el.textContent.trim();
-    var prevRole = el.getAttribute('role');
-    var prevLabel = el.getAttribute('aria-label');
+    var finalText = el.textContent.trim(), prevRole = el.getAttribute('role'), prevLabel = el.getAttribute('aria-label');
     if (!prevRole) el.setAttribute('role', 'img');
     el.setAttribute('aria-label', finalText);
 
-    var rafId = 0;
-    var io = null;
-
+    var rafId = 0, io = null, card = null, started = false, doneText = finalText;
     function run() {
       var target = parseFloat(el.getAttribute('data-corn-count'));
       if (isNaN(target)) return;
-      var decimals = parseInt(el.getAttribute('data-decimals') || '0', 10);
-      var suffix = el.getAttribute('data-suffix') || '';
-      var card = el.closest('.corn-stat');
+      var raw = parseInt(el.getAttribute('data-decimals') || '0', 10);
+      var decimals = isNaN(raw) ? 0 : Math.min(20, Math.max(0, raw));
+      var suffix = el.getAttribute('data-suffix') || '', locale = Corn.config ? Corn.config().locale : 'zh-CN';
+      doneText = format(target, decimals, locale) + suffix; started = true;
+      card = el.closest('.corn-stat');
       if (card) card.classList.add('is-counting');
-      if (Corn.reducedMotion()) {
-        el.textContent = format(target, decimals) + suffix;
-        return;
-      }
-      var start = performance.now();
-      var dur = 1100;
+      if (Corn.reducedMotion()) { el.textContent = doneText; return; }
+      var start = performance.now(), dur = 1100;
       (function tick(now) {
         if (!el.isConnected) return;
         var t = Math.min(1, (now - start) / dur);
-        var eased = 1 - Math.pow(1 - t, 3);
-        el.textContent = format(target * eased, decimals) + suffix;
-        if (t < 1) rafId = requestAnimationFrame(tick);
-        else rafId = 0;
+        el.textContent = format(target * (1 - Math.pow(1 - t, 3)), decimals, locale) + suffix;
+        rafId = t < 1 ? requestAnimationFrame(tick) : 0;
       })(start);
     }
 
-    if (!('IntersectionObserver' in window)) {
-      run();
-    } else {
+    if (!('IntersectionObserver' in window)) run();
+    else {
       io = new IntersectionObserver(function (entries) {
-        if (entries[0].isIntersecting) {
-          io.disconnect();
-          io = null;
-          run();
-        }
+        if (entries[0].isIntersecting) { io.disconnect(); io = null; run(); }
       }, { threshold: 0.4 });
       io.observe(el);
     }
@@ -660,6 +560,8 @@ if (hasDOM) {
     return function () {
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       if (io) { io.disconnect(); io = null; }
+      if (card) card.classList.remove('is-counting');
+      if (started) el.textContent = doneText || finalText;
       if (prevRole === null) el.removeAttribute('role'); else el.setAttribute('role', prevRole);
       if (prevLabel === null) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', prevLabel);
     };
@@ -673,15 +575,18 @@ if (hasDOM) {
   if (!Corn || typeof document === 'undefined') return;
 
   function fallback(text) {
-    var ta = document.createElement('textarea');
-    ta.value = text;
+    var prev = document.activeElement, ta = document.createElement('textarea');
+    ta.value = text; ta.readOnly = true;
     ta.style.cssText = 'position:fixed;opacity:0';
-    document.body.appendChild(ta);
-    ta.select();
+    document.body.appendChild(ta); ta.select();
     var ok = false;
     try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     ta.remove();
+    if (prev && prev.isConnected && prev.focus) prev.focus({ preventScroll: true });
     return ok;
+  }
+  function isIcon(n) {
+    return n.nodeType === 1 && (/^svg$/i.test(n.tagName) || (n.querySelector('svg') && !n.textContent.trim()));
   }
 
   Corn.copyText = function (text) {
@@ -692,55 +597,64 @@ if (hasDOM) {
   };
 
   Corn.define('copy', '[data-corn-copy]', function (btn) {
-    var label = btn.textContent;
-    var timer = 0;
+    var saved = null, timer = 0, dead = false;
+    function restore() {
+      btn.removeAttribute('data-state');
+      if (saved) { btn.replaceChildren.apply(btn, saved); saved = null; }
+    }
     function onClick() {
-      var sel = btn.getAttribute('data-corn-copy');
-      var target = null;
+      var sel = btn.getAttribute('data-corn-copy'), target = null;
       try { target = sel ? document.querySelector(sel) : null; } catch (e) { target = null; }
       var text = target ? target.textContent : '';
       (text ? Corn.copyText(text) : Promise.resolve(false)).then(function (ok) {
+        if (dead) return;
         clearTimeout(timer);
+        var i18n = Corn.config ? Corn.config().i18n : {};
+        var msg = ok ? (btn.getAttribute('data-corn-copied') || i18n.copied || '已复制') : (i18n.copyFailed || '复制失败');
+        if (!saved) saved = [].slice.call(btn.childNodes);
+        var next = [];
+        for (var i = 0; i < saved.length; i++) if (isIcon(saved[i])) next.push(saved[i]);
+        next.push(document.createTextNode(msg));
+        btn.replaceChildren.apply(btn, next);
         btn.setAttribute('data-state', ok ? 'ok' : 'error');
-        btn.textContent = ok ? '已复制' : '复制失败';
-        timer = setTimeout(function () {
-          btn.removeAttribute('data-state');
-          btn.textContent = label;
-          timer = 0;
-        }, 1800);
+        timer = setTimeout(function () { timer = 0; restore(); }, 1800);
       });
     }
     btn.addEventListener('click', onClick);
-    return function () {
-      clearTimeout(timer);
-      btn.removeEventListener('click', onClick);
-    };
+    return function () { dead = true; clearTimeout(timer); timer = 0; restore(); btn.removeEventListener('click', onClick); };
   });
 })(typeof globalThis !== 'undefined' ? globalThis.Corn : typeof window !== 'undefined' ? window.Corn : null);
 
 /* --- packages/ui/components/toast/toast.js --- */
 /* Toast: Corn.toast(options) + declarative [data-corn-toast] triggers.
    A JS monotonic clock owns expiry in every motion mode — hover/focus pauses
-   it, and the timer bar is a pure visual that is re-synced (never restarted)
-   whenever the global motion preference changes. */
+   it, and the timer bar re-syncs whenever global motion preference changes. */
 (function (Corn) {
   'use strict';
   if (!Corn || typeof document === 'undefined') return;
-  var MAX = 3;
-  var region = null;
+  var MAX = 3, SVG = 'http://www.w3.org/2000/svg', TONE = /^[a-z0-9-]+$/;
+  var region = null, live = [];
 
-  function topModal() {
-    var dialogs = document.querySelectorAll('dialog[open]');
-    for (var i = dialogs.length - 1; i >= 0; i--) {
-      try { if (dialogs[i].matches(':modal')) return dialogs[i]; } catch (e) { /* ignore */ }
-    }
-    return null;
+  function el(tag, cls, text, ns) {
+    var node = ns ? document.createElementNS(ns, tag) : document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  }
+  function svgEl(tag, attrs) {
+    var node = el(tag, '', '', SVG);
+    for (var k in attrs) node.setAttribute(k, attrs[k]);
+    return node;
+  }
+  function closeIcon() {
+    var svg = svgEl('svg', { width: '12', height: '12', viewBox: '0 0 12 12', 'aria-hidden': 'true' });
+    svg.appendChild(svgEl('path', { d: 'M2.5 2.5l7 7m0-7-7 7', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round' }));
+    return svg;
   }
 
   function getRegion() {
     if (region && region.isConnected) return region;
-    region = document.createElement('div');
-    region.className = 'corn-toast-region';
+    region = el('div', 'corn-toast-region');
     region.setAttribute('role', 'status');
     region.setAttribute('aria-live', 'polite');
     if (typeof region.showPopover === 'function') {
@@ -751,17 +665,12 @@ if (hasDOM) {
     return region;
   }
 
-  /** Keep the manual popover region inside any active modal <dialog> (so it
-      stays non-inert and clickable) and promoted to the top of the Top Layer
-      without stealing focus. */
   function promoteRegion(list) {
-    var modal = topModal();
-    var host = modal || document.body;
-    var moved = false;
+    var modal = Corn._modals && Corn._modals.top ? Corn._modals.top() : null;
+    var host = modal || document.body, moved = false;
     var prev = list.contains(document.activeElement) ? document.activeElement : null;
     if (host && list.parentNode !== host) {
-      host.appendChild(list);
-      moved = true;
+      host.appendChild(list); moved = true;
       if (modal && !modal.__cornToastClose) {
         modal.__cornToastClose = true;
         modal.addEventListener('close', function () {
@@ -774,112 +683,83 @@ if (hasDOM) {
       var open = list.matches(':popover-open');
       var hasPeer = !!document.querySelector('dialog[open], [popover]:popover-open:not(.corn-toast-region)');
       if (moved || !open || hasPeer) {
-        try {
-          if (open) list.hidePopover();
-          list.showPopover();
-        } catch (err) { /* ignore detached or unsupported states */ }
+        try { if (open) list.hidePopover(); list.showPopover(); } catch (err) { /* ignore */ }
       }
     }
     if (prev && prev.isConnected) prev.focus({ preventScroll: true });
   }
 
-  function el(tag, cls, text) {
-    var node = document.createElement(tag);
-    node.className = cls;
-    if (text) node.textContent = text;
-    return node;
-  }
-
   Corn.toast = function (opts) {
     opts = opts || {};
+    var i18n = Corn.config ? Corn.config().i18n : {};
     var list = getRegion();
-    var toast = el('div', 'corn-toast' + (opts.tone ? ' corn-toast-' + opts.tone : ''));
-    if (opts.tone === 'danger') {
-      toast.setAttribute('role', 'alert');
-      toast.setAttribute('aria-live', 'assertive');
-    }
+    var tone = typeof opts.tone === 'string' && TONE.test(opts.tone) ? opts.tone : '';
+    var toast = el('div', 'corn-toast' + (tone ? ' corn-toast-' + tone : ''));
+    if (tone === 'danger') { toast.setAttribute('role', 'alert'); toast.setAttribute('aria-live', 'assertive'); }
     var sticky = opts.duration === 0 || opts.duration === '0';
     var life = sticky ? 0 : Math.max(1500, Number(opts.duration) || 4000);
     if (!sticky) toast.style.setProperty('--_life', life + 'ms');
-    toast.appendChild(el('p', 'corn-toast-title', opts.title || '完成'));
+    toast.appendChild(el('p', 'corn-toast-title', opts.title || i18n.toastTitle || '完成'));
     var close = el('button', 'corn-toast-close');
     close.type = 'button';
-    close.setAttribute('aria-label', '关闭通知');
-    close.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    close.setAttribute('aria-label', i18n.toastClose || '关闭通知');
+    close.appendChild(closeIcon());
     toast.appendChild(close);
     if (opts.message) toast.appendChild(el('p', 'corn-toast-body', opts.message));
 
-    var gone = false;
-    var clockId = 0, left = life, since = 0;
-    var reduced = Corn.reducedMotion();
+    var gone = false, clockId = 0, left = life, since = 0, reduced = Corn.reducedMotion();
     var timer = null, prefObs = null, mq = null;
-
-    function dismiss() {
+    function end(now) {
       if (gone) return;
       gone = true;
       if (clockId) { clearTimeout(clockId); clockId = 0; }
-      if (prefObs) prefObs.disconnect();
+      if (prefObs) { prefObs.disconnect(); prefObs = null; }
       if (mq && mq.removeEventListener) mq.removeEventListener('change', onPref);
+      mq = null;
+      var idx = live.indexOf(kill);
+      if (idx >= 0) live.splice(idx, 1);
+      if (now) { toast.remove(); return; }
       toast.setAttribute('data-leaving', '');
       Corn.afterAnimation(toast, function () { toast.remove(); });
     }
+    function dismiss() { end(false); }
+    function kill() { end(true); }
+    live.push(kill);
     var api = { close: dismiss, element: toast };
 
     if (opts.action && opts.action.label) {
       var act = el('button', 'corn-toast-action', opts.action.label);
       act.type = 'button';
       act.addEventListener('click', function () {
-        var keep = typeof opts.action.onClick === 'function' && opts.action.onClick(api) === false;
-        if (!keep) dismiss();
+        if (!(typeof opts.action.onClick === 'function' && opts.action.onClick(api) === false)) dismiss();
       });
       toast.appendChild(act);
     }
 
-    function remaining() {
-      return Math.max(0, left - (clockId ? performance.now() - since : 0));
-    }
-    function run() {
-      left = remaining();
-      since = performance.now();
-      clockId = setTimeout(dismiss, left);
-    }
-    function hold() {
-      if (!clockId) return;
-      var rem = remaining();
-      clearTimeout(clockId);
-      clockId = 0;
-      left = rem;
-    }
-    function resume() {
-      if (clockId || gone || toast.matches(':hover, :focus-within')) return;
-      run();
-    }
+    function remaining() { return Math.max(0, left - (clockId ? performance.now() - since : 0)); }
+    function run() { left = remaining(); since = performance.now(); clockId = setTimeout(dismiss, left); }
+    function hold() { if (!clockId) return; var rem = remaining(); clearTimeout(clockId); clockId = 0; left = rem; }
+    function resume() { if (!clockId && !gone && !toast.matches(':hover, :focus-within')) run(); }
     function syncBar() {
       if (!timer) return;
-      var rem = remaining(), frac = Math.max(0, rem / life);
-      toast.style.setProperty('--_remaining', frac);
+      var rem = remaining();
+      toast.style.setProperty('--_remaining', Math.max(0, rem / life));
       toast.style.setProperty('--_left', rem + 'ms');
-      timer.style.animation = 'none';
-      void timer.offsetWidth;
-      timer.style.animation = '';
+      timer.style.animation = 'none'; void timer.offsetWidth; timer.style.animation = '';
     }
-    function onPref() {
-      var now = Corn.reducedMotion();
-      if (now === reduced) return;
-      reduced = now;
-      syncBar();
-    }
+    function onPref() { var now = Corn.reducedMotion(); if (now !== reduced) { reduced = now; syncBar(); } }
 
     close.addEventListener('click', dismiss);
     if (!sticky) {
       timer = el('span', 'corn-toast-timer');
       toast.appendChild(timer);
-      prefObs = new MutationObserver(onPref);
-      prefObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-corn-motion'] });
-      mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-      if (mq.addEventListener) mq.addEventListener('change', onPref);
-      toast.addEventListener('mouseenter', hold);
-      toast.addEventListener('focusin', hold);
+      if (typeof MutationObserver !== 'undefined') {
+        prefObs = new MutationObserver(onPref);
+        prefObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-corn-motion'] });
+      }
+      mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+      if (mq && mq.addEventListener) mq.addEventListener('change', onPref);
+      toast.addEventListener('mouseenter', hold); toast.addEventListener('focusin', hold);
       toast.addEventListener('mouseleave', resume);
       toast.addEventListener('focusout', function () { setTimeout(resume, 0); });
     }
@@ -891,23 +771,26 @@ if (hasDOM) {
       var victim = items.find(function (n) { return n !== toast && !n.matches(':hover, :focus-within'); }) || items[0];
       victim.querySelector('.corn-toast-close').click();
     }
-    if (!sticky) {
-      syncBar();
-      if (!toast.matches(':hover, :focus-within')) run();
-    }
+    if (!sticky) { syncBar(); if (!toast.matches(':hover, :focus-within')) run(); }
     return api;
   };
 
-  // Create the live region up front so screen readers register it before the first toast.
-  Corn.define('toast-region', 'body', function () { promoteRegion(getRegion()); });
+  Corn.define('toast-region', 'body', function () {
+    promoteRegion(getRegion());
+    return function () {
+      while (live.length) live.pop()();
+      if (region) {
+        try { if (typeof region.hidePopover === 'function' && region.matches(':popover-open')) region.hidePopover(); } catch (e) { /* ignore */ }
+        region.remove(); region = null;
+      }
+    };
+  });
 
   Corn.define('toast-trigger', '[data-corn-toast]', function (btn) {
     function onClick() {
       Corn.toast({
-        title: btn.getAttribute('data-toast-title'),
-        message: btn.getAttribute('data-toast-message'),
-        tone: btn.getAttribute('data-toast-tone'),
-        duration: btn.getAttribute('data-toast-duration')
+        title: btn.getAttribute('data-toast-title'), message: btn.getAttribute('data-toast-message'),
+        tone: btn.getAttribute('data-toast-tone'), duration: btn.getAttribute('data-toast-duration')
       });
     }
     btn.addEventListener('click', onClick);
@@ -1046,30 +929,20 @@ if (hasDOM) {
 
 /* --- packages/ui/components/menu/menu.js --- */
 /* Menu button: [data-corn-menu] toggles the role=menu it aria-controls.
-   The menu uses popover="manual" (top layer, explicit toggle so re-clicking
-   the trigger closes instead of light-dismiss + re-open), pinned with CSS
-   anchor positioning where supported and JS-computed coordinates elsewhere;
-   pre-popover engines fall back to hidden + absolute. */
+   Uses popover="manual" with CSS anchor positioning where supported and
+   JS-computed coordinates elsewhere; pre-popover engines use hidden + absolute. */
 (function (Corn) {
   'use strict';
   if (!Corn || typeof document === 'undefined') return;
-  var activeClose = null;
   var ITEM_SEL = '[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]';
-  var ENABLED_SEL = '[role="menuitem"]:not([disabled]):not([aria-disabled="true"]),' +
-    '[role="menuitemcheckbox"]:not([disabled]):not([aria-disabled="true"]),' +
-    '[role="menuitemradio"]:not([disabled]):not([aria-disabled="true"])';
+  var ENABLED_SEL = ':is(' + ITEM_SEL + '):not([disabled]):not([aria-disabled="true"])';
 
   Corn.define('menu', '[data-corn-menu]', function (btn) {
     var menu = document.getElementById(btn.getAttribute('aria-controls'));
-    if (!menu) {
-      console.warn('[corn] menu: aria-controls target not found', btn);
-      return;
-    }
+    if (!menu) { console.warn('[corn] menu: aria-controls target not found', btn); return; }
     var canPopover = typeof menu.showPopover === 'function';
     var anchored = canPopover && window.CSS &&
-      CSS.supports('anchor-name: --a') &&
-      CSS.supports('position-area: block-end') &&
-      CSS.supports('top: anchor(bottom)');
+      CSS.supports('anchor-name: --a') && CSS.supports('position-area: block-end') && CSS.supports('top: anchor(bottom)');
     btn.setAttribute('aria-haspopup', 'menu');
     btn.setAttribute('aria-expanded', 'false');
     if (canPopover) {
@@ -1082,97 +955,48 @@ if (hasDOM) {
         menu.style.setProperty('position-anchor', name);
         menu.setAttribute('data-anchored', '');
       }
-    } else {
-      menu.hidden = true;
-    }
+    } else menu.hidden = true;
 
     var typeBuf = '', typeTimer = 0;
     function items() { return [].slice.call(menu.querySelectorAll(ENABLED_SEL)); }
     function isOpen() { return canPopover ? menu.matches(':popover-open') : !menu.hidden; }
-
     function place() { Corn._place(btn, menu, 6, 8); }
-    function onReflow(e) {
-      if (e && e.target && e.target.nodeType === 1 && menu.contains(e.target)) return;
-      if (!btn.isConnected) { close(false); return; }
-      var r = btn.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) {
-        close(false);
-        return;
-      }
-      if (canPopover && !anchored) place();
-    }
-    function outside(e) {
-      if (!menu.contains(e.target) && !btn.contains(e.target)) close(false);
-    }
-    function onDocKey(e) {
-      if (e.key !== 'Escape' || e.defaultPrevented || !isOpen()) return;
-      e.preventDefault();
-      e.stopPropagation();
-      close(menu.contains(document.activeElement) || btn.contains(document.activeElement));
-    }
-    function onDocFocus(e) {
-      if (isOpen() && !menu.contains(e.target) && !btn.contains(e.target)) close(false);
-    }
-    function watch(on) {
-      var fn = on ? 'addEventListener' : 'removeEventListener';
-      window[fn]('resize', onReflow);
-      document[fn]('scroll', onReflow, true);
-      document[fn]('pointerdown', outside, true);
-      document[fn]('keydown', onDocKey, true);
-      document[fn]('focusin', onDocFocus);
-    }
+    var entry = { el: menu, trigger: btn, close: close, place: canPopover && !anchored ? place : null };
+
     function open(focusLast) {
-      if (activeClose && activeClose !== close) activeClose(false);
-      activeClose = close;
-      if (canPopover) {
-        menu.showPopover();
-        if (!anchored) place();
-      } else {
-        menu.hidden = false;
-      }
+      if (isOpen()) return;
+      Corn._overlays.open(entry);
+      if (canPopover) { menu.showPopover(); if (!anchored) place(); } else menu.hidden = false;
       btn.setAttribute('aria-expanded', 'true');
       var list = items();
       list.forEach(function (i) { i.tabIndex = -1; });
       if (list.length) list[focusLast ? list.length - 1 : 0].focus();
-      watch(true);
     }
     function close(refocus) {
-      clearTimeout(typeTimer);
-      typeBuf = '';
-      if (!isOpen()) return;
-      if (activeClose === close) activeClose = null;
+      clearTimeout(typeTimer); typeBuf = '';
+      if (!isOpen()) { Corn._overlays.close(entry); return; }
       if (canPopover) menu.hidePopover(); else menu.hidden = true;
+      Corn._overlays.close(entry);
       btn.setAttribute('aria-expanded', 'false');
-      watch(false);
       if (refocus && btn.isConnected) btn.focus();
     }
     function onToggle(e) {
       if (e.newState !== 'closed') return;
-      if (activeClose === close) activeClose = null;
+      Corn._overlays.close(entry);
       btn.setAttribute('aria-expanded', 'false');
-      watch(false);
     }
     function onBtnClick() { if (isOpen()) close(true); else open(false); }
     function onBtnKey(e) {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        open(e.key === 'ArrowUp');
-      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(e.key === 'ArrowUp'); }
     }
     function onMenuKey(e) {
-      var list = items();
-      var i = list.indexOf(document.activeElement);
+      var list = items(), i = list.indexOf(document.activeElement);
       var map = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 };
       if (e.key in map) {
         e.preventDefault();
         if (list.length) list[(map[e.key] + list.length) % list.length].focus();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        close(true);
-      } else if (e.key === 'Tab') {
-        close(false);
-      } else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && list.length) {
+      } else if (e.key === 'Tab') close(false);
+      else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && list.length) {
         var ch = e.key.toLowerCase();
         clearTimeout(typeTimer);
         typeBuf = typeBuf === ch ? ch : typeBuf + ch;
@@ -1180,11 +1004,7 @@ if (hasDOM) {
         var start = typeBuf.length === 1 ? (i + 1) % list.length : Math.max(0, i);
         for (var k = 0; k < list.length; k++) {
           var cand = list[(start + k) % list.length];
-          if (cand.textContent.trim().toLowerCase().indexOf(typeBuf) === 0) {
-            e.preventDefault();
-            cand.focus();
-            break;
-          }
+          if (cand.textContent.trim().toLowerCase().indexOf(typeBuf) === 0) { e.preventDefault(); cand.focus(); break; }
         }
       }
     }
@@ -1192,13 +1012,10 @@ if (hasDOM) {
       var item = e.target.closest(ITEM_SEL);
       if (!item || item.disabled || item.getAttribute('aria-disabled') === 'true') return;
       var role = item.getAttribute('role');
-      if (role === 'menuitemcheckbox') {
-        item.setAttribute('aria-checked', String(item.getAttribute('aria-checked') !== 'true'));
-      } else if (role === 'menuitemradio') {
+      if (role === 'menuitemcheckbox') item.setAttribute('aria-checked', String(item.getAttribute('aria-checked') !== 'true'));
+      else if (role === 'menuitemradio') {
         var scope = item.closest('[role="group"]') || menu;
-        [].forEach.call(scope.querySelectorAll('[role="menuitemradio"]'), function (r) {
-          r.setAttribute('aria-checked', String(r === item));
-        });
+        [].forEach.call(scope.querySelectorAll('[role="menuitemradio"]'), function (r) { r.setAttribute('aria-checked', String(r === item)); });
       }
       var detail = { value: item.value || item.textContent.trim(), item: item };
       if (role !== 'menuitem') detail.checked = item.getAttribute('aria-checked') === 'true';
@@ -1206,19 +1023,13 @@ if (hasDOM) {
       close(true);
     }
 
-    menu.addEventListener('toggle', onToggle);
-    btn.addEventListener('click', onBtnClick);
-    btn.addEventListener('keydown', onBtnKey);
-    menu.addEventListener('keydown', onMenuKey);
+    menu.addEventListener('toggle', onToggle); btn.addEventListener('click', onBtnClick);
+    btn.addEventListener('keydown', onBtnKey); menu.addEventListener('keydown', onMenuKey);
     menu.addEventListener('click', onMenuClick);
-
     return function () {
       close(false);
-      watch(false);
-      menu.removeEventListener('toggle', onToggle);
-      btn.removeEventListener('click', onBtnClick);
-      btn.removeEventListener('keydown', onBtnKey);
-      menu.removeEventListener('keydown', onMenuKey);
+      menu.removeEventListener('toggle', onToggle); btn.removeEventListener('click', onBtnClick);
+      btn.removeEventListener('keydown', onBtnKey); menu.removeEventListener('keydown', onMenuKey);
       menu.removeEventListener('click', onMenuClick);
     };
   });
@@ -1251,9 +1062,7 @@ if (hasDOM) {
 (function (Corn) {
   'use strict';
   if (!Corn || typeof document === 'undefined') return;
-  var activeClose = null;
-  var FOCUSABLE = '[autofocus],a[href],button:not([disabled]),input:not([disabled]),' +
-    'select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  var FOCUSABLE = '[autofocus],a[href],:is(button,input,select,textarea):not([disabled]),[tabindex]:not([tabindex="-1"])';
 
   Corn.define('popover', '[data-corn-popover]', function (btn) {
     var id = btn.getAttribute('aria-controls') || btn.getAttribute('data-corn-popover');
@@ -1266,41 +1075,16 @@ if (hasDOM) {
       pop.setAttribute('popover', 'manual');
       pop.removeAttribute('hidden');
       pop.setAttribute('data-popover', '');
-    } else {
-      pop.hidden = true;
-    }
+    } else pop.hidden = true;
 
     function isOpen() { return canPopover ? pop.matches(':popover-open') : !pop.hidden; }
     function place() { Corn._place(btn, pop, 8, 8); }
-    function onReflow(e) {
-      if (e && e.target && e.target.nodeType === 1 && pop.contains(e.target)) return;
-      if (!btn.isConnected) { close(false); return; }
-      var r = btn.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) {
-        close(false); return;
-      }
-      if (canPopover) place();
-    }
-    function outside(e) {
-      if (!pop.contains(e.target) && !btn.contains(e.target)) close(false);
-    }
-    function onDocKey(e) {
-      if (e.key !== 'Escape' || e.defaultPrevented || !isOpen()) return;
-      e.preventDefault();
-      e.stopPropagation();
-      close(pop.contains(document.activeElement) || btn.contains(document.activeElement));
-    }
-    function watch(on) {
-      var fn = on ? 'addEventListener' : 'removeEventListener';
-      window[fn]('resize', onReflow);
-      document[fn]('scroll', onReflow, true);
-      document[fn]('pointerdown', outside, true);
-      document[fn]('keydown', onDocKey, true);
-    }
+    var entry = { el: pop, trigger: btn, close: close, place: canPopover ? place : null };
+
     function open() {
-      if (activeClose && activeClose !== close) activeClose(false);
-      activeClose = close;
-      if (canPopover) { pop.showPopover(); place(); } else { pop.hidden = false; }
+      if (isOpen()) return;
+      Corn._overlays.open(entry);
+      if (canPopover) { pop.showPopover(); place(); } else pop.hidden = false;
       btn.setAttribute('aria-expanded', 'true');
       var target = pop.querySelector(FOCUSABLE);
       if (target) target.focus({ preventScroll: true });
@@ -1308,33 +1092,27 @@ if (hasDOM) {
         if (!pop.hasAttribute('tabindex')) pop.setAttribute('tabindex', '-1');
         pop.focus({ preventScroll: true });
       }
-      watch(true);
     }
     function close(refocus) {
-      if (!isOpen()) return;
-      if (activeClose === close) activeClose = null;
+      if (!isOpen()) { Corn._overlays.close(entry); return; }
       if (canPopover) pop.hidePopover(); else pop.hidden = true;
+      Corn._overlays.close(entry);
       btn.setAttribute('aria-expanded', 'false');
-      watch(false);
       if (refocus && btn.isConnected) btn.focus();
       Corn.emit(pop, 'close', { value: '' });
     }
     function onBtnClick() { if (isOpen()) close(true); else open(); }
-    function onPopClick(e) {
-      if (e.target.closest('[data-corn-popover-close]')) close(true);
-    }
+    function onPopClick(e) { if (e.target.closest('[data-corn-popover-close]')) close(true); }
     function onToggle(e) {
       if (e.newState !== 'closed') return;
-      if (activeClose === close) activeClose = null;
+      Corn._overlays.close(entry);
       btn.setAttribute('aria-expanded', 'false');
-      watch(false);
     }
     btn.addEventListener('click', onBtnClick);
     pop.addEventListener('click', onPopClick);
     pop.addEventListener('toggle', onToggle);
     return function () {
       close(false);
-      watch(false);
       btn.removeEventListener('click', onBtnClick);
       pop.removeEventListener('click', onPopClick);
       pop.removeEventListener('toggle', onToggle);
