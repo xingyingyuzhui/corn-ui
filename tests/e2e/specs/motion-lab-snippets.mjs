@@ -83,4 +83,40 @@ export default async function labSnippets({ browser, base, report }) {
     if (process.env.CORN_SCREENSHOTS === '1') await page.screenshot({ path: '/tmp/corn-motion-snippet-type.png' });
     await ctx.close();
   }
+
+  // Corn.setTheme / data-corn-motion sync with topbar toggles + localStorage
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await ctx.newPage();
+    await page.goto(`${base}foundations/motion.html`);
+    await page.locator('[data-corn-set-theme="dark"]').click();
+    await page.waitForTimeout(120);
+    const darkState = await page.evaluate(() => ({
+      attr: document.documentElement.getAttribute('data-corn-theme'),
+      pressed: document.querySelector('[data-site-toggle="theme"]').getAttribute('aria-pressed'),
+      stored: localStorage.getItem('corn-theme')
+    }));
+    report.check('motion: Corn.setTheme(dark) syncs nav aria-pressed + localStorage',
+      darkState.attr === 'dark' && darkState.pressed === 'true' && darkState.stored === 'dark',
+      JSON.stringify(darkState));
+
+    await page.reload();
+    await page.waitForTimeout(120);
+    const reloaded = await page.evaluate(() => ({
+      attr: document.documentElement.getAttribute('data-corn-theme'),
+      pressed: document.querySelector('[data-site-toggle="theme"]').getAttribute('aria-pressed')
+    }));
+    report.check('motion: theme persists after reload',
+      reloaded.attr === 'dark' && reloaded.pressed === 'true', JSON.stringify(reloaded));
+
+    await page.evaluate(() => document.documentElement.setAttribute('data-corn-motion', 'reduce'));
+    await page.waitForTimeout(80);
+    const motState = await page.evaluate(() => ({
+      pressed: document.querySelector('[data-site-toggle="motion"]').getAttribute('aria-pressed'),
+      stored: localStorage.getItem('corn-motion')
+    }));
+    report.check('motion: data-corn-motion mutation syncs nav + localStorage',
+      motState.pressed === 'true' && motState.stored === 'reduce', JSON.stringify(motState));
+    await ctx.close();
+  }
 }

@@ -20,7 +20,7 @@
   <h2 class="demo-label">Brand · 玉米田</h2>
   {{@swatches maize maize-hover maize-soft maize-deep husk husk-deep sage celadon}}
   <h2 class="demo-label">Semantic · 语义</h2>
-  {{@swatches danger alert control-line ondark-control-line}}
+  {{@swatches danger alert alert-text control-line ondark-control-line}}
 </section>
 <section class="corn-shell site-section">
   <span class="corn-eyebrow" data-reveal>Themes</span>
@@ -41,3 +41,79 @@
     <li><strong>禁止：</strong>暖米/奶油/桃粉/橘棕底色；大面积纯黑纯白；彩色渐变底。</li>
   </ul>
 </section>
+<section class="corn-shell site-section" id="theme-studio" data-theme-studio>
+  <span class="corn-eyebrow" data-reveal>Theme Studio</span>
+  <div class="ts-head" data-reveal>
+    <h2 class="corn-h3 section-title" style="margin:0">在线主题定制器</h2>
+    <div class="ts-head-actions">
+      <div class="ts-surface" role="group" aria-label="预览背景">
+        <button type="button" class="ts-surface-btn" data-ts-surface="light" aria-pressed="true">浅色预览</button>
+        <button type="button" class="ts-surface-btn" data-ts-surface="dark" aria-pressed="false">深色 (.corn-dark)</button>
+      </div>
+      <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-ts-reset>恢复默认</button>
+    </div>
+  </div>
+  <div class="corn-card ts-card" data-reveal>
+    <div class="ts-grid">
+      <div class="ts-controls">
+        <div class="ts-field">
+          <label class="ts-field-head" for="ts-maize"><span>主强调色</span><code class="corn-mono">--corn-maize</code></label>
+          <div class="ts-color-row">
+            <input id="ts-maize" type="color" value="#f2c84b" aria-label="选择主强调色">
+            <input id="ts-maize-hex" type="text" value="#f2c84b" maxlength="7" aria-label="主强调色十六进制值">
+          </div>
+          <div class="ts-presets">
+            <button type="button" class="ts-preset" data-ts-preset="maize" data-ts-value="#f2c84b"><i style="--swatch:#f2c84b" aria-hidden="true"></i>玉米黄</button>
+            <button type="button" class="ts-preset" data-ts-preset="maize" data-ts-value="#e5a93c"><i style="--swatch:#e5a93c" aria-hidden="true"></i>稻穗金</button>
+            <button type="button" class="ts-preset" data-ts-preset="maize" data-ts-value="#f6d55c"><i style="--swatch:#f6d55c" aria-hidden="true"></i>嫩玉米</button>
+          </div>
+        </div>
+        <div class="ts-field">
+          <label class="ts-field-head" for="ts-husk"><span>品牌绿</span><code class="corn-mono">--corn-husk</code></label>
+          <div class="ts-color-row">
+            <input id="ts-husk" type="color" value="#4d6847" aria-label="选择品牌绿">
+            <input id="ts-husk-hex" type="text" value="#4d6847" maxlength="7" aria-label="品牌绿十六进制值">
+          </div>
+          <div class="ts-presets">
+            <button type="button" class="ts-preset" data-ts-preset="husk" data-ts-value="#4d6847"><i style="--swatch:#4d6847" aria-hidden="true"></i>苞叶绿</button>
+            <button type="button" class="ts-preset" data-ts-preset="husk" data-ts-value="#2f5d50"><i style="--swatch:#2f5d50" aria-hidden="true"></i>苍松青</button>
+            <button type="button" class="ts-preset" data-ts-preset="husk" data-ts-value="#355c7d"><i style="--swatch:#355c7d" aria-hidden="true"></i>靛青</button>
+          </div>
+        </div>
+        <label class="ts-field" for="ts-radius">
+          <span class="ts-field-head"><span>基础圆角 <code class="corn-mono">--corn-radius-md</code></span><output class="corn-mono" data-ts-radius-out>4px</output></span>
+          <input id="ts-radius" class="ts-range" type="range" min="0" max="16" step="1" value="4">
+        </label>
+        <div class="ts-contrast" data-ts-contrast aria-live="polite"></div>
+      </div>
+      <div class="ts-output">
+        <div class="ts-preview" data-ts-preview>
+          <div class="ts-preview-row">
+            <button type="button" class="corn-btn corn-btn-maize corn-btn-sm">立即发布</button>
+            <button type="button" class="corn-btn corn-btn-husk corn-btn-sm">同步苞叶</button>
+            <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm">取消</button>
+          </div>
+          <div class="ts-preview-row">
+            <span class="corn-tag corn-tag-accent">主强调</span>
+            <span class="corn-tag corn-tag-brand corn-tag-dot">运行中</span>
+            <input type="text" class="corn-input" value="东坡 7 号地" aria-label="预览输入框" style="max-width:220px;height:38px">
+          </div>
+          <article class="corn-card corn-card-pad ts-preview-card">
+            <span class="corn-eyebrow">Live Preview</span>
+            <h3 class="corn-h3">实时主题预览卡片</h3>
+            <p class="corn-card-desc">调整左侧配色与圆角，组件表面、按钮与标签同步响应。</p>
+          </article>
+        </div>
+        <div class="ts-code-box">
+          <div class="ts-code-head">
+            <span class="corn-mono">theme-override.css</span>
+            <button type="button" class="corn-btn corn-btn-maize corn-btn-sm" data-ts-copy>复制 CSS</button>
+          </div>
+          <pre class="ts-code"><code data-ts-code></code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<link rel="stylesheet" href="{{ROOT}}assets/css/theme-studio.css">
+<script src="{{ROOT}}assets/js/theme-studio.js" defer></script>

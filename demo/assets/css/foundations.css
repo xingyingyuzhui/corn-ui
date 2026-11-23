@@ -18,22 +18,52 @@
 .swatch-hex { font-size: 0.6875rem; color: var(--corn-fg-muted); }
 .swatch-copy {
   justify-self: start;
-  padding: 2px 0;
-  border: 0;
-  background: none;
-  color: var(--corn-fg-subtle);
-  font: 0.6875rem var(--corn-sans);
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--corn-border);
+  border-radius: var(--corn-radius-sm);
+  background: var(--corn-surface);
+  color: var(--corn-fg-muted);
+  font: 500 0.75rem var(--corn-sans);
   cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-underline-offset: 3px;
-  transition: color var(--corn-dur) var(--corn-ease), text-decoration-color var(--corn-dur) var(--corn-ease);
+  transition: color var(--corn-dur) var(--corn-ease), border-color var(--corn-dur) var(--corn-ease),
+    background-color var(--corn-dur) var(--corn-ease);
 }
-.swatch-copy:hover { color: var(--corn-fg); text-decoration-color: var(--corn-accent); }
-.swatch-copy[data-state="ok"] { color: var(--corn-brand-text); }
-.swatch-copy[data-state="error"] { color: var(--corn-danger-text); }
+.swatch-copy:hover { color: var(--corn-fg); border-color: var(--corn-accent-text); background: var(--corn-surface-raised); }
+.swatch-copy[data-state="ok"] { color: var(--corn-brand-text); border-color: var(--corn-brand-text); }
+.swatch-copy[data-state="error"] { color: var(--corn-danger-text); border-color: var(--corn-danger-border); }
+@media (max-width: 640px) {
+  .swatch-copy { min-height: 40px; padding: 6px 12px; }
+}
 
 .theme-table td { white-space: nowrap; }
+.theme-var { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.theme-copy {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--corn-border);
+  border-radius: var(--corn-radius-xs);
+  background: var(--corn-surface);
+  color: var(--corn-fg-muted);
+  font: 500 0.6875rem var(--corn-sans);
+  cursor: pointer;
+  transition: color var(--corn-dur) var(--corn-ease), border-color var(--corn-dur) var(--corn-ease);
+}
+.theme-copy:hover { color: var(--corn-fg); border-color: var(--corn-accent-text); }
+.theme-copy[data-state="ok"] { color: var(--corn-brand-text); border-color: var(--corn-brand-text); }
+.theme-ratio {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 6px;
+  border-radius: var(--corn-radius-xs);
+  background: var(--corn-surface);
+  color: var(--corn-fg-muted);
+  font-size: 0.6875rem;
+}
 .theme-chip {
   display: inline-block;
   width: 18px;

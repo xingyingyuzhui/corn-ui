@@ -1,4 +1,5 @@
-/* Anchored code popover. Positioned by code-pop.js (flips / clamps to viewport). */
+/* Anchored code popover (desktop) & 75svh Bottom Sheet (<=640px). */
+.code-pop-backdrop { display: none; }
 .code-pop {
   position: fixed;
   z-index: 500;
@@ -25,13 +26,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px 10px 18px;
+  padding: 8px 10px 6px 18px;
 }
 .code-pop-close {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
   border: 0;
   border-radius: var(--corn-radius-sm);
   background: transparent;
@@ -44,7 +47,7 @@
 .code-pop-tabs { display: flex; gap: 2px; padding: 0 14px; border-bottom: 1px solid var(--corn-border); }
 .code-pop-tab {
   position: relative;
-  height: 34px;
+  height: 36px;
   padding: 0 12px;
   border: 0;
   background: none;
@@ -98,16 +101,47 @@
 
 .code-pop-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 10px;
   padding: 10px 14px 12px 18px;
   border-top: 1px solid var(--corn-border);
 }
-.code-pop-meta { flex: 1; font-size: 0.6875rem; color: var(--corn-fg-subtle); }
+.code-pop-meta { flex: 1; min-width: 80px; font-size: 0.6875rem; color: var(--corn-fg-subtle); }
 .code-pop-status { font-size: 0.75rem; color: var(--corn-fg-muted); }
 .code-pop-status[data-tone="ok"] { color: var(--corn-brand-text); }
 .code-pop-status[data-tone="error"] { color: var(--corn-danger-text); }
 .code-pop-status:not(:empty) { animation: corn-fade-up var(--corn-dur) var(--corn-ease-out); }
+.code-pop-preview[hidden] { display: none; }
 .code-pop-copy { min-width: 104px; }
 .code-pop-copy[data-state="ok"] { --_bg: var(--corn-brand); --_fg: var(--corn-brand-fg); --_hover: var(--corn-brand); }
 .code-pop-copy[data-state="ok"] .code-pop-copy-label { animation: corn-pop-in var(--corn-dur) var(--corn-ease-out); }
+
+@media (max-width: 640px) {
+  .code-pop-backdrop:not([hidden]) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 499;
+    background: var(--corn-overlay);
+  }
+  .code-pop {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 75svh;
+    max-height: 75svh;
+    border-inline: 0;
+    border-bottom: 0;
+    border-radius: var(--corn-radius-lg) var(--corn-radius-lg) 0 0;
+    transform-origin: bottom center;
+  }
+  .code-pop-head { padding: 8px 10px 6px 16px; }
+  .code-pop-tabs { overflow-x: auto; padding: 0 12px; }
+  .code-pop-tab { flex: none; }
+  .code-pop-foot {
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+}

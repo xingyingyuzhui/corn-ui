@@ -27,12 +27,44 @@
   padding: 0 14px;
 }
 .comp-filter-field input {
-  width: min(320px, 70vw);
+  width: min(320px, 78vw);
 }
 .comp-filter-field input:focus-visible,
 .comp-filter-field select:focus-visible {
   outline: 2px solid var(--corn-fg);
   outline-offset: 2px;
+}
+.comp-filter-modes {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 4px;
+  gap: 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--corn-control-border);
+  border-radius: var(--corn-radius-sm, 10px);
+  background: var(--corn-surface);
+}
+.comp-mode-btn {
+  height: 100%;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--corn-radius-xs);
+  background: transparent;
+  color: var(--corn-fg-muted);
+  font: 500 0.8125rem var(--corn-sans);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--corn-dur) var(--corn-ease), color var(--corn-dur) var(--corn-ease);
+}
+.comp-mode-btn:hover { color: var(--corn-fg); }
+.comp-mode-btn[aria-pressed="true"] {
+  background: var(--corn-solid-bg);
+  color: var(--corn-solid-fg);
+}
+.comp-mode-btn:focus-visible {
+  outline: 2px solid var(--corn-focus);
+  outline-offset: 1px;
 }
 .comp-filter-form .corn-btn {
   height: 48px;

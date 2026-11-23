@@ -168,6 +168,7 @@
 .home-repo-link { margin-top: 6px; font-size: 0.875rem; }
 .home-start-panels { display: grid; gap: 14px; min-width: 0; }
 .home-start .corn-code-card { min-width: 0; border-color: var(--corn-border-strong, var(--corn-border)); }
+.home-code-actions { display: inline-flex; align-items: center; gap: 6px; }
 .home-copy-btn {
   display: inline-flex;
   align-items: center;

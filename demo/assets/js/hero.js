@@ -66,6 +66,21 @@
       cobs.push({ el: cob, kernels: kernels });
 
       if (!calm) kernels.forEach(function (k) { k.classList.add('corn-wave'); });
+      var cobStatus = cob.parentElement && cob.parentElement.querySelector('.cob-status');
+      var cobDefault = cobStatus ? cobStatus.textContent : '';
+      if (cobStatus && cob.classList.contains('cob-components')) {
+        var previewLabel = function (e) {
+          var k = e.target.closest('.cob-k-label[data-cob-label]');
+          if (k && cob.contains(k)) cobStatus.textContent = k.getAttribute('data-cob-label');
+        };
+        var restoreLabel = function () { cobStatus.textContent = cobDefault; };
+        cob.addEventListener('pointerover', previewLabel);
+        cob.addEventListener('focusin', previewLabel);
+        cob.addEventListener('pointerleave', restoreLabel);
+        cob.addEventListener('focusout', function (e) {
+          if (!cob.contains(e.relatedTarget)) restoreLabel();
+        });
+      }
       cob.addEventListener('click', function (e) {
         var k = e.target.closest('i, .cob-k');
         if (!k || !cob.contains(k)) return;

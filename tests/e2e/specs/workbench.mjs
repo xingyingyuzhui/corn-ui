@@ -1,4 +1,5 @@
 import { docsNav } from './workbench-docs.mjs';
+import { uxExtras } from './workbench-extra.mjs';
 // Workbench regressions: component directory <search> filtering and the
 // button parameter pilot (preview, serialization, escaping, copy).
 import { openFixture, fixturePage, contrast } from '../lib.mjs';
@@ -264,6 +265,7 @@ export default async function workbench({ browser, base, report }) {
   }
 
   await docsNav({ browser, base, report, errors }); // mobile docs <details> nav
+  await uxExtras({ browser, base, report, errors }); // multi-component wb, dir URL, Theme Studio
 
   report.check('workbench: no page errors', errors.length === 0, errors.join('|'));
 }

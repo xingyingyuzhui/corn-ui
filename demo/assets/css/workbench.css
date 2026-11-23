@@ -1,14 +1,49 @@
-/* Button workbench: parameter fieldset + live preview + current HTML. */
+/* Generic component workbench: controls + light/dark stage + highlighted HTML. */
 .wb {
-  margin: 32px 0;
-  padding: 28px;
+  margin: 28px 0 0;
+  padding: 24px 28px;
+  scroll-margin-top: 80px;
 }
-.wb-head { margin-block-end: 18px; }
+.wb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: 18px;
+}
 .wb-head .corn-h3 { margin: 0; }
+.wb-surface {
+  display: inline-flex;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--corn-border);
+  border-radius: var(--corn-radius-sm);
+  background: var(--corn-surface);
+}
+.wb-surface-btn {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--corn-radius-xs);
+  background: transparent;
+  color: var(--corn-fg-muted);
+  font: 500 0.75rem var(--corn-sans);
+  cursor: pointer;
+  transition: background-color var(--corn-dur) var(--corn-ease), color var(--corn-dur) var(--corn-ease);
+}
+.wb-surface-btn:hover:not(:disabled) { color: var(--corn-fg); }
+.wb-surface-btn[aria-pressed="true"] {
+  background: var(--corn-surface-raised);
+  color: var(--corn-fg);
+  box-shadow: var(--corn-shadow-sm);
+}
+.wb-surface-btn:disabled { opacity: 0.55; cursor: default; }
+
 .wb-grid {
   display: grid;
-  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
-  gap: 28px;
+  grid-template-columns: minmax(220px, 290px) minmax(0, 1fr);
+  gap: 24px;
 }
 .wb-params {
   display: grid;
@@ -21,15 +56,24 @@
 }
 .wb-params legend { padding: 0 6px; }
 .wb-params:disabled { opacity: 0.55; }
+.wb-fields { display: grid; gap: 12px; }
 .wb-field {
   display: grid;
   gap: 6px;
   font-size: 0.8125rem;
   color: var(--corn-fg-muted);
 }
+.wb-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .wb-field select,
-.wb-field input {
-  height: 48px;
+.wb-field input[type="text"] {
+  height: 44px;
+  width: 100%;
+  box-sizing: border-box;
   font: inherit;
   font-size: 16px;
   color: var(--corn-fg);
@@ -38,11 +82,19 @@
   border-radius: var(--corn-radius-sm, 10px);
   padding: 0 12px;
 }
+.wb-field input[type="range"] {
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  accent-color: var(--corn-accent-text);
+  cursor: pointer;
+}
 .wb-field select:focus-visible,
 .wb-field input:focus-visible {
   outline: 2px solid var(--corn-fg);
   outline-offset: 2px;
 }
+
 .wb-preview {
   display: grid;
   gap: 16px;
@@ -53,34 +105,49 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  min-height: 140px;
-  padding: 16px;
+  min-height: 148px;
+  padding: 20px;
   overflow-x: auto;
-  border: 1px dashed var(--corn-border);
+  border: 1px dashed var(--corn-border-strong);
   border-radius: var(--corn-radius-sm, 10px);
+  background: var(--corn-bg);
+  transition: background-color var(--corn-dur) var(--corn-ease), border-color var(--corn-dur) var(--corn-ease);
 }
-.wb-stage > .corn-btn {
-  flex-shrink: 0;
-  margin-inline: auto; /* centered when it fits, left-start scroll when wider */
+.wb-stage-dark {
+  border-style: solid;
+  border-color: var(--corn-border-strong);
 }
+.wb-stage > * { margin-inline: auto; }
+.wb-stage > .corn-btn { flex-shrink: 0; }
+.wb-stage > :is(.corn-alert, .corn-progress, .corn-card, .corn-panel, .corn-well) {
+  width: min(460px, 100%);
+}
+
 .wb-code {
   margin: 0;
   padding: 14px 16px;
   overflow-x: auto;
   font-size: 0.8125rem;
-  line-height: 1.6;
-  background: var(--corn-surface);
+  line-height: 1.65;
+  background: var(--corn-code-bg);
+  color: var(--corn-code-fg);
   border: 1px solid var(--corn-border);
   border-radius: var(--corn-radius-sm, 10px);
   white-space: pre;
 }
+.wb-code .tk-c { color: var(--corn-ondark-subtle); font-style: italic; }
+.wb-code .tk-t { color: var(--corn-maize-soft); }
+.wb-code .tk-a { color: var(--corn-celadon); }
+.wb-code .tk-s { color: var(--corn-ondark-muted); }
+.wb-code .tk-k { color: var(--corn-maize); }
+
 .wb-actions {
   display: flex;
   align-items: center;
   gap: 12px;
   justify-self: start;
 }
-.wb-note { /* sr-only polite output */
+.wb-note {
   position: absolute;
   width: 1px;
   height: 1px;
