@@ -1,0 +1,12 @@
+{
+  "title": "抽屉 Drawer",
+  "summary": "基于原生 dialog.showModal() 的侧边/底部抽屉（Sheet）：支持 right / left / bottom 方向、Top Layer 顶层、拖选遮罩防误关与关闭后焦点回归。",
+  "group": "overlay",
+  "order": 4,
+  "rules": [
+    "用于不打断主视图上下文的详情查看、筛选面板或较长表单；简单二选一确认优先用 Dialog。",
+    "通过 data-side=\"right|left|bottom\" 指定滑出方向，默认右侧；移动端底部操作面板可用 bottom。",
+    "data-backdrop-close 仅用于无未保存输入的抽屉；含表单编辑时避免点遮罩直接丢弃输入。"
+  ],
+  "usage": "打开：按钮 data-corn-drawer-open=\"抽屉 id\"；关闭：抽屉内按钮 data-corn-drawer-close、Esc、点遮罩（需 data-backdrop-close）或调用 Corn.closeDrawer(el, value)。关闭时触发 corn:close。"
+}

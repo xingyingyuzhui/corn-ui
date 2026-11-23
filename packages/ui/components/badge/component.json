@@ -1,0 +1,11 @@
+{
+  "title": "角标 Badge",
+  "summary": "独立的数字/状态角标与附着在按钮/头像右上角的锚定角标（corn-badge-anchor + corn-badge-dot）。",
+  "group": "display",
+  "order": 8,
+  "rules": [
+    "角标用于轻量计数或未读红点；状态分类文本仍使用 Tag。",
+    "锚定角标套在 .corn-badge-anchor 容器内，并确保宿主按钮的 aria-label 包含未读数量。",
+    "超过 99 时收敛为 99+，避免角标过宽遮挡宿主图标。"
+  ]
+}

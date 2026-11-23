@@ -44,6 +44,21 @@
 .corn-toast[data-leaving] { animation: corn-toast-out var(--corn-dur) var(--corn-ease-in) forwards; }
 .corn-toast-title { margin: 0; font-weight: 600; }
 .corn-toast-body { grid-column: 1; margin: 0; color: var(--corn-fg-muted); }
+.corn-toast-action {
+  grid-column: 1;
+  justify-self: start;
+  margin-top: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--corn-control-border);
+  border-radius: var(--corn-radius-xs);
+  background: transparent;
+  color: var(--corn-fg);
+  font: 500 0.75rem/1 var(--corn-sans);
+  cursor: pointer;
+  transition: border-color var(--corn-dur-fast) var(--corn-ease), background-color var(--corn-dur-fast) var(--corn-ease);
+}
+.corn-toast-action:hover { border-color: var(--corn-fg); background: var(--corn-surface-hover); }
 .corn-toast-close {
   grid-column: 2;
   grid-row: 1;

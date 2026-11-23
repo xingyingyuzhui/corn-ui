@@ -23,6 +23,8 @@
       list.classList.toggle('is-instant', !!instant || first);
       list.style.setProperty('--_x', item.offsetLeft + 'px');
       list.style.setProperty('--_w', item.offsetWidth + 'px');
+      list.style.setProperty('--_y', item.offsetTop + 'px');
+      list.style.setProperty('--_h', item.offsetHeight + 'px');
     }
     var ro = null;
     function onResize() { sync(true); }
@@ -40,11 +42,13 @@
     return { sync: sync, destroy: destroy };
   }
 
-  function arrowNav(items, e) {
+  function arrowNav(items, e, vertical) {
     if (!items.length) return null;
     var i = items.indexOf(document.activeElement);
     if (i < 0) return null;
-    var map = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: items.length - 1 };
+    var map = vertical
+      ? { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }
+      : { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: items.length - 1 };
     if (!(e.key in map)) return null;
     e.preventDefault();
     return items[(map[e.key] + items.length) % items.length];
@@ -105,6 +109,9 @@
         if (panels[j]) panels[j].hidden = !on;
       });
       if (focus) target.focus();
+      if (!silent && target.scrollIntoView && (list.scrollWidth > list.clientWidth || list.scrollHeight > list.clientHeight)) {
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
       tracker.sync(silent);
       if (!silent) Corn.emit(root, 'change', { index: i, value: target.textContent.trim() });
     }
@@ -117,7 +124,7 @@
       if (tab && list.contains(tab) && !isDisabled(tab)) select(tab, false, false);
     }
     function onKeyDown(e) {
-      var next = arrowNav(enabled(), e);
+      var next = arrowNav(enabled(), e, list.getAttribute('aria-orientation') === 'vertical');
       if (next) select(next, true, false);
     }
     list.addEventListener('click', onClick);
@@ -145,7 +152,14 @@
       var items = getItems();
       var i = items.indexOf(target);
       if (i < 0) return;
-      items.forEach(function (b, j) { b.setAttribute('aria-pressed', String(j === i)); });
+      items.forEach(function (b, j) {
+        var on = j === i;
+        b.setAttribute('aria-pressed', String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+      if (!silent && target.scrollIntoView && list.scrollWidth > list.clientWidth) {
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
       tracker.sync(silent);
       if (!silent) Corn.emit(list, 'change', { index: i, value: target.value || target.textContent.trim() });
     }
@@ -158,7 +172,7 @@
       if (btn && list.contains(btn) && !isDisabled(btn)) select(btn, false);
     }
     function onKeyDown(e) {
-      var next = arrowNav(enabled(), e);
+      var next = arrowNav(enabled(), e, list.getAttribute('aria-orientation') === 'vertical');
       if (next) { next.focus(); select(next, false); }
     }
     list.addEventListener('click', onClick);

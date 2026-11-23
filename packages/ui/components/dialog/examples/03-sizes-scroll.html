@@ -1,0 +1,38 @@
+<!-- @example {"title": "尺寸与长内容内部滚动", "note": "提供 sm / md / lg / full 尺寸；长内容仅 corn-dialog-body 滚动，底栏始终留在视口内，打开时锁定背景滚动。", "js": true} -->
+<div class="corn-cluster">
+  <button type="button" class="corn-btn corn-btn-soft corn-btn-sm" data-corn-dialog-open="dlg-sm">小号 sm</button>
+  <button type="button" class="corn-btn corn-btn-soft corn-btn-sm" data-corn-dialog-open="dlg-lg">大号 lg（长内容）</button>
+  <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-corn-dialog-open="dlg-full">全幅 full</button>
+</div>
+<dialog class="corn-dialog corn-dialog-sm" id="dlg-sm" aria-labelledby="dlg-sm-t" data-backdrop-close>
+  <div class="corn-dialog-body">
+    <h2 class="corn-h3" id="dlg-sm-t">导出摘要</h2>
+    <p>紧凑确认框，最大宽 360px。</p>
+  </div>
+  <div class="corn-dialog-foot">
+    <button type="button" class="corn-btn corn-btn-ink corn-btn-sm" data-corn-dialog-close="ok">好的</button>
+  </div>
+</dialog>
+<dialog class="corn-dialog corn-dialog-lg" id="dlg-lg" aria-labelledby="dlg-lg-t" data-backdrop-close>
+  <div class="corn-dialog-body">
+    <h2 class="corn-h3" id="dlg-lg-t">田间巡检记录（长内容）</h2>
+    <p>第 1 条：东坡 7 号土壤湿度 31%，灌溉系统正常。</p>
+    <p>第 2 条：河湾 2 号完成追肥，待三天后复测叶绿素。</p>
+    <p>第 3 条：北岭 3 号泵站压力波动，已派巡检员核查。</p>
+    <p>第 4 条：气象站预报明晨微风，无需开启防霜风机。</p>
+    <p>第 5 条：田间传感器电量均高于 75%。</p>
+  </div>
+  <div class="corn-dialog-foot">
+    <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-corn-dialog-close="cancel">关闭</button>
+    <button type="button" class="corn-btn corn-btn-ink corn-btn-sm" data-corn-dialog-close="confirm">确认已阅</button>
+  </div>
+</dialog>
+<dialog class="corn-dialog corn-dialog-full" id="dlg-full" aria-labelledby="dlg-full-t" data-backdrop-close>
+  <div class="corn-dialog-body">
+    <h2 class="corn-h3" id="dlg-full-t">全幅对比视图</h2>
+    <p>适合多列数据或报表对比。</p>
+  </div>
+  <div class="corn-dialog-foot">
+    <button type="button" class="corn-btn corn-btn-ink corn-btn-sm" data-corn-dialog-close="close">退出全幅</button>
+  </div>
+</dialog>

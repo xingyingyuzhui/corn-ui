@@ -1,6 +1,8 @@
-<!-- @example {"title": "脚本调用", "note": "Corn.toast() 返回 { close }，适合异步任务完成后提示。", "js": true} -->
+<!-- @example {"title": "脚本调用、常驻与撤销动作", "note": "Corn.toast() 支持 duration: 0 常驻不自动消失，以及 action: { label, onClick } 操作按钮。", "js": true} -->
 <div class="corn-cluster">
   <button type="button" class="corn-btn corn-btn-maize" id="toast-api">开始同步</button>
+  <button type="button" class="corn-btn corn-btn-soft" id="toast-undo">归档地块（带撤销）</button>
+  <button type="button" class="corn-btn corn-btn-ghost" id="toast-sticky">常驻通知</button>
 </div>
 <script>
   document.getElementById('toast-api').addEventListener('click', function () {
@@ -10,5 +12,16 @@
       btn.setAttribute('aria-busy', 'false');
       window.Corn.toast({ title: '同步完成', message: '12 个地块，用时 1.4 秒。', tone: 'brand' });
     }, 1400);
+  });
+  document.getElementById('toast-undo').addEventListener('click', function () {
+    window.Corn.toast({
+      title: '已归档东坡 7 号',
+      message: '可在 30 天内恢复。',
+      tone: 'accent',
+      action: { label: '撤销', onClick: function () { window.Corn.toast({ title: '已撤销归档', tone: 'brand' }); } }
+    });
+  });
+  document.getElementById('toast-sticky').addEventListener('click', function () {
+    window.Corn.toast({ title: '固件升级就绪', message: '请手动确认后关闭此通知。', duration: 0 });
   });
 </script>

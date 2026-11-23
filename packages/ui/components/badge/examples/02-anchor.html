@@ -1,0 +1,20 @@
+<!-- @example {"title": "锚定角标（按钮与头像）", "note": "用 corn-badge-anchor 包裹宿主元素，数字角标或 corn-badge-dot 自动贴合右上角并带背景描边。"} -->
+<div class="corn-cluster corn-gap-lg">
+  <span class="corn-badge-anchor">
+    <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" aria-label="告警中心（3 条未读）">告警中心</button>
+    <span class="corn-badge corn-badge-danger" aria-hidden="true">3</span>
+  </span>
+  <span class="corn-badge-anchor">
+    <button type="button" class="corn-btn-icon" aria-label="站内通知（有未读）">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M8 2a4 4 0 0 0-4 4v2.6L2.8 10.5c-.2.3 0 .8.4.8h9.6c.4 0 .6-.5.4-.8L12 8.6V6a4 4 0 0 0-4-4Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M6.5 13a1.5 1.5 0 0 0 3 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <span class="corn-badge-dot" aria-hidden="true"></span>
+  </span>
+  <span class="corn-badge-anchor">
+    <span class="corn-avatar corn-avatar-brand" aria-label="苏禾（2 条待办）">苏</span>
+    <span class="corn-badge corn-badge-accent" aria-hidden="true">2</span>
+  </span>
+</div>

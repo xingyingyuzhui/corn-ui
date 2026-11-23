@@ -1,0 +1,11 @@
+{
+  "title": "面包屑 Breadcrumb",
+  "summary": "展示当前页面在站点层级中的位置；用 aria-current=\"page\" 高亮当前页，窄屏自动折行不溢出。",
+  "group": "structure",
+  "order": 4,
+  "rules": [
+    "外层使用 <nav class=\"corn-breadcrumb\" aria-label=\"面包屑导航\"> 与有序列表 <ol>。",
+    "当前页必须标记 aria-current=\"page\"，且不再提供可跳转链接。",
+    "层级建议控制在 2–5 级；可通过 --corn-crumb-sep 自定义分隔符。"
+  ]
+}

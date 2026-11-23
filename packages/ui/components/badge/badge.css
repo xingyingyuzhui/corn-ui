@@ -1,0 +1,58 @@
+/* Badge: standalone count/status pill and anchored corner badge or dot. */
+.corn-badge {
+  --_bg: var(--corn-solid-bg);
+  --_fg: var(--corn-solid-fg);
+  --_bd: transparent;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--_bd);
+  border-radius: 999px;
+  background: var(--_bg);
+  color: var(--_fg);
+  font-family: var(--corn-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.corn-badge-accent,
+.corn-badge-maize { --_bg: var(--corn-accent); --_fg: var(--corn-accent-fg); }
+.corn-badge-brand,
+.corn-badge-husk { --_bg: var(--corn-brand); --_fg: var(--corn-brand-fg); }
+.corn-badge-danger { --_bg: var(--corn-danger); --_fg: var(--corn-paper); }
+.corn-badge-soft { --_bg: var(--corn-surface); --_fg: var(--corn-fg-muted); --_bd: var(--corn-border); }
+
+.corn-badge-dot {
+  display: inline-block;
+  min-width: 8px;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--_bg, var(--corn-danger-border));
+}
+
+.corn-badge-anchor {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+.corn-badge-anchor > :is(.corn-badge, .corn-badge-dot) {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: translate(45%, -45%);
+  box-shadow: 0 0 0 2px var(--corn-bg);
+  pointer-events: none;
+}
+.corn-badge-anchor > .corn-badge-dot {
+  transform: translate(25%, -25%);
+}

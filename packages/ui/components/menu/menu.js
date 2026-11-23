@@ -7,6 +7,10 @@
   'use strict';
   if (!Corn || typeof document === 'undefined') return;
   var activeClose = null;
+  var ITEM_SEL = '[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]';
+  var ENABLED_SEL = '[role="menuitem"]:not([disabled]):not([aria-disabled="true"]),' +
+    '[role="menuitemcheckbox"]:not([disabled]):not([aria-disabled="true"]),' +
+    '[role="menuitemradio"]:not([disabled]):not([aria-disabled="true"])';
 
   Corn.define('menu', '[data-corn-menu]', function (btn) {
     var menu = document.getElementById(btn.getAttribute('aria-controls'));
@@ -35,32 +39,11 @@
       menu.hidden = true;
     }
 
-    function items() {
-      return [].slice.call(menu.querySelectorAll('[role="menuitem"]:not([disabled]):not([aria-disabled="true"])'));
-    }
+    var typeBuf = '', typeTimer = 0;
+    function items() { return [].slice.call(menu.querySelectorAll(ENABLED_SEL)); }
     function isOpen() { return canPopover ? menu.matches(':popover-open') : !menu.hidden; }
 
-    var GAP = 6, EDGE = 8;
-    function place() {
-      var r = btn.getBoundingClientRect();
-      menu.style.maxHeight = '';
-      var mw = menu.offsetWidth, mh = menu.offsetHeight;
-      var below = window.innerHeight - r.bottom - GAP - EDGE;
-      var above = r.top - GAP - EDGE;
-      var origin = mh <= below ? 'bottom' : (above > below ? 'top' : 'bottom');
-      var avail = origin === 'bottom' ? below : above;
-      menu.style.maxHeight = mh > avail ? Math.max(80, avail) + 'px' : '';
-      menu.style.overflowY = 'auto';
-      menu.style.maxWidth = (window.innerWidth - EDGE * 2) + 'px';
-      mw = menu.offsetWidth; var h = menu.offsetHeight;
-      var top = origin === 'bottom' ? r.bottom + GAP : r.top - GAP - h;
-      top = Math.min(Math.max(EDGE, top), Math.max(EDGE, window.innerHeight - h - EDGE));
-      var left = menu.getAttribute('data-align') === 'end' ? r.right - mw : r.left;
-      left = Math.min(Math.max(EDGE, left), Math.max(EDGE, window.innerWidth - mw - EDGE));
-      menu.style.top = top + 'px';
-      menu.style.left = left + 'px';
-      menu.style.setProperty('--corn-pop-origin', origin === 'bottom' ? 'top' : 'bottom');
-    }
+    function place() { Corn._place(btn, menu, 6, 8); }
     function onReflow(e) {
       if (e && e.target && e.target.nodeType === 1 && menu.contains(e.target)) return;
       if (!btn.isConnected) { close(false); return; }
@@ -107,6 +90,8 @@
       watch(true);
     }
     function close(refocus) {
+      clearTimeout(typeTimer);
+      typeBuf = '';
       if (!isOpen()) return;
       if (activeClose === close) activeClose = null;
       if (canPopover) menu.hidePopover(); else menu.hidden = true;
@@ -140,12 +125,37 @@
         close(true);
       } else if (e.key === 'Tab') {
         close(false);
+      } else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && list.length) {
+        var ch = e.key.toLowerCase();
+        clearTimeout(typeTimer);
+        typeBuf = typeBuf === ch ? ch : typeBuf + ch;
+        typeTimer = setTimeout(function () { typeBuf = ''; }, 500);
+        var start = typeBuf.length === 1 ? (i + 1) % list.length : Math.max(0, i);
+        for (var k = 0; k < list.length; k++) {
+          var cand = list[(start + k) % list.length];
+          if (cand.textContent.trim().toLowerCase().indexOf(typeBuf) === 0) {
+            e.preventDefault();
+            cand.focus();
+            break;
+          }
+        }
       }
     }
     function onMenuClick(e) {
-      var item = e.target.closest('[role="menuitem"]');
+      var item = e.target.closest(ITEM_SEL);
       if (!item || item.disabled || item.getAttribute('aria-disabled') === 'true') return;
-      Corn.emit(menu, 'select', { value: item.value || item.textContent.trim(), item: item });
+      var role = item.getAttribute('role');
+      if (role === 'menuitemcheckbox') {
+        item.setAttribute('aria-checked', String(item.getAttribute('aria-checked') !== 'true'));
+      } else if (role === 'menuitemradio') {
+        var scope = item.closest('[role="group"]') || menu;
+        [].forEach.call(scope.querySelectorAll('[role="menuitemradio"]'), function (r) {
+          r.setAttribute('aria-checked', String(r === item));
+        });
+      }
+      var detail = { value: item.value || item.textContent.trim(), item: item };
+      if (role !== 'menuitem') detail.checked = item.getAttribute('aria-checked') === 'true';
+      Corn.emit(menu, 'select', detail);
       close(true);
     }
 

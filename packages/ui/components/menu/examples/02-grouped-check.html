@@ -1,0 +1,23 @@
+<!-- @example {"title": "分组标题与勾选态", "note": "corn-menu-label 标出分组；menuitemcheckbox / menuitemradio 自动切换 aria-checked；打开后按字母键快速跳转。", "js": true} -->
+<div class="corn-cluster">
+  <div class="corn-menu-wrap">
+    <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-corn-menu aria-controls="menu-view">视图选项 <span aria-hidden="true">▾</span></button>
+    <div class="corn-menu" role="menu" id="menu-view" aria-label="视图选项" popover>
+      <div class="corn-menu-label">显示列</div>
+      <button type="button" role="menuitemcheckbox" aria-checked="true" value="humidity">Humidity 湿度</button>
+      <button type="button" role="menuitemcheckbox" aria-checked="false" value="yield">Yield 亩产</button>
+      <div class="corn-menu-sep" role="separator"></div>
+      <div class="corn-menu-label">密度</div>
+      <div role="group" aria-label="表格密度">
+        <button type="button" role="menuitemradio" aria-checked="true" value="default">Default 默认</button>
+        <button type="button" role="menuitemradio" aria-checked="false" value="compact">Compact 紧凑</button>
+      </div>
+    </div>
+  </div>
+  <span class="corn-mono corn-text-sm corn-text-muted" id="menu-view-out" aria-live="polite">未变更</span>
+</div>
+<script>
+  document.getElementById('menu-view').addEventListener('corn:select', function (e) {
+    document.getElementById('menu-view-out').textContent = e.detail.value + ' → ' + (e.detail.checked ? '开' : '关');
+  });
+</script>

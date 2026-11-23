@@ -1,0 +1,12 @@
+{
+  "title": "浮层卡片 Popover",
+  "summary": "点击触发的富内容浮层卡片：基于 popover=\"manual\" 顶层渲染，支持二次点击关闭、视口边缘防裁切翻转、点外部/Esc 关闭与焦点回归。",
+  "group": "overlay",
+  "order": 5,
+  "rules": [
+    "用于展示补充信息、迷你表单或轻量筛选；纯文字短提示用 Tooltip，动作列表用 Menu。",
+    "触发按钮通过 data-corn-popover + aria-controls 关联浮层，浮层内可放 data-corn-popover-close 关闭按钮。",
+    "浮层内保持精简，不超过 2–3 个表单项；复杂流程请改用 Dialog 或 Drawer。"
+  ],
+  "usage": "<div class=\"corn-popover-wrap\"> 内：按钮 data-corn-popover + aria-controls=\"浮层 id\"；浮层加 class=\"corn-popover\" popover=\"manual\"，可选 data-placement=\"top|bottom\" 与 data-align=\"start|center|end\"。"
+}

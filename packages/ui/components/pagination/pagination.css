@@ -1,0 +1,83 @@
+/* Pagination: tabular mono page controls, current page, disabled and ellipsis. */
+.corn-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--corn-mono);
+  font-variant-numeric: tabular-nums;
+}
+.corn-pagination ul,
+.corn-pagination li {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.corn-page-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--corn-border);
+  border-radius: var(--corn-radius-sm);
+  background: var(--corn-surface-raised);
+  color: var(--corn-fg);
+  font-family: var(--corn-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--corn-dur-fast) var(--corn-ease),
+    border-color var(--corn-dur-fast) var(--corn-ease),
+    color var(--corn-dur-fast) var(--corn-ease);
+}
+.corn-page-btn:hover {
+  border-color: var(--corn-border-strong);
+  background: var(--corn-surface-hover);
+}
+.corn-page-btn[aria-current="page"] {
+  border-color: var(--corn-solid-bg);
+  background: var(--corn-solid-bg);
+  color: var(--corn-solid-fg);
+  font-weight: 600;
+}
+.corn-page-btn:disabled,
+.corn-page-btn[aria-disabled="true"] {
+  opacity: 0.42;
+  cursor: not-allowed;
+  pointer-events: none;
+  background: transparent;
+}
+.corn-page-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 34px;
+  color: var(--corn-fg-subtle);
+  font-size: 0.8125rem;
+  user-select: none;
+}
+.corn-pagination-sm .corn-page-btn {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 0.75rem;
+}
+.corn-pagination-sm .corn-page-ellipsis {
+  min-width: 22px;
+  height: 28px;
+}
+
+@media (forced-colors: active) {
+  .corn-page-btn[aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

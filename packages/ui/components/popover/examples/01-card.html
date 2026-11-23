@@ -1,0 +1,18 @@
+<!-- @example {"title": "富内容浮层卡片", "note": "点击打开、再次点击触发按钮或按 Esc / 点外部关闭并归还焦点；内部可放说明、指标或紧凑表单。", "js": true} -->
+<div class="corn-cluster">
+  <div class="corn-popover-wrap">
+    <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-corn-popover aria-controls="pop-detail">地块速览</button>
+    <div class="corn-popover" id="pop-detail" role="dialog" aria-labelledby="pop-detail-t" popover="manual">
+      <div class="corn-popover-head">
+        <p class="corn-popover-title" id="pop-detail-t">东坡 7 号 · 实时墒情</p>
+        <span class="corn-tag corn-tag-brand corn-tag-sm">正常</span>
+      </div>
+      <div class="corn-popover-body">
+        <p>土壤湿度 31%，地表温度 18.4°C，下次计划灌溉在明日 05:30。</p>
+      </div>
+      <div class="corn-popover-foot">
+        <button type="button" class="corn-btn corn-btn-soft corn-btn-xs" data-corn-popover-close>知道了</button>
+      </div>
+    </div>
+  </div>
+</div>

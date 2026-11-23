@@ -73,21 +73,46 @@
     opts = opts || {};
     var list = getRegion();
     var toast = el('div', 'corn-toast' + (opts.tone ? ' corn-toast-' + opts.tone : ''));
-    var life = Math.max(1500, Number(opts.duration) || 4000);
-    toast.style.setProperty('--_life', life + 'ms');
+    if (opts.tone === 'danger') {
+      toast.setAttribute('role', 'alert');
+      toast.setAttribute('aria-live', 'assertive');
+    }
+    var sticky = opts.duration === 0 || opts.duration === '0';
+    var life = sticky ? 0 : Math.max(1500, Number(opts.duration) || 4000);
+    if (!sticky) toast.style.setProperty('--_life', life + 'ms');
     toast.appendChild(el('p', 'corn-toast-title', opts.title || '完成'));
     var close = el('button', 'corn-toast-close', '×');
     close.type = 'button';
     close.setAttribute('aria-label', '关闭通知');
     toast.appendChild(close);
     if (opts.message) toast.appendChild(el('p', 'corn-toast-body', opts.message));
-    var timer = el('span', 'corn-toast-timer');
-    toast.appendChild(timer);
 
-    // --- lifetime clock: pause on hover/focus, expire on a real deadline ---
     var gone = false;
     var clockId = 0, left = life, since = 0;
     var reduced = Corn.reducedMotion();
+    var timer = null, prefObs = null, mq = null;
+
+    function dismiss() {
+      if (gone) return;
+      gone = true;
+      if (clockId) { clearTimeout(clockId); clockId = 0; }
+      if (prefObs) prefObs.disconnect();
+      if (mq && mq.removeEventListener) mq.removeEventListener('change', onPref);
+      toast.setAttribute('data-leaving', '');
+      Corn.afterAnimation(toast, function () { toast.remove(); });
+    }
+    var api = { close: dismiss, element: toast };
+
+    if (opts.action && opts.action.label) {
+      var act = el('button', 'corn-toast-action', opts.action.label);
+      act.type = 'button';
+      act.addEventListener('click', function () {
+        var keep = typeof opts.action.onClick === 'function' && opts.action.onClick(api) === false;
+        if (!keep) dismiss();
+      });
+      toast.appendChild(act);
+    }
+
     function remaining() {
       return Math.max(0, left - (clockId ? performance.now() - since : 0));
     }
@@ -107,9 +132,8 @@
       if (clockId || gone || toast.matches(':hover, :focus-within')) return;
       run();
     }
-
-    // --- timer bar: visual only, kept in step with `remaining()` ---
     function syncBar() {
+      if (!timer) return;
       var rem = remaining(), frac = Math.max(0, rem / life);
       toast.style.setProperty('--_remaining', frac);
       toast.style.setProperty('--_left', rem + 'ms');
@@ -123,33 +147,33 @@
       reduced = now;
       syncBar();
     }
-    var prefObs = new MutationObserver(onPref);
-    prefObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-corn-motion'] });
-    var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (mq.addEventListener) mq.addEventListener('change', onPref);
 
-    function dismiss() {
-      if (gone) return;
-      gone = true;
-      if (clockId) { clearTimeout(clockId); clockId = 0; }
-      prefObs.disconnect();
-      if (mq.removeEventListener) mq.removeEventListener('change', onPref);
-      toast.setAttribute('data-leaving', '');
-      Corn.afterAnimation(toast, function () { toast.remove(); });
-    }
     close.addEventListener('click', dismiss);
-    toast.addEventListener('mouseenter', hold);
-    toast.addEventListener('focusin', hold);
-    toast.addEventListener('mouseleave', resume);
-    toast.addEventListener('focusout', function () { setTimeout(resume, 0); });
+    if (!sticky) {
+      timer = el('span', 'corn-toast-timer');
+      toast.appendChild(timer);
+      prefObs = new MutationObserver(onPref);
+      prefObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-corn-motion'] });
+      mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (mq.addEventListener) mq.addEventListener('change', onPref);
+      toast.addEventListener('mouseenter', hold);
+      toast.addEventListener('focusin', hold);
+      toast.addEventListener('mouseleave', resume);
+      toast.addEventListener('focusout', function () { setTimeout(resume, 0); });
+    }
 
     list.appendChild(toast);
     promoteRegion(list);
-    var items = list.querySelectorAll('.corn-toast:not([data-leaving])');
-    if (items.length > MAX) items[0].querySelector('.corn-toast-close').click();
-    syncBar();
-    if (!toast.matches(':hover, :focus-within')) run();
-    return { close: dismiss, element: toast };
+    var items = [].slice.call(list.querySelectorAll('.corn-toast:not([data-leaving])'));
+    if (items.length > MAX) {
+      var victim = items.find(function (n) { return n !== toast && !n.matches(':hover, :focus-within'); }) || items[0];
+      victim.querySelector('.corn-toast-close').click();
+    }
+    if (!sticky) {
+      syncBar();
+      if (!toast.matches(':hover, :focus-within')) run();
+    }
+    return api;
   };
 
   // Create the live region up front so screen readers register it before the first toast.
