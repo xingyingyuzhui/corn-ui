@@ -1,5 +1,7 @@
-// Theme correctness: inside every dark stage / .corn-dark block and with the
-// whole page in data-corn-theme="dark", visible text must stay readable.
+// Theme correctness: light/dark contrast across components, data-corn-theme="auto"
+// prefers-color-scheme tracking, and zero-leak brand color overrides (--corn-maize / --corn-husk).
+import { contrast, fixturePage, openFixture } from '../lib.mjs';
+
 function audit(page) {
   return page.evaluate(() => {
     const opaque = (el) => {
@@ -24,7 +26,87 @@ function audit(page) {
   });
 }
 
-import { contrast } from '../lib.mjs';
+function parseRgb(str) {
+  const srgb = str.match(/color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/);
+  if (srgb) return [srgb[1], srgb[2], srgb[3]].map((v) => Math.round(Number(v) * 255));
+  const rgb = str.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/);
+  if (rgb) return [rgb[1], rgb[2], rgb[3]].map((v) => Math.round(Number(v)));
+  return null;
+}
+
+function hasColorNear(str, [tr, tg, tb], tol = 8) {
+  const re = /color\(srgb\s+[\d.]+\s+[\d.]+\s+[\d.]+[^)]*\)|rgba?\([^)]+\)/g;
+  for (const m of str.match(re) || []) {
+    const c = parseRgb(m);
+    if (c && Math.abs(c[0] - tr) <= tol && Math.abs(c[1] - tg) <= tol && Math.abs(c[2] - tb) <= tol) return true;
+  }
+  return false;
+}
+
+async function testAutoTheme(browser, base, report) {
+  for (const scheme of ['light', 'dark']) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: scheme });
+    const html = fixturePage('<section class="corn-light" id="nested">浅色局部</section>', { theme: 'auto' });
+    const { page, problems } = await openFixture(ctx, base, html);
+    const res = await page.evaluate(() => ({
+      bg: getComputedStyle(document.body).backgroundColor,
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+      nestedBg: getComputedStyle(document.getElementById('nested')).backgroundColor,
+    }));
+    const expectBg = scheme === 'dark' ? 'rgb(27, 30, 26)' : 'rgb(242, 243, 233)';
+    report.check(`data-corn-theme="auto" follows OS (${scheme})`,
+      res.bg === expectBg && res.scheme.includes(scheme) && problems.length === 0,
+      `bg=${res.bg} scheme=${res.scheme} problems=${problems.join('; ')}`);
+    if (scheme === 'dark') {
+      report.check('nested .corn-light overrides auto-dark', res.nestedBg === 'rgb(242, 243, 233)', `nestedBg=${res.nestedBg}`);
+    }
+    await ctx.close();
+  }
+}
+
+async function testBrandRetheme(browser, base, report) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const body = `
+    <span class="corn-tag corn-tag-accent" id="t-acc">Accent</span>
+    <span class="corn-tag corn-tag-brand" id="t-brand">Brand</span>
+    <input class="corn-input" id="inp" type="text" value="ok">
+    <div class="corn-card" id="card" style="box-shadow: var(--corn-shadow-card-hover)">Card</div>
+    <button class="corn-btn corn-btn-maize" id="btn">Go</button>
+  `;
+  for (const mode of ['light', 'dark']) {
+    const { page, problems } = await openFixture(ctx, base, fixturePage(body, { theme: mode }));
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--corn-maize', '#2563eb');
+      document.documentElement.style.setProperty('--corn-husk', '#0f766e');
+      document.getElementById('inp').focus();
+    });
+    await page.waitForTimeout(300);
+    const res = await page.evaluate(() => ({
+      btnBg: getComputedStyle(document.getElementById('btn')).backgroundColor,
+      accSoft: getComputedStyle(document.getElementById('t-acc')).backgroundColor,
+      brandSoft: getComputedStyle(document.getElementById('t-brand')).backgroundColor,
+      focusShadow: getComputedStyle(document.getElementById('inp')).boxShadow,
+      cardShadow: getComputedStyle(document.getElementById('card')).boxShadow,
+    }));
+    const blue = [37, 99, 235];
+    const teal = [15, 118, 110];
+    const oldMaize = [242, 200, 75];
+    const oldHusk = [77, 104, 71];
+    const ok = hasColorNear(res.btnBg, blue)
+      && hasColorNear(res.accSoft, blue)
+      && hasColorNear(res.brandSoft, teal)
+      && hasColorNear(res.focusShadow, blue)
+      && hasColorNear(res.cardShadow, blue)
+      && !hasColorNear(res.accSoft, oldMaize)
+      && !hasColorNear(res.focusShadow, oldMaize)
+      && !hasColorNear(res.cardShadow, oldMaize)
+      && !hasColorNear(res.brandSoft, oldHusk)
+      && problems.length === 0;
+    report.check(`brand override --corn-maize/--corn-husk zero leak (${mode})`, ok, JSON.stringify(res));
+    await page.close();
+  }
+  await ctx.close();
+}
 
 export default async function theme({ browser, base, report }) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -45,4 +127,6 @@ export default async function theme({ browser, base, report }) {
     }
   }
   await ctx.close();
+  await testAutoTheme(browser, base, report);
+  await testBrandRetheme(browser, base, report);
 }

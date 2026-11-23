@@ -2,6 +2,7 @@
 import gzip
 import json
 
+from corn_build import catalog, tokens_export
 from corn_build.bundle import extra_generated_files
 from corn_build.paths import ROOT, rel as relpath
 from corn_build.site import Site, stale
@@ -38,11 +39,16 @@ def check(report):
                 + ", ".join(f"{r} ({n})" for n, r in largest[:3]))
 
     site = Site()
-    bad = stale(extra_generated_files(site.data, site.components))
+    extras = {
+        **extra_generated_files(site.data, site.components),
+        **tokens_export.generated_files(site.data),
+        **catalog.generated_files(site.data, site.components, site.groups),
+    }
+    bad = stale(extras)
     for path in bad:
         report.fail(f"generated: {relpath(path)} is stale — run python3 scripts/build.py")
     if not bad:
-        report.info("generated: minified / ESM / .d.ts bundles up to date")
+        report.info("generated: minified / ESM / .d.ts / DTCG / Swift / Tailwind / catalog up to date")
 
     summary = []
     for rel, limit in budget.get("bundleGzip", {}).items():

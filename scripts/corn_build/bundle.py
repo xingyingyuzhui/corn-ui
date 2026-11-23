@@ -86,6 +86,7 @@ export const afterAnimation = call('afterAnimation');
 export const toast = call('toast');
 export const copyText = call('copyText', Promise.resolve(false));
 export const closeDialog = call('closeDialog');
+export const closeDrawer = call('closeDrawer');
 export {{ Corn }};
 export default Corn;
 """
@@ -94,16 +95,22 @@ export default Corn;
 def render_dts() -> str:
     return f"""/* Corn UI TypeScript definitions — {GENERATED_BANNER} */
 
-export type CornTheme = 'light' | 'dark';
-export type CornToastTone = 'brand' | 'accent' | 'danger' | (string & {{}});
+export type CornTheme = 'light' | 'dark' | 'auto';
+export type CornToastTone = 'brand' | 'accent' | 'danger' | 'success' | 'warning' | 'info' | (string & {{}});
 export type CornTeardown = () => void;
 export type CornHookSetup = (el: HTMLElement) => void | CornTeardown;
+
+export interface ToastAction {{
+  label: string;
+  onClick?: () => void;
+}}
 
 export interface ToastOptions {{
   title?: string | null;
   message?: string | null;
   tone?: CornToastTone | null;
   duration?: number | string | null;
+  action?: ToastAction | null;
 }}
 
 export interface ToastHandle {{
@@ -147,6 +154,7 @@ export interface CornAPI {{
   toast(opts?: ToastOptions): ToastHandle | undefined;
   copyText(text: string): Promise<boolean>;
   closeDialog(dialog: HTMLDialogElement, value?: string): void;
+  closeDrawer?(drawer: HTMLDialogElement, value?: string): void;
 }}
 
 export declare const version: string;
@@ -163,6 +171,7 @@ export declare function uid(prefix?: string): string;
 export declare function toast(opts?: ToastOptions): ToastHandle | undefined;
 export declare function copyText(text: string): Promise<boolean>;
 export declare function closeDialog(dialog: HTMLDialogElement, value?: string): void;
+export declare function closeDrawer(drawer: HTMLDialogElement, value?: string): void;
 export declare const Corn: CornAPI;
 export default Corn;
 

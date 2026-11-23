@@ -2,8 +2,8 @@
   "name": "@corn-ui/tokens",
   "version": "0.1.0",
   "license": "MIT",
-  "description": "Corn UI design tokens: tokens.json (source), corn-tokens.css and corn-tokens.min.css (generated)",
-  "keywords": ["corn-ui", "design-tokens", "css-variables", "theme", "design-system"],
+  "description": "Corn UI design tokens: tokens.json (source), corn-tokens.css, tokens.dtcg.json, CornTokens.swift, and corn-tailwind.css (generated)",
+  "keywords": ["corn-ui", "design-tokens", "dtcg", "css-variables", "tailwind", "swiftui", "theme", "design-system"],
   "repository": {
     "type": "git",
     "url": "https://github.com/xingyingyuzhui/corn-ui.git",
@@ -17,14 +17,23 @@
   "files": [
     "corn-tokens.css",
     "corn-tokens.min.css",
-    "tokens.json"
+    "tokens.json",
+    "tokens.dtcg.json",
+    "CornTokens.swift",
+    "corn-tailwind.css"
   ],
   "exports": {
     ".": "./tokens.json",
     "./json": "./tokens.json",
     "./css": "./corn-tokens.css",
     "./min": "./corn-tokens.min.css",
+    "./dtcg": "./tokens.dtcg.json",
+    "./swift": "./CornTokens.swift",
+    "./tailwind": "./corn-tailwind.css",
     "./corn-tokens.css": "./corn-tokens.css",
-    "./corn-tokens.min.css": "./corn-tokens.min.css"
+    "./corn-tokens.min.css": "./corn-tokens.min.css",
+    "./tokens.dtcg.json": "./tokens.dtcg.json",
+    "./CornTokens.swift": "./CornTokens.swift",
+    "./corn-tailwind.css": "./corn-tailwind.css"
   }
 }

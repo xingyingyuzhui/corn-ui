@@ -1,14 +1,16 @@
-"""WCAG contrast of semantic token pairs, in both themes."""
+"""WCAG contrast of semantic token pairs, in both themes (with color-mix() support)."""
 from corn_build import tokens as tk
 
 TEXT = 4.5
 NON_TEXT = 3.0
+_rgba = tk.parse_color
+
 # (foreground, [backgrounds], minimum)
 # surface-hover is the background of hovered / keyboard-focused rows, menu
 # items and soft buttons, so every text role is checked on it too.
 PAIRS = [
-    ("fg", ["bg", "surface", "surface-raised", "surface-hover"], TEXT),
-    ("fg-muted", ["bg", "surface", "surface-raised", "surface-hover", "accent-soft"], TEXT),
+    ("fg", ["bg", "surface", "surface-raised", "surface-sunken", "surface-hover"], TEXT),
+    ("fg-muted", ["bg", "surface", "surface-raised", "surface-sunken", "surface-hover", "accent-soft"], TEXT),
     ("fg-subtle", ["bg", "surface", "surface-raised", "surface-hover"], TEXT),
     ("solid-fg", ["solid-bg", "solid-hover"], TEXT),
     ("accent-fg", ["accent", "accent-hover"], TEXT),
@@ -16,19 +18,15 @@ PAIRS = [
     ("brand-fg", ["brand", "brand-hover"], TEXT),
     ("brand-text", ["bg", "surface-raised", "surface-hover", "brand-soft"], TEXT),
     ("danger-text", ["bg", "surface-raised", "surface-hover", "danger-soft"], TEXT),
+    ("danger-border", ["bg", "surface", "surface-raised"], NON_TEXT),
+    ("success", ["bg", "surface", "surface-raised", "surface-hover", "success-soft"], TEXT),
+    ("warning", ["bg", "surface", "surface-raised", "surface-hover", "warning-soft"], TEXT),
+    ("info", ["bg", "surface", "surface-raised", "surface-hover", "info-soft"], TEXT),
     ("code-fg", ["code-bg"], TEXT),
+    ("code-accent", ["code-bg"], TEXT),
     ("control-border", ["bg", "surface", "surface-raised"], NON_TEXT),
     ("focus", ["bg", "surface-raised"], NON_TEXT),
 ]
-
-
-def _rgba(value):
-    value = value.strip()
-    if value.startswith("#"):
-        h = value[1:]
-        return [int(h[i:i + 2], 16) for i in (0, 2, 4)] + [1.0]
-    nums = [float(x) for x in value[value.index("(") + 1:value.index(")")].split(",")]
-    return nums[:3] + [nums[3] if len(nums) > 3 else 1.0]
 
 
 def _over(fg, bg):

@@ -1,16 +1,20 @@
 {
-  "$doc": "Hand-written source size budget used by scripts/check.py. Default: 300 lines / 16 KB per file — small enough to review in one sitting and to keep one responsibility per file. Generated files (corn-tokens.css, corn.css, corn.js, dist/) are exempt and listed under 'generated'. Any exception must name a reason here.",
+  "$doc": "Hand-written source size budget used by scripts/check.py. Default: 300 lines / 16 KB per file — small enough to review in one sitting and to keep one responsibility per file. Generated files (corn-tokens.css, corn.css, corn.js, multi-platform exports, catalog, dist/) are exempt and listed under 'generated'. Any exception must name a reason here.",
   "default": { "lines": 300, "bytes": 16384 },
   "exceptions": {},
   "generated": [
     "packages/tokens/corn-tokens.css",
     "packages/tokens/corn-tokens.min.css",
+    "packages/tokens/tokens.dtcg.json",
+    "packages/tokens/CornTokens.swift",
+    "packages/tokens/corn-tailwind.css",
     "packages/ui/corn.css",
     "packages/ui/corn.min.css",
     "packages/ui/corn.js",
     "packages/ui/corn.min.js",
     "packages/ui/corn.esm.js",
-    "packages/ui/corn.d.ts"
+    "packages/ui/corn.d.ts",
+    "references/catalog.md"
   ],
   "bundleGzip": {
     "packages/tokens/corn-tokens.min.css": 2560,
@@ -37,6 +41,7 @@
     "scripts/*.json",
     "scripts/*/*.py",
     "tests/**/*.mjs",
+    "tests/unit/*.py",
     "*.md",
     "docs/*.md",
     "references/*.md"
