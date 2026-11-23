@@ -142,17 +142,19 @@ const notify = () => toast({ title: '已保存', message: '配置已同步', ton
 Corn UI 的样式全部声明在具名层中，且 `@corn-ui/tokens/tailwind` 提供了官方 `@theme inline` 映射，确保 Tailwind 工具类可以直接使用 Corn UI 的主题感知变量，并且无需 `!important` 即可覆写组件样式：
 
 ```css
-/* src/app.css */
+/* src/app.css — 务必在最顶部先声明完整层序，避免 Tailwind @layer base（Preflight）覆盖 Corn 样式 */
+@layer theme, base, corn.tokens, corn.base, corn.components, corn.utilities, components, utilities;
+@import "tailwindcss";
 @import "@corn-ui/tokens/css";
 @import "@corn-ui/tokens/tailwind";
-@import "tailwindcss";
 @import "@corn-ui/css";
 ```
 
 层叠顺序说明：
-1. `@layer corn.tokens` 与 Tailwind `@theme inline` 建立语义变量与 `bg-corn-*` / `text-corn-*` / `border-corn-*` / `rounded-corn-*` 工具类。
-2. Tailwind 的 `@layer utilities` 优先级高于 `@layer corn.components`，因此直接在 `.corn-card` 或 `.corn-btn` 上叠加 `p-6`、`w-full`、`bg-corn-surface-raised` 会干净生效。
-3. `@theme inline` 绑定的是 `var(--corn-*)` 运行时变量，切换 `data-corn-theme="dark"` / `"auto"` 或覆写 `--corn-maize` 时，Tailwind 工具类与 `.corn-*` 组件会同步变色。
+1. 顶部 `@layer` 声明固定了合并后的层序：`theme, base`（Tailwind Preflight）在最底层，`corn.tokens → corn.base → corn.components → corn.utilities` 居中，Tailwind `components, utilities` 位于最顶层。
+2. `@layer corn.tokens` 与 `@corn-ui/tokens/tailwind` 的 `@theme inline` 建立语义变量与 `bg-corn-*` / `text-corn-*` / `border-corn-*` / `rounded-corn-*` 工具类。
+3. Tailwind 的 `@layer utilities` 优先级高于 `@layer corn.components`，因此直接在 `.corn-card` 或 `.corn-btn` 上叠加 `p-6`、`w-full`、`bg-corn-surface-raised` 会干净生效，同时 Preflight 不会清零按钮/表单/排版样式。
+4. `@theme inline` 绑定的是 `var(--corn-*)` 运行时变量，切换 `data-corn-theme="dark"` / `"auto"` 或覆写 `--corn-maize` 时，Tailwind 工具类与 `.corn-*` 组件会同步变色。
 
 ```html
 <div class="corn-card bg-corn-surface-raised border-corn-border p-6">

@@ -5,43 +5,20 @@ export type CornToastTone = 'brand' | 'accent' | 'danger' | 'success' | 'warning
 export type CornTeardown = () => void;
 export type CornHookSetup = (el: HTMLElement) => void | CornTeardown;
 
-export interface ToastAction {
-  label: string;
-  onClick?: () => void;
-}
-
+export interface CornI18n { copied?: string; copyFailed?: string; toastTitle?: string; toastClose?: string; }
+export interface CornConfig { locale?: string; i18n?: CornI18n; }
+export interface ToastAction { label: string; onClick?: (handle: ToastHandle) => boolean | void; }
 export interface ToastOptions {
-  title?: string | null;
-  message?: string | null;
-  tone?: CornToastTone | null;
-  duration?: number | string | null;
-  action?: ToastAction | null;
+  title?: string | null; message?: string | null; tone?: CornToastTone | null;
+  duration?: number | string | null; action?: ToastAction | null;
 }
-
-export interface ToastHandle {
-  close(): void;
-  element: HTMLDivElement;
-}
-
-export interface CornChangeDetail {
-  index: number;
-  value: string;
-}
-
-export interface CornSelectDetail {
-  value: string;
-  item: HTMLElement;
-}
-
-export interface CornCloseDetail {
-  value: string;
-}
-
+export interface ToastHandle { close(): void; element: HTMLDivElement; }
+export interface CornChangeDetail { index: number; value: string; }
+export interface CornSelectDetail { value: string; item: HTMLElement; checked?: boolean; }
+export interface CornCloseDetail { value: string; }
 export interface CornEventMap {
-  'corn:change': CustomEvent<CornChangeDetail>;
-  'corn:select': CustomEvent<CornSelectDetail>;
-  'corn:close': CustomEvent<CornCloseDetail>;
-  'corn:dismiss': CustomEvent<undefined>;
+  'corn:change': CustomEvent<CornChangeDetail>; 'corn:select': CustomEvent<CornSelectDetail>;
+  'corn:close': CustomEvent<CornCloseDetail>; 'corn:dismiss': CustomEvent<undefined>;
 }
 
 export interface CornAPI {
@@ -49,6 +26,7 @@ export interface CornAPI {
   define(name: string, selector: string, setup: CornHookSetup): void;
   init(root?: Document | Element | DocumentFragment): void;
   destroy(root?: Document | Element | DocumentFragment): void;
+  config(opts?: CornConfig): CornConfig;
   reducedMotion(): boolean;
   afterAnimation(el: Element, done: () => void): void;
   replay(el: Element | null | undefined, cls: string): void;
@@ -66,6 +44,7 @@ export declare const version: string;
 export declare function define(name: string, selector: string, setup: CornHookSetup): void;
 export declare function init(root?: Document | Element | DocumentFragment): void;
 export declare function destroy(root?: Document | Element | DocumentFragment): void;
+export declare function config(opts?: CornConfig): CornConfig;
 export declare function reducedMotion(): boolean;
 export declare function afterAnimation(el: Element, done: () => void): void;
 export declare function replay(el: Element | null | undefined, cls: string): void;
@@ -81,9 +60,7 @@ export declare const Corn: CornAPI;
 export default Corn;
 
 declare global {
-  interface Window {
-    Corn: CornAPI;
-  }
+  interface Window { Corn: CornAPI; }
   interface HTMLElementEventMap extends CornEventMap {}
   interface DocumentEventMap extends CornEventMap {}
 }

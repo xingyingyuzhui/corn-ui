@@ -1532,23 +1532,45 @@ if (hasDOM) {
 })(typeof globalThis !== 'undefined' ? globalThis.Corn : typeof window !== 'undefined' ? window.Corn : null);
 }
 
-const Corn = hasDOM ? (window.Corn || {}) : { version: '0.1.0' };
-const call = (name, fallback) => (...args) =>
-  (typeof Corn[name] === 'function' ? Corn[name](...args) : fallback);
+const noop = () => {};
+let ssrSeq = 0;
+const ssrCfg = { locale: 'zh-CN', i18n: {} };
+const ssrStub = {
+  version: '0.1.0',
+  define: noop, init: noop, destroy: noop, replay: noop, setTheme: noop,
+  emit: noop, toast: noop, closeDialog: noop, closeDrawer: noop,
+  reducedMotion: () => true,
+  uid: (prefix) => (prefix || 'corn') + '-' + ++ssrSeq,
+  copyText: () => Promise.resolve(false),
+  afterAnimation: (el, done) => { if (typeof done === 'function') done(); },
+  flip: (c, mutate) => { if (typeof mutate === 'function') mutate(); },
+  config(opts) {
+    if (opts && typeof opts === 'object') {
+      if (opts.locale) ssrCfg.locale = String(opts.locale);
+      if (opts.i18n && typeof opts.i18n === 'object') Object.assign(ssrCfg.i18n, opts.i18n);
+    }
+    return { locale: ssrCfg.locale, i18n: Object.assign({}, ssrCfg.i18n) };
+  },
+};
+
+const Corn = hasDOM ? (window.Corn || ssrStub) : ssrStub;
+const call = (name) => (...args) =>
+  (typeof Corn[name] === 'function' ? Corn[name](...args) : ssrStub[name](...args));
 
 export const version = Corn.version || '0.1.0';
 export const init = call('init');
 export const define = call('define');
 export const destroy = call('destroy');
+export const config = call('config');
 export const setTheme = call('setTheme');
 export const flip = call('flip');
 export const replay = call('replay');
 export const emit = call('emit');
-export const uid = call('uid', '');
-export const reducedMotion = call('reducedMotion', false);
+export const uid = call('uid');
+export const reducedMotion = call('reducedMotion');
 export const afterAnimation = call('afterAnimation');
 export const toast = call('toast');
-export const copyText = call('copyText', Promise.resolve(false));
+export const copyText = call('copyText');
 export const closeDialog = call('closeDialog');
 export const closeDrawer = call('closeDrawer');
 export { Corn };

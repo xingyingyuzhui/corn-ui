@@ -18,9 +18,9 @@
   ],
   "bundleGzip": {
     "packages/tokens/corn-tokens.min.css": 2560,
-    "packages/ui/corn.min.css": 14336,
-    "packages/ui/corn.min.js": 13312,
-    "packages/ui/corn.esm.js": 15360
+    "packages/ui/corn.min.css": 15360,
+    "packages/ui/corn.min.js": 14336,
+    "packages/ui/corn.esm.js": 16384
   },
   "include": [
     "package.json",
@@ -29,6 +29,7 @@
     ".github/workflows/*.yml",
     ".github/workflows/*.yaml",
     "packages/*/package.json",
+    "packages/*/README.md",
     "packages/tokens/*.json",
     "packages/ui/src/*",
     "packages/ui/components/*.json",
