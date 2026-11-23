@@ -20,7 +20,7 @@
     "packages/tokens/corn-tokens.min.css": 2560,
     "packages/ui/corn.min.css": 15360,
     "packages/ui/corn.min.js": 14336,
-    "packages/ui/corn.esm.js": 16384
+    "packages/ui/corn.esm.js": 17408
   },
   "include": [
     "package.json",

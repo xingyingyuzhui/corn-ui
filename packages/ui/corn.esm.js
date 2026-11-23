@@ -10,7 +10,7 @@ if (hasDOM) {
   var Corn = (global.Corn = global.Corn || {});
   var hasDOM = typeof document !== 'undefined' && typeof window !== 'undefined';
   var doc = hasDOM ? document : null, hooks = [], booted = false, seq = 0, themeTimer = 0;
-  var ov = [], md = [], ovDown = null, watchingOv = false;
+  var ov = [], md = [], ovDown = null, ovIn = null, watchingOv = false;
   var cfg = { locale: '', i18n: { copied: '已复制', copyFailed: '复制失败', toastTitle: '完成', toastClose: '关闭通知' } };
   Corn.version = '0.1.0'; Corn._overlays = ov; Corn._modals = md;
 
@@ -129,14 +129,16 @@ if (hasDOM) {
     top.close(ovHas(top, doc.activeElement));
   }
   function onOvOut(e) {
-    if (!ov.length) return;
+    if (!ov.length || (e.type === 'focusin' && ovIn)) return;
     var list = [], i;
     for (i = ov.length - 1; i >= 0; i--) {
       if (ovHas(ov[i], e.target)) break;
       list.push(ov[i]);
     }
-    if (!list.length) return;
-    if (e.type === 'pointerdown') { ovDown = e; setTimeout(function () { if (ovDown === e) ovDown = null; }, 0); }
+    if (e.type === 'pointerdown') {
+      if (i >= 0) { ovIn = e; setTimeout(function () { if (ovIn === e) ovIn = null; }, 0); }
+      if (list.length) { ovDown = e; setTimeout(function () { if (ovDown === e) ovDown = null; }, 0); }
+    }
     for (i = 0; i < list.length; i++) list[i].close(false);
   }
   function onOvReflow(e) {
