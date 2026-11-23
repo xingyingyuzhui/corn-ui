@@ -102,12 +102,12 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 ## 3. 基础工具类与运行时 API
 
 - **排版 / 布局 / 动效工具类**（`base.css` / `motion.css` / `utilities.css`）：`corn-root` `corn-body` `corn-dark` `corn-light` `corn-shell` `corn-mono` `corn-h1` `corn-h2` `corn-h3` `corn-lead` `corn-text-muted` `corn-text-subtle` `corn-text-sm` `corn-eyebrow` `corn-link` `corn-arrow-link` `corn-list` `corn-divider` `corn-enter` `corn-shake` `corn-flash` `corn-burst` `corn-repop` `corn-enter-spring` `corn-draw` `corn-leave` `corn-pop` `corn-unveil` `corn-mark` `corn-wave` `corn-reveal` `corn-stack` `corn-cluster` `corn-split` `corn-grid` `corn-narrow` `corn-gap-sm` `corn-gap-lg` `corn-sr-only`
-- **核心 JS API**（`window.Corn` & `@corn-ui/css/esm`）：`Corn.version` `Corn.define` `Corn.init` `Corn.destroy` `Corn.reducedMotion` `Corn.afterAnimation` `Corn.replay` `Corn.setTheme` `Corn.flip` `Corn.emit` `Corn.uid` `Corn.copyText` `Corn.toast` `Corn.closeDialog`
-- **全局声明式钩子**：`data-corn-motion` `data-corn-theme` `data-corn-theming` `data-corn-replay` `data-corn-target` `data-corn-set-theme` `data-corn-reveal` `data-corn-dismiss` `data-corn-dismissible`
-- **自定义事件**（全部冒泡）：`corn:dismiss` `corn:select` `corn:close` `corn:change`
+- **核心 JS API**（`window.Corn` & `@corn-ui/css/esm`）：`Corn.version` `Corn.define` `Corn.init` `Corn.destroy` `Corn.reducedMotion` `Corn.afterAnimation` `Corn.replay` `Corn.setTheme` `Corn.flip` `Corn.emit` `Corn.uid` `Corn._modal` `Corn._place` `Corn.copyText` `Corn.toast` `Corn.closeDialog` `Corn.closeDrawer`
+- **全局声明式钩子**：`data-corn-motion` `data-corn-theming` `data-corn-theme` `data-corn-replay` `data-corn-target` `data-corn-set-theme` `data-corn-dismiss` `data-corn-dismissible` `data-corn-reveal`
+- **自定义事件**（全部冒泡）：`corn:close` `corn:dismiss` `corn:select` `corn:change`
 - **主题与动效属性**：`data-corn-theme="light" | "dark" | "auto"`（支持系统深色跟随）、`data-corn-motion="reduce" | "full"`。
 
-## 4. 组件目录（共 18 个，动态生成）
+## 4. 组件目录（共 24 个，动态生成）
 
 | 组件 | 名称 | 分组 | 模式 | 核心钩子 / API |
 | --- | --- | --- | --- | --- |
@@ -120,15 +120,21 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 | `stat` | 指标 Stat | 内容展示 | JS (`stat.js`) | `data-corn-count` |
 | `empty` | 空状态 Empty | 内容展示 | 纯 CSS | — |
 | `code` | 代码块 Code | 内容展示 | JS (`code.js`) | `data-corn-copy` `Corn.copyText` |
+| `avatar` | 头像 Avatar | 内容展示 | 纯 CSS | — |
+| `badge` | 角标 Badge | 内容展示 | 纯 CSS | — |
 | `alert` | 提示条 Alert | 反馈 | 纯 CSS | `data-corn-dismissible` `data-corn-dismiss` |
 | `progress` | 进度与加载 Progress | 反馈 | 纯 CSS | — |
 | `toast` | 通知 Toast | 反馈 | JS (`toast.js`) | `data-corn-toast` `data-corn-motion` `Corn.toast` |
 | `tooltip` | 文字提示 Tooltip | 浮层 | JS (`tooltip.js`) | — |
 | `menu` | 下拉菜单 Menu | 浮层 | JS (`menu.js`) | `data-corn-menu` |
 | `dialog` | 对话框 Dialog | 浮层 | JS (`dialog.js`) | `data-corn-dialog-open` `data-corn-dialog-close` `Corn.closeDialog` |
+| `drawer` | 抽屉 Drawer | 浮层 | JS (`drawer.js`) | `data-corn-drawer-open` `data-corn-drawer-close` `Corn.closeDrawer` |
+| `popover` | 浮层卡片 Popover | 浮层 | JS (`popover.js`) | `data-corn-popover` `data-corn-popover-close` |
 | `tabs` | 标签页 Tabs | 结构与主题 | JS (`tabs.js`) | `data-corn-tabs` `data-corn-segmented` |
 | `accordion` | 折叠面板 Accordion | 结构与主题 | 纯 CSS | — |
 | `surface` | 深色区块与主题 Surface | 结构与主题 | 纯 CSS | — |
+| `breadcrumb` | 面包屑 Breadcrumb | 结构与主题 | 纯 CSS | — |
+| `pagination` | 分页器 Pagination | 结构与主题 | 纯 CSS | — |
 
 ### 操作（`action`）
 
@@ -136,7 +142,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 - **简介**：六种变体对应六种权重；三档尺寸、图标按钮，以及禁用与加载两种状态。
 - **依赖**：纯 CSS（零 JS）
-- **类名与变体**：`corn-btn` `corn-btn-ink` `corn-btn-maize` `corn-btn-husk` `corn-btn-ghost` `corn-btn-soft` `corn-btn-danger` `corn-btn-light` `corn-btn-sm` `corn-btn-lg` `corn-btn-block` `corn-btn-icon` `corn-btn-icon-plain`
+- **类名与变体**：`corn-btn` `corn-btn-ink` `corn-btn-maize` `corn-btn-husk` `corn-btn-ghost` `corn-btn-soft` `corn-btn-danger` `corn-btn-danger-solid` `corn-btn-light` `corn-btn-xs` `corn-btn-sm` `corn-btn-lg` `corn-btn-block` `corn-btn-icon` `corn-btn-icon-xs` `corn-btn-icon-sm` `corn-btn-icon-plain`
 - **用法要点**：纯 CSS。加载态由你的代码切换 aria-busy="true"/"false"；链接按钮禁用用 aria-disabled="true"。
 - **规则**：一屏一个主操作：ink 或 maize 至多各出现一次，其余降级为 ghost / soft / arrow-link。；maize 按钮留给真正要人记住的动作（提交、发布、购买），不是默认主色。；hover 浮起 1px、按下轻压 0.97；禁用态不浮起，透明度 0.45。；加载中用 aria-busy="true"：文字隐去、原宽度保留、旋转弧线顶替，读屏器读到“忙碌”。；图标按钮必须有 aria-label。
 
@@ -150,6 +156,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
   <button type="button" class="corn-btn corn-btn-soft">另存草稿</button>
   <button type="button" class="corn-btn corn-btn-ghost">取消</button>
   <button type="button" class="corn-btn corn-btn-danger">删除项目</button>
+  <button type="button" class="corn-btn corn-btn-danger-solid">永久删除</button>
 </div>
 ```
 
@@ -159,7 +166,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 - **简介**：mono 大写 label + raised 底输入框；hover 加深边框，focus 出现 maize 光环，错误态由 :user-invalid 或 aria-invalid 驱动（命中时字段随 corn-shake 抖动一次，:user-valid 给 husk 绿边正反馈）并通过 aria-describedby 读出。
 - **依赖**：纯 CSS（零 JS）
-- **类名与变体**：`corn-field` `corn-label` `corn-label-row` `corn-input` `corn-select` `corn-textarea` `corn-hint` `corn-error-text` `corn-input-group` `corn-addon`
+- **类名与变体**：`corn-field` `corn-label` `corn-label-row` `corn-required` `corn-input` `corn-select` `corn-textarea` `corn-input-sm` `corn-input-xs` `corn-hint` `corn-error-text` `corn-input-group` `corn-btn` `corn-addon`
 - **规则**：label 用 corn-label（mono 大写小字），不用 sans 粗体当标签。；客户端校验走 required/pattern/type + :user-invalid，只在用户交互后报错；服务端错误写 aria-invalid="true"；错误文案用 aria-describedby 关联。；输入框底用 surface-raised（比页面略亮），不用 panel 或纯白。；前后缀单位放进 corn-input-group，不要用 placeholder 当单位。
 
 最小可用示例（基础字段）：
@@ -274,7 +281,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 - **简介**：mono 表头、细线分隔、数字右对齐等宽；行 hover 微亮，选中行左侧玉米黄短线。
 - **依赖**：纯 CSS（零 JS）
-- **类名与变体**：`corn-table-wrap` `corn-table` `corn-num`
+- **类名与变体**：`corn-table-wrap` `corn-table` `corn-table-sticky` `corn-table-compact` `corn-num`
 - **规则**：数字列加 .corn-num：右对齐 + tabular-nums，方便纵向比较。；表头用 th scope="col"，行标题用 th scope="row"。；宽表放进 .corn-table-wrap 里横向滚动，不要压缩列。
 
 最小可用示例（地块列表）：
@@ -372,6 +379,47 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 </div>
 ```
 
+#### 头像 Avatar（`avatar`）
+
+- **简介**：承载成员照片或文字首字母，提供 sm / md / lg 三档尺寸、在线状态点与叠放头像组 corn-avatar-group。
+- **依赖**：纯 CSS（零 JS）
+- **类名与变体**：`corn-avatar` `corn-avatar-sm` `corn-avatar-md` `corn-avatar-lg` `corn-avatar-square` `corn-avatar-brand` `corn-avatar-accent` `corn-avatar-solid` `corn-avatar-status` `corn-avatar-status-online` `corn-avatar-status-away` `corn-avatar-status-busy` `corn-avatar-group`
+- **规则**：图片头像必须提供 alt；纯文字首字母头像在独立展示时加 aria-label 标明完整姓名。；状态点仅做辅助信号，重要在线/忙碌信息需配合文字或 title 说明。；叠放头像组 .corn-avatar-group 建议最多展示 4–5 人，超出部分用 +N 占位头像收敛。
+
+最小可用示例（图片、首字母与尺寸）：
+
+```html
+<div class="corn-cluster">
+  <span class="corn-avatar corn-avatar-sm corn-avatar-brand" aria-label="苏禾">苏</span>
+  <span class="corn-avatar corn-avatar-md" aria-label="林青">林青</span>
+  <span class="corn-avatar corn-avatar-lg corn-avatar-accent" aria-label="Corn Admin">CA</span>
+  <span class="corn-avatar corn-avatar-lg corn-avatar-solid" aria-label="周田">周</span>
+  <span class="corn-avatar corn-avatar-lg">
+    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%234d6847'/%3E%3Ccircle cx='24' cy='18' r='8' fill='%23f2c84b'/%3E%3Cpath d='M10 42c2-9 26-9 28 0' fill='%23f2f3e9'/%3E%3C/svg%3E" alt="农艺师头像">
+  </span>
+</div>
+```
+
+#### 角标 Badge（`badge`）
+
+- **简介**：独立的数字/状态角标与附着在按钮/头像右上角的锚定角标（corn-badge-anchor + corn-badge-dot）。
+- **依赖**：纯 CSS（零 JS）
+- **类名与变体**：`corn-badge` `corn-badge-accent` `corn-badge-maize` `corn-badge-brand` `corn-badge-husk` `corn-badge-danger` `corn-badge-soft` `corn-badge-dot` `corn-badge-anchor`
+- **规则**：角标用于轻量计数或未读红点；状态分类文本仍使用 Tag。；锚定角标套在 .corn-badge-anchor 容器内，并确保宿主按钮的 aria-label 包含未读数量。；超过 99 时收敛为 99+，避免角标过宽遮挡宿主图标。
+
+最小可用示例（独立数字与状态角标）：
+
+```html
+<div class="corn-cluster">
+  <span class="corn-badge">12</span>
+  <span class="corn-badge corn-badge-accent">NEW</span>
+  <span class="corn-badge corn-badge-brand">3</span>
+  <span class="corn-badge corn-badge-danger">99+</span>
+  <span class="corn-badge corn-badge-soft">0</span>
+  <span class="corn-badge-dot" aria-label="有未读消息"></span>
+</div>
+```
+
 ### 反馈（`feedback`）
 
 #### 提示条 Alert（`alert`）
@@ -444,7 +492,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 - **简介**：一次性操作结果的轻提示：右下角滑入、倒计时细线显示剩余时间、悬停暂停、可手动关闭；在 role=status 区域里被读屏器播报。
 - **依赖**：需要 `corn.js`（源码 `toast.js`）
-- **类名与变体**：`corn-toast-region` `corn-toast` `corn-toast-brand` `corn-toast-accent` `corn-toast-danger` `corn-toast-title` `corn-toast-body` `corn-toast-close` `corn-toast-timer`
+- **类名与变体**：`corn-toast-region` `corn-toast` `corn-toast-brand` `corn-toast-accent` `corn-toast-danger` `corn-toast-title` `corn-toast-body` `corn-toast-action` `corn-toast-close` `corn-toast-timer`
 - **`data-corn-*` 钩子**：`data-corn-toast` `data-corn-motion`
 - **JS API**：`Corn.toast`
 - **用法要点**：声明式：按钮加 data-corn-toast 与 data-toast-title / data-toast-message / data-toast-tone(brand|accent|danger)。脚本：Corn.toast({ title, message, tone, duration })，返回 { close }。
@@ -491,7 +539,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 - **简介**：按钮打开的操作菜单：popover 顶层不会被容器裁剪，点外部/Esc 原生关闭；方向键移动、Enter 选择并把焦点还给按钮；支持 CSS 锚点定位时在视口边缘自动翻转。
 - **依赖**：需要 `corn.js`（源码 `menu.js`）
-- **类名与变体**：`corn-menu-wrap` `corn-menu` `corn-menu-danger` `corn-menu-kbd` `corn-menu-sep`
+- **类名与变体**：`corn-menu-wrap` `corn-menu` `corn-menu-label` `corn-menu-danger` `corn-menu-kbd` `corn-menu-sep`
 - **`data-corn-*` 钩子**：`data-corn-menu`
 - **自定义事件**：`corn:select`
 - **用法要点**：<div class="corn-menu-wrap"> 内：按钮 data-corn-menu + aria-controls 指向 role=menu 的列表（popover）。选择时在菜单上触发 corn:select，detail.value 为菜单项 value/文字。
@@ -524,10 +572,9 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 - **简介**：基于原生 dialog.showModal()：焦点自动困在框内、Esc 关闭、关闭后焦点回到打开它的按钮；背景渐暗、面板轻缩放进出。
 - **依赖**：需要 `corn.js`（源码 `dialog.js`）
-- **类名与变体**：`corn-dialog` `corn-dialog-body` `corn-dialog-foot`
+- **类名与变体**：`corn-dialog` `corn-dialog-sm` `corn-dialog-lg` `corn-dialog-full` `corn-dialog-body` `corn-dialog-foot`
 - **`data-corn-*` 钩子**：`data-corn-dialog-open` `data-corn-dialog-close`
 - **JS API**：`Corn.closeDialog`
-- **自定义事件**：`corn:close`
 - **用法要点**：打开：按钮 data-corn-dialog-open="对话框 id"；关闭：框内按钮 data-corn-dialog-close，或 <form method="dialog">。data-backdrop-close 允许点遮罩关闭。关闭时触发 corn:close，detail.value 为 returnValue。
 - **规则**：只用于必须先回答才能继续的事：确认危险操作、填写短表单。；标题说清要做的事，主按钮写动词（“删除 3 个地块”而不是“确定”）。；点击遮罩关闭只适用于无副作用的对话框；有未保存输入时不要这样做。
 
@@ -556,13 +603,111 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 </script>
 ```
 
+#### 抽屉 Drawer（`drawer`）
+
+- **简介**：基于原生 dialog.showModal() 的侧边/底部抽屉（Sheet）：支持 right / left / bottom 方向、Top Layer 顶层、拖选遮罩防误关与关闭后焦点回归。
+- **依赖**：需要 `corn.js`（源码 `drawer.js`）
+- **类名与变体**：`corn-drawer` `corn-drawer-head` `corn-drawer-body` `corn-drawer-foot`
+- **`data-corn-*` 钩子**：`data-corn-drawer-open` `data-corn-drawer-close`
+- **JS API**：`Corn.closeDrawer`
+- **用法要点**：打开：按钮 data-corn-drawer-open="抽屉 id"；关闭：抽屉内按钮 data-corn-drawer-close、Esc、点遮罩（需 data-backdrop-close）或调用 Corn.closeDrawer(el, value)。关闭时触发 corn:close。
+- **规则**：用于不打断主视图上下文的详情查看、筛选面板或较长表单；简单二选一确认优先用 Dialog。；通过 data-side="right|left|bottom" 指定滑出方向，默认右侧；移动端底部操作面板可用 bottom。；data-backdrop-close 仅用于无未保存输入的抽屉；含表单编辑时避免点遮罩直接丢弃输入。
+
+最小可用示例（右 / 左 / 底部抽屉）：
+
+```html
+<div class="corn-cluster">
+  <button type="button" class="corn-btn corn-btn-ink corn-btn-sm" data-corn-drawer-open="drw-right">右侧详情</button>
+  <button type="button" class="corn-btn corn-btn-soft corn-btn-sm" data-corn-drawer-open="drw-left">左侧导航</button>
+  <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-corn-drawer-open="drw-bottom">底部面板</button>
+  <span class="corn-mono corn-text-sm corn-text-muted" id="drw-out" aria-live="polite"></span>
+</div>
+<dialog class="corn-drawer" id="drw-right" data-side="right" aria-labelledby="drw-right-t" data-backdrop-close>
+  <div class="corn-drawer-head">
+    <h2 class="corn-h3" id="drw-right-t">东坡 7 号地块</h2>
+    <button type="button" class="corn-btn-icon corn-btn-icon-sm corn-btn-icon-plain" data-corn-drawer-close="close" aria-label="关闭抽屉">×</button>
+  </div>
+  <div class="corn-drawer-body">
+    <span class="corn-eyebrow">Field Detail</span>
+    <p>面积 128.5 亩，当前土壤湿度 31%，最近一次灌溉在今天 05:30。</p>
+    <p>按住正文拖动到遮罩松开不会误关抽屉；直接点击遮罩或按 Esc 可平滑收起。</p>
+  </div>
+  <div class="corn-drawer-foot">
+    <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-corn-drawer-close="cancel">关闭</button>
+    <button type="button" class="corn-btn corn-btn-ink corn-btn-sm" data-corn-drawer-close="irrigate">立即灌溉</button>
+  </div>
+</dialog>
+<dialog class="corn-drawer" id="drw-left" data-side="left" aria-labelledby="drw-left-t" data-backdrop-close>
+  <div class="corn-drawer-head">
+    <h2 class="corn-h3" id="drw-left-t">片区目录</h2>
+    <button type="button" class="corn-btn-icon corn-btn-icon-sm corn-btn-icon-plain" data-corn-drawer-close aria-label="关闭抽屉">×</button>
+  </div>
+  <div class="corn-drawer-body">
+    <ul class="corn-list">
+      <li>东坡片区（4 块地）</li>
+      <li>河湾片区（3 块地）</li>
+      <li>北岭片区（2 块地）</li>
+    </ul>
+  </div>
+</dialog>
+<dialog class="corn-drawer" id="drw-bottom" data-side="bottom" aria-labelledby="drw-bottom-t" data-backdrop-close>
+  <div class="corn-drawer-head">
+    <h2 class="corn-h3" id="drw-bottom-t">快捷筛选</h2>
+    <button type="button" class="corn-btn-icon corn-btn-icon-sm corn-btn-icon-plain" data-corn-drawer-close aria-label="关闭抽屉">×</button>
+  </div>
+  <div class="corn-drawer-body">
+    <p>底部抽屉适合移动端操作面板或轻量筛选条件。</p>
+  </div>
+  <div class="corn-drawer-foot">
+    <button type="button" class="corn-btn corn-btn-maize corn-btn-sm" data-corn-drawer-close="apply">应用筛选</button>
+  </div>
+</dialog>
+<script>
+  document.getElementById('drw-right').addEventListener('corn:close', function (e) {
+    document.getElementById('drw-out').textContent = '结果：' + (e.detail.value || '关闭');
+  });
+</script>
+```
+
+#### 浮层卡片 Popover（`popover`）
+
+- **简介**：点击触发的富内容浮层卡片：基于 popover="manual" 顶层渲染，支持二次点击关闭、视口边缘防裁切翻转、点外部/Esc 关闭与焦点回归。
+- **依赖**：需要 `corn.js`（源码 `popover.js`）
+- **类名与变体**：`corn-popover-wrap` `corn-popover` `corn-popover-head` `corn-popover-title` `corn-popover-body` `corn-popover-foot`
+- **`data-corn-*` 钩子**：`data-corn-popover` `data-corn-popover-close`
+- **自定义事件**：`corn:close`
+- **用法要点**：<div class="corn-popover-wrap"> 内：按钮 data-corn-popover + aria-controls="浮层 id"；浮层加 class="corn-popover" popover="manual"，可选 data-placement="top|bottom" 与 data-align="start|center|end"。
+- **规则**：用于展示补充信息、迷你表单或轻量筛选；纯文字短提示用 Tooltip，动作列表用 Menu。；触发按钮通过 data-corn-popover + aria-controls 关联浮层，浮层内可放 data-corn-popover-close 关闭按钮。；浮层内保持精简，不超过 2–3 个表单项；复杂流程请改用 Dialog 或 Drawer。
+
+最小可用示例（富内容浮层卡片）：
+
+```html
+<div class="corn-cluster">
+  <div class="corn-popover-wrap">
+    <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-corn-popover aria-controls="pop-detail">地块速览</button>
+    <div class="corn-popover" id="pop-detail" role="dialog" aria-labelledby="pop-detail-t" popover="manual">
+      <div class="corn-popover-head">
+        <p class="corn-popover-title" id="pop-detail-t">东坡 7 号 · 实时墒情</p>
+        <span class="corn-tag corn-tag-brand corn-tag-sm">正常</span>
+      </div>
+      <div class="corn-popover-body">
+        <p>土壤湿度 31%，地表温度 18.4°C，下次计划灌溉在明日 05:30。</p>
+      </div>
+      <div class="corn-popover-foot">
+        <button type="button" class="corn-btn corn-btn-soft corn-btn-xs" data-corn-popover-close>知道了</button>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
 ### 结构与主题（`structure`）
 
 #### 标签页 Tabs（`tabs`）
 
 - **简介**：两种形态：带面板的标签页（WAI-ARIA Tabs，方向键切换）与 segmented 分段选择（aria-pressed）。选中指示块在选项之间滑动。
 - **依赖**：需要 `corn.js`（源码 `tabs.js`）
-- **类名与变体**：`corn-tabs` `corn-tabs-line` `corn-tab-panel`
+- **类名与变体**：`corn-tabs` `corn-tabs-line` `corn-tabs-vertical` `corn-tab-panel`
 - **`data-corn-*` 钩子**：`data-corn-tabs` `data-corn-segmented`
 - **自定义事件**：`corn:change`
 - **用法要点**：<div data-corn-tabs> 内放 role=tablist 与 role=tabpanel，按顺序一一对应；<div data-corn-segmented> 内放按钮。切换时触发 corn:change 事件，detail.index / detail.value。
@@ -638,4 +783,55 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
     <span class="corn-tag corn-tag-danger corn-tag-dot">失败</span>
   </div>
 </section>
+```
+
+#### 面包屑 Breadcrumb（`breadcrumb`）
+
+- **简介**：展示当前页面在站点层级中的位置；用 aria-current="page" 高亮当前页，窄屏自动折行不溢出。
+- **依赖**：纯 CSS（零 JS）
+- **类名与变体**：`corn-breadcrumb`
+- **规则**：外层使用 <nav class="corn-breadcrumb" aria-label="面包屑导航"> 与有序列表 <ol>。；当前页必须标记 aria-current="page"，且不再提供可跳转链接。；层级建议控制在 2–5 级；可通过 --corn-crumb-sep 自定义分隔符。
+
+最小可用示例（基础面包屑）：
+
+```html
+<div class="corn-stack">
+  <nav class="corn-breadcrumb" aria-label="地块路径">
+    <ol>
+      <li><a href="#home">首页</a></li>
+      <li><a href="#farm">示范农场</a></li>
+      <li><a href="#zone">东坡片区</a></li>
+      <li aria-current="page">东坡 7 号地块</li>
+    </ol>
+  </nav>
+  <nav class="corn-breadcrumb" aria-label="文档路径" style="--corn-crumb-sep: '›'">
+    <ol>
+      <li><a href="#docs">文档</a></li>
+      <li><a href="#comp">组件规范</a></li>
+      <li><a href="#nav">结构与导航</a></li>
+      <li aria-current="page">面包屑</li>
+    </ol>
+  </nav>
+</div>
+```
+
+#### 分页器 Pagination（`pagination`）
+
+- **简介**：表格与列表的分页导航：等宽数字页码、当前页 aria-current="page"、上/下一页禁用态与省略号。
+- **依赖**：纯 CSS（零 JS）
+- **类名与变体**：`corn-pagination` `corn-page-btn` `corn-page-ellipsis` `corn-pagination-sm`
+- **规则**：外层使用 <nav class="corn-pagination" aria-label="分页导航">，当前页标记 aria-current="page"。；到达首页或末页时，给上一页 / 下一页加 disabled 或 aria-disabled="true"。；页数超过 7 页时用 .corn-page-ellipsis 折叠中间页码，避免按钮溢出换行过长。
+
+最小可用示例（标准分页）：
+
+```html
+<nav class="corn-pagination" aria-label="地块列表分页">
+  <a class="corn-page-btn" href="#p-prev" aria-disabled="true">上一页</a>
+  <a class="corn-page-btn" href="#p-1" aria-current="page">1</a>
+  <a class="corn-page-btn" href="#p-2">2</a>
+  <a class="corn-page-btn" href="#p-3">3</a>
+  <span class="corn-page-ellipsis" aria-hidden="true">…</span>
+  <a class="corn-page-btn" href="#p-12">12</a>
+  <a class="corn-page-btn" href="#p-next">下一页</a>
+</nav>
 ```

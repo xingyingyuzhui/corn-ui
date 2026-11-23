@@ -141,7 +141,7 @@ class TestBundle(unittest.TestCase):
 
         dts = bundle.render_dts()
         self.assertIn("export type CornTheme = 'light' | 'dark' | 'auto';", dts)
-        self.assertIn("closeDrawer?(drawer: HTMLDialogElement, value?: string): void;", dts)
+        self.assertIn("closeDrawer(drawer: HTMLDialogElement, value?: string): void;", dts)
         self.assertIn("export declare function closeDrawer(", dts)
 
 

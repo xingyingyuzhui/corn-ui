@@ -154,7 +154,7 @@ export interface CornAPI {{
   toast(opts?: ToastOptions): ToastHandle | undefined;
   copyText(text: string): Promise<boolean>;
   closeDialog(dialog: HTMLDialogElement, value?: string): void;
-  closeDrawer?(drawer: HTMLDialogElement, value?: string): void;
+  closeDrawer(drawer: HTMLDialogElement, value?: string): void;
 }}
 
 export declare const version: string;

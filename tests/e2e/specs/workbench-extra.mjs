@@ -80,6 +80,28 @@ export async function uxExtras({ browser, base, report, errors }) {
         document.querySelector('[data-wb-code]').textContent === el.outerHTML;
     });
     report.check('wb card: well variant + footer + exact HTML', !!cardRes);
+
+    await page.goto(base + 'components/badge.html');
+    await page.selectOption('#wb-tone', 'brand');
+    await page.selectOption('#wb-mode', 'dot');
+    const badgeRes = await page.evaluate(() => {
+      const el = document.querySelector('[data-wb-stage] .corn-badge-dot');
+      return !!el && el.classList.contains('corn-badge-brand') &&
+        document.querySelectorAll('[data-wb-code] .tk-t').length > 0 &&
+        document.querySelector('[data-wb-code]').textContent === el.outerHTML;
+    });
+    report.check('wb badge: tone + dot mode + highlight + exact HTML', !!badgeRes);
+
+    await page.goto(base + 'components/avatar.html');
+    await page.selectOption('#wb-size', 'lg');
+    await page.selectOption('#wb-shape', 'square');
+    const avatarRes = await page.evaluate(() => {
+      const el = document.querySelector('[data-wb-stage] .corn-avatar-lg');
+      return !!el && el.classList.contains('corn-avatar-square') &&
+        document.querySelectorAll('[data-wb-code] .tk-t').length > 0 &&
+        document.querySelector('[data-wb-code]').textContent === el.outerHTML;
+    });
+    report.check('wb avatar: size + square + highlight + exact HTML', !!avatarRes);
     await ctx.close();
   }
 
