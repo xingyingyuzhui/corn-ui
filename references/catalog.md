@@ -102,8 +102,8 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 ## 3. 基础工具类与运行时 API
 
 - **排版 / 布局 / 动效工具类**（`base.css` / `motion.css` / `utilities.css`）：`corn-root` `corn-body` `corn-dark` `corn-light` `corn-shell` `corn-mono` `corn-h1` `corn-h2` `corn-h3` `corn-lead` `corn-text-muted` `corn-text-subtle` `corn-text-sm` `corn-eyebrow` `corn-link` `corn-arrow-link` `corn-list` `corn-divider` `corn-enter` `corn-shake` `corn-flash` `corn-burst` `corn-repop` `corn-enter-spring` `corn-draw` `corn-leave` `corn-pop` `corn-unveil` `corn-mark` `corn-wave` `corn-reveal` `corn-stack` `corn-cluster` `corn-split` `corn-grid` `corn-narrow` `corn-gap-sm` `corn-gap-lg` `corn-sr-only`
-- **核心 JS API**（`window.Corn` & `@corn-ui/css/esm`）：`Corn.version` `Corn.define` `Corn.init` `Corn.destroy` `Corn.reducedMotion` `Corn.afterAnimation` `Corn.replay` `Corn.setTheme` `Corn.flip` `Corn.emit` `Corn.uid` `Corn._modal` `Corn._place` `Corn.copyText` `Corn.toast` `Corn.closeDialog` `Corn.closeDrawer`
-- **全局声明式钩子**：`data-corn-motion` `data-corn-theming` `data-corn-theme` `data-corn-replay` `data-corn-target` `data-corn-set-theme` `data-corn-dismiss` `data-corn-dismissible` `data-corn-reveal`
+- **核心 JS API**（`window.Corn` & `@corn-ui/css/esm`）：`Corn.version` `Corn._overlays` `Corn._modals` `Corn.config` `Corn.define` `Corn.init` `Corn.destroy` `Corn.reducedMotion` `Corn.afterAnimation` `Corn.replay` `Corn.setTheme` `Corn.flip` `Corn.emit` `Corn.uid` `Corn._modal` `Corn._place` `Corn.copyText` `Corn.toast` `Corn.closeDialog` `Corn.closeDrawer`
+- **全局声明式钩子**：`data-corn-motion` `data-corn-theming` `data-corn-theme` `data-corn-replay` `data-corn-set-theme` `data-corn-dismiss` `data-corn-target` `data-corn-dismissible` `data-corn-reveal`
 - **自定义事件**（全部冒泡）：`corn:close` `corn:dismiss` `corn:select` `corn:change`
 - **主题与动效属性**：`data-corn-theme="light" | "dark" | "auto"`（支持系统深色跟随）、`data-corn-motion="reduce" | "full"`。
 
@@ -120,7 +120,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 | `table` | 表格 Table | 内容展示 | 纯 CSS | — |
 | `stat` | 指标 Stat | 内容展示 | JS (`stat.js`) | `data-corn-count` |
 | `empty` | 空状态 Empty | 内容展示 | 纯 CSS | — |
-| `code` | 代码块 Code | 内容展示 | JS (`code.js`) | `data-corn-copy` `Corn.copyText` |
+| `code` | 代码块 Code | 内容展示 | JS (`code.js`) | `data-corn-copy` `data-corn-copied` `Corn.copyText` |
 | `avatar` | 头像 Avatar | 内容展示 | 纯 CSS | — |
 | `badge` | 角标 Badge | 内容展示 | 纯 CSS | — |
 | `alert` | 提示条 Alert | 反馈 | 纯 CSS | `data-corn-dismissible` `data-corn-dismiss` |
@@ -141,7 +141,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 #### 按钮 Button（`button`）
 
-- **简介**：六种变体对应六种权重；三档尺寸、图标按钮，以及禁用与加载两种状态。
+- **简介**：八种变体对应八种权重；四档尺寸、图标按钮，以及禁用与加载两种状态。
 - **依赖**：纯 CSS（零 JS）
 - **类名与变体**：`corn-btn` `corn-btn-ink` `corn-btn-maize` `corn-btn-husk` `corn-btn-ghost` `corn-btn-soft` `corn-btn-danger` `corn-btn-danger-solid` `corn-btn-light` `corn-btn-xs` `corn-btn-sm` `corn-btn-lg` `corn-btn-block` `corn-btn-icon` `corn-btn-icon-xs` `corn-btn-icon-sm` `corn-btn-icon-plain`
 - **用法要点**：纯 CSS。加载态由你的代码切换 aria-busy="true"/"false"；链接按钮禁用用 aria-disabled="true"。
@@ -167,7 +167,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 - **简介**：mono 大写 label + raised 底输入框；hover 加深边框，focus 出现 maize 光环，错误态由 :user-invalid 或 aria-invalid 驱动（命中时字段随 corn-shake 抖动一次，:user-valid 给 husk 绿边正反馈）并通过 aria-describedby 读出。
 - **依赖**：纯 CSS（零 JS）
-- **类名与变体**：`corn-field` `corn-label` `corn-label-row` `corn-required` `corn-input` `corn-select` `corn-textarea` `corn-input-sm` `corn-input-xs` `corn-dark` `corn-light` `corn-hint` `corn-error-text` `corn-input-group` `corn-btn` `corn-btn-soft` `corn-addon` `corn-range` `corn-color`
+- **类名与变体**：`corn-field` `corn-label` `corn-label-row` `corn-required` `corn-input` `corn-select` `corn-textarea` `corn-input-sm` `corn-input-xs` `corn-dark` `corn-light` `corn-select-native` `corn-hint` `corn-error-text` `corn-input-group` `corn-btn` `corn-btn-soft` `corn-addon` `corn-range` `corn-color`
 - **规则**：label 用 corn-label（mono 大写小字），不用 sans 粗体当标签。；客户端校验走 required/pattern/type + :user-invalid，只在用户交互后报错；服务端错误写 aria-invalid="true"；错误文案用 aria-describedby 关联。；输入框底用 surface-raised（比页面略亮），不用 panel 或纯白。；前后缀单位放进 corn-input-group，不要用 placeholder 当单位。
 
 最小可用示例（基础字段）：
@@ -305,7 +305,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 - **简介**：mono 小字标签承载状态与分类；状态点颜色只在 brand / accent / danger 里选，运行中的状态点可以呼吸。
 - **依赖**：纯 CSS（零 JS）
-- **类名与变体**：`corn-tag` `corn-tag-maize` `corn-tag-accent` `corn-tag-husk` `corn-tag-brand` `corn-tag-danger` `corn-tag-solid` `corn-tag-dot` `corn-tag-live` `corn-tag-sm`
+- **类名与变体**：`corn-tag` `corn-tag-maize` `corn-tag-accent` `corn-tag-husk` `corn-tag-brand` `corn-tag-danger` `corn-tag-success` `corn-tag-warning` `corn-tag-info` `corn-tag-solid` `corn-tag-dot` `corn-tag-live` `corn-tag-sm`
 - **规则**：tag 只做标识不做操作；可点的筛选用 tabs 或按钮。；corn-tag-live 只给“正在进行”的状态，一屏不超过两处。；颜色之外一定要有文字：不要只靠一个色点表达状态。
 
 最小可用示例（色调）：
@@ -404,7 +404,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 - **简介**：墨色代码卡、行内 code 与 kbd 按键；可选的复制按钮带成功/失败反馈。
 - **依赖**：需要 `corn.js`（源码 `code.js`）
 - **类名与变体**：`corn-code-card` `corn-mono` `corn-code-head` `corn-code-copy` `corn-code` `corn-kbd`
-- **`data-corn-*` 钩子**：`data-corn-copy`
+- **`data-corn-*` 钩子**：`data-corn-copy` `data-corn-copied`
 - **JS API**：`Corn.copyText`
 - **用法要点**：复制：按钮 data-corn-copy="#目标元素选择器"（需要 corn.js），复制后按钮出现 data-state="ok" 或 "error"。
 - **规则**：代码卡在浅色和深色主题下都是墨色底，作为页面里的“深色锚点”。；复制按钮复制的是 pre 的纯文本；成功或失败都要有反馈。
@@ -426,7 +426,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 - **简介**：承载成员照片或文字首字母，提供 sm / md / lg 三档尺寸、在线状态点与叠放头像组 corn-avatar-group。
 - **依赖**：纯 CSS（零 JS）
-- **类名与变体**：`corn-avatar` `corn-avatar-sm` `corn-avatar-md` `corn-avatar-lg` `corn-avatar-square` `corn-avatar-brand` `corn-avatar-accent` `corn-avatar-solid` `corn-avatar-status` `corn-avatar-status-online` `corn-avatar-status-away` `corn-avatar-status-busy` `corn-avatar-group`
+- **类名与变体**：`corn-avatar` `corn-avatar-sm` `corn-avatar-md` `corn-avatar-lg` `corn-avatar-square` `corn-avatar-brand` `corn-dark` `corn-light` `corn-avatar-accent` `corn-avatar-solid` `corn-avatar-status` `corn-avatar-status-online` `corn-avatar-status-away` `corn-avatar-status-busy` `corn-avatar-group`
 - **规则**：图片头像必须提供 alt；纯文字首字母头像在独立展示时加 aria-label 标明完整姓名。；状态点仅做辅助信号，重要在线/忙碌信息需配合文字或 title 说明。；叠放头像组 .corn-avatar-group 建议最多展示 4–5 人，超出部分用 +N 占位头像收敛。
 
 最小可用示例（图片、首字母与尺寸）：
@@ -447,7 +447,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 - **简介**：独立的数字/状态角标与附着在按钮/头像右上角的锚定角标（corn-badge-anchor + corn-badge-dot）。
 - **依赖**：纯 CSS（零 JS）
-- **类名与变体**：`corn-badge` `corn-badge-accent` `corn-badge-maize` `corn-badge-brand` `corn-badge-husk` `corn-badge-danger` `corn-badge-soft` `corn-badge-dot` `corn-badge-anchor`
+- **类名与变体**：`corn-badge` `corn-badge-accent` `corn-badge-maize` `corn-badge-brand` `corn-badge-husk` `corn-badge-danger` `corn-badge-success` `corn-badge-warning` `corn-badge-info` `corn-badge-soft` `corn-badge-dot` `corn-badge-anchor`
 - **规则**：角标用于轻量计数或未读红点；状态分类文本仍使用 Tag。；锚定角标套在 .corn-badge-anchor 容器内，并确保宿主按钮的 aria-label 包含未读数量。；超过 99 时收敛为 99+，避免角标过宽遮挡宿主图标。
 
 最小可用示例（独立数字与状态角标）：
@@ -469,7 +469,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 - **简介**：页内的持续性提示：中性、brand 成功、accent 注意、danger 错误四种语气；可关闭的提示收起时有离场动画。
 - **依赖**：纯 CSS（零 JS）
-- **类名与变体**：`corn-alert` `corn-alert-brand` `corn-alert-accent` `corn-alert-danger` `corn-alert-icon` `corn-alert-title` `corn-alert-body` `corn-alert-actions` `corn-alert-close`
+- **类名与变体**：`corn-alert` `corn-alert-brand` `corn-alert-accent` `corn-alert-danger` `corn-alert-success` `corn-alert-warning` `corn-alert-info` `corn-alert-icon` `corn-alert-title` `corn-alert-body` `corn-alert-actions` `corn-alert-close`
 - **`data-corn-*` 钩子**：`data-corn-dismissible` `data-corn-dismiss`
 - **用法要点**：关闭行为：容器 data-corn-dismissible，按钮 data-corn-dismiss；移除前触发 corn:dismiss 事件。
 - **规则**：提示条说明“现在的状态”，一次性的操作结果用 toast。；错误提示写清下一步：发生了什么 + 怎么办。；可关闭的提示加 data-corn-dismissible，关闭按钮加 data-corn-dismiss（需要 corn.js）。
@@ -543,7 +543,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 - **简介**：一次性操作结果的轻提示：右下角滑入、倒计时细线显示剩余时间、悬停暂停、可手动关闭；在 role=status 区域里被读屏器播报。
 - **依赖**：需要 `corn.js`（源码 `toast.js`）
-- **类名与变体**：`corn-toast-region` `corn-toast` `corn-toast-brand` `corn-toast-accent` `corn-toast-danger` `corn-toast-title` `corn-toast-body` `corn-toast-action` `corn-toast-close` `corn-toast-timer`
+- **类名与变体**：`corn-toast-region` `corn-toast` `corn-toast-brand` `corn-toast-accent` `corn-toast-danger` `corn-toast-success` `corn-toast-warning` `corn-toast-info` `corn-toast-title` `corn-toast-body` `corn-toast-action` `corn-toast-close` `corn-toast-timer`
 - **`data-corn-*` 钩子**：`data-corn-toast` `data-corn-motion`
 - **JS API**：`Corn.toast`
 - **用法要点**：声明式：按钮加 data-corn-toast 与 data-toast-title / data-toast-message / data-toast-tone(brand|accent|danger)。脚本：Corn.toast({ title, message, tone, duration })，返回 { close }。
@@ -813,7 +813,7 @@ import { init, destroy, setTheme, toast } from '@corn-ui/css/esm';
 
 - **简介**：任意容器加 .corn-dark，或 <html data-corn-theme="dark"> 整页切换：所有组件改读深底语义变量，不需要写任何特例。
 - **依赖**：纯 CSS（零 JS）
-- **类名与变体**：`corn-block`
+- **类名与变体**：`corn-block` `corn-dark` `corn-light`
 - **用法要点**：整页：<html data-corn-theme="dark">；局部：<section class="corn-dark corn-block">。.corn-block 只负责内边距与圆角。
 - **规则**：一页一到两处深色区块，用来打断节奏或收尾压轴；不要深浅交替成斑马。；深色区块里不要写死浅色值——组件只读语义变量，换容器即可。；在深色区块里再嵌浅色内容用 .corn-light。
 

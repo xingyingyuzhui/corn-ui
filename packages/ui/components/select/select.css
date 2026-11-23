@@ -7,7 +7,8 @@
   min-width: 0;
 }
 
-.corn-select-native {
+.corn-select-native,
+.corn-select-native:disabled {
   position: absolute;
   inset: 0;
   width: 100%;

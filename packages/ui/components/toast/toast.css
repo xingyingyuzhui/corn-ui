@@ -41,6 +41,9 @@
 .corn-toast-brand { --_accent: var(--corn-brand-text); }
 .corn-toast-accent { --_accent: var(--corn-accent-text); }
 .corn-toast-danger { --_accent: var(--corn-danger-text); }
+.corn-toast-success { --_accent: var(--corn-success); }
+.corn-toast-warning { --_accent: var(--corn-warning); }
+.corn-toast-info { --_accent: var(--corn-info); }
 .corn-toast[data-leaving] { animation: corn-toast-out var(--corn-dur) var(--corn-ease-in) forwards; }
 .corn-toast-title { margin: 0; font-weight: 600; }
 .corn-toast-body { grid-column: 1; margin: 0; color: var(--corn-fg-muted); }

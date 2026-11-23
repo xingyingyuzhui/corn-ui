@@ -501,7 +501,7 @@ a.corn-btn[aria-disabled="true"] { pointer-events: none; }
 
 /* --- packages/ui/components/form/form.css --- */
 /* Form fields: label, control, hint/error; states from native attributes. */
-.corn-field { display: grid; gap: 6px; }
+.corn-field { display: grid; gap: 6px; align-content: start; }
 
 .corn-label {
   font-family: var(--corn-mono);
@@ -638,7 +638,7 @@ a.corn-btn[aria-disabled="true"] { pointer-events: none; }
   box-shadow: 0 0 0 1px var(--corn-danger-border), 0 0 0 5px var(--corn-danger-soft);
 }
 :is(.corn-input, .corn-select, .corn-textarea):user-valid { border-color: var(--corn-brand-text); }
-:is(.corn-input, .corn-select, .corn-textarea):disabled {
+:is(.corn-input, .corn-select, .corn-textarea):disabled:not(.corn-select-native) {
   opacity: 0.5;
   cursor: not-allowed;
   border-style: dashed;
@@ -942,7 +942,8 @@ a.corn-btn[aria-disabled="true"] { pointer-events: none; }
   min-width: 0;
 }
 
-.corn-select-native {
+.corn-select-native,
+.corn-select-native:disabled {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1244,6 +1245,9 @@ button.corn-card {
 .corn-tag-husk,
 .corn-tag-brand { --_fg: var(--corn-brand-text); --_bg: var(--corn-brand-soft); --_bd: transparent; }
 .corn-tag-danger { --_fg: var(--corn-danger-text); --_bg: var(--corn-danger-soft); --_bd: transparent; }
+.corn-tag-success { --_fg: var(--corn-success); --_bg: var(--corn-success-soft); --_bd: transparent; }
+.corn-tag-warning { --_fg: var(--corn-warning); --_bg: var(--corn-warning-soft); --_bd: transparent; }
+.corn-tag-info { --_fg: var(--corn-info); --_bg: var(--corn-info-soft); --_bd: transparent; }
 .corn-tag-solid { --_fg: var(--corn-solid-fg); --_bg: var(--corn-solid-bg); --_bd: transparent; }
 
 .corn-tag-dot::before {
@@ -1527,7 +1531,25 @@ button.corn-card {
 .corn-avatar-lg { --_size: 48px; font-size: 1rem; }
 .corn-avatar-square { border-radius: var(--corn-radius); }
 
-.corn-avatar-brand { --_bg: color-mix(in srgb, var(--corn-brand) 14%, var(--corn-bg)); --_fg: var(--corn-brand-text); --_bd: transparent; }
+.corn-avatar-brand {
+  --_bg: color-mix(in srgb, var(--corn-brand-text) 14%, var(--corn-bg));
+  --_fg: var(--corn-brand-text);
+  --_bd: color-mix(in srgb, var(--corn-brand-text) 24%, transparent);
+}
+:is(.corn-dark, [data-corn-theme="dark"]) .corn-avatar-brand {
+  --_bg: color-mix(in srgb, var(--corn-brand-text) 20%, var(--corn-bg));
+  --_bd: color-mix(in srgb, var(--corn-brand-text) 32%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  [data-corn-theme="auto"] .corn-avatar-brand {
+    --_bg: color-mix(in srgb, var(--corn-brand-text) 20%, var(--corn-bg));
+    --_bd: color-mix(in srgb, var(--corn-brand-text) 32%, transparent);
+  }
+}
+.corn-light .corn-avatar-brand {
+  --_bg: color-mix(in srgb, var(--corn-brand-text) 14%, var(--corn-bg));
+  --_bd: color-mix(in srgb, var(--corn-brand-text) 24%, transparent);
+}
 .corn-avatar-accent { --_bg: color-mix(in srgb, var(--corn-accent) 24%, var(--corn-bg)); --_fg: var(--corn-accent-text); --_bd: transparent; }
 .corn-avatar-solid { --_bg: var(--corn-solid-bg); --_fg: var(--corn-solid-fg); --_bd: transparent; }
 
@@ -1591,6 +1613,9 @@ button.corn-card {
 .corn-badge-brand,
 .corn-badge-husk { --_bg: var(--corn-brand); --_fg: var(--corn-brand-fg); }
 .corn-badge-danger { --_bg: var(--corn-danger); --_fg: var(--corn-paper); }
+.corn-badge-success { --_bg: var(--corn-success); --_fg: var(--corn-solid-fg); }
+.corn-badge-warning { --_bg: var(--corn-warning); --_fg: var(--corn-solid-fg); }
+.corn-badge-info { --_bg: var(--corn-info); --_fg: var(--corn-solid-fg); }
 .corn-badge-soft { --_bg: var(--corn-surface); --_fg: var(--corn-fg-muted); --_bd: var(--corn-border); }
 
 .corn-badge-dot {
@@ -1642,6 +1667,9 @@ button.corn-card {
 .corn-alert-brand { --_accent: var(--corn-brand-text); --_bg: var(--corn-brand-soft); }
 .corn-alert-accent { --_accent: var(--corn-accent-text); --_bg: var(--corn-accent-soft); }
 .corn-alert-danger { --_accent: var(--corn-danger-text); --_bg: var(--corn-danger-soft); }
+.corn-alert-success { --_accent: var(--corn-success); --_bg: var(--corn-success-soft); }
+.corn-alert-warning { --_accent: var(--corn-warning); --_bg: var(--corn-warning-soft); }
+.corn-alert-info { --_accent: var(--corn-info); --_bg: var(--corn-info-soft); }
 
 .corn-alert-icon { grid-row: span 2; display: grid; place-items: center; width: 18px; height: 22px; color: var(--_accent); }
 .corn-alert-title { margin: 0; font-weight: 600; line-height: 1.6; }
@@ -1779,6 +1807,9 @@ button.corn-card {
 .corn-toast-brand { --_accent: var(--corn-brand-text); }
 .corn-toast-accent { --_accent: var(--corn-accent-text); }
 .corn-toast-danger { --_accent: var(--corn-danger-text); }
+.corn-toast-success { --_accent: var(--corn-success); }
+.corn-toast-warning { --_accent: var(--corn-warning); }
+.corn-toast-info { --_accent: var(--corn-info); }
 .corn-toast[data-leaving] { animation: corn-toast-out var(--corn-dur) var(--corn-ease-in) forwards; }
 .corn-toast-title { margin: 0; font-weight: 600; }
 .corn-toast-body { grid-column: 1; margin: 0; color: var(--corn-fg-muted); }
@@ -2138,7 +2169,7 @@ body:has(dialog[open]) { overflow: hidden; }
   box-sizing: border-box;
   position: fixed;
   inset: 0 0 0 auto;
-  width: min(420px, 100vw);
+  width: min(420px, calc(100vw - 32px));
   max-width: 100vw;
   height: 100vh;
   height: 100dvh;
@@ -2222,6 +2253,9 @@ body:has(dialog[open]) { overflow: hidden; }
   gap: 10px;
   padding: 16px 24px 20px;
   border-top: 1px solid var(--corn-border);
+}
+.corn-drawer[data-side="bottom"] .corn-drawer-foot {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
 }
 
 @keyframes corn-drawer-right-in { from { opacity: 0; transform: translateX(100%); } }
@@ -2483,6 +2517,15 @@ body:has(dialog[open]) { overflow: hidden; }
   border-radius: var(--corn-radius-lg);
 }
 :where(.corn-block > * + *) { margin-top: 16px; }
+:is([data-corn-theme="dark"], .corn-dark) .corn-dark.corn-block {
+  border: 1px solid var(--corn-border);
+}
+@media (prefers-color-scheme: dark) {
+  [data-corn-theme="auto"] .corn-dark.corn-block {
+    border: 1px solid var(--corn-border);
+  }
+}
+.corn-light .corn-dark.corn-block { border: 0; }
 
 /* --- packages/ui/components/breadcrumb/breadcrumb.css --- */
 /* Breadcrumb: ordered trail with mono separator, current-page emphasis and wrap. */
@@ -2638,6 +2681,7 @@ body:has(dialog[open]) { overflow: hidden; }
 
 .corn-split {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--corn-gap, var(--corn-space-4));

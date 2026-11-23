@@ -1,4 +1,5 @@
-// Visual craft & micro-interaction regressions (#43 items 10, 11, 13-15, 19, 21-22).
+// Visual craft & micro-interaction regressions (#43 items 10, 11, 13-15, 19, 21-22, #62 items 3, 6, 7, 9, 11).
+import { contrast } from '../lib.mjs';
 
 export async function componentsCraft({ browser, ctx, base, report }) {
   const page = await ctx.newPage();
@@ -202,6 +203,58 @@ export async function componentsCraft({ browser, ctx, base, report }) {
   report.check('craft: dialog mobile 375px width is 343px (no UA clamp) + body overscroll contain',
     Math.abs(dlgMobile.w - 343) <= 1 && dlgMobile.overscroll === 'contain', JSON.stringify(dlgMobile));
   await mCtx.close();
+
+  // 9. Multi-column .corn-field alignment (align-content:start) + .corn-split flex-wrap:wrap
+  const wCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const wPage = await wCtx.newPage();
+  await wPage.goto(`${base}components/select.html`);
+  const fldRes = await wPage.evaluate(() => {
+    const grid = document.querySelectorAll('.specimen .corn-grid')[1] || document.querySelector('.specimen .corn-grid');
+    const trigs = [...grid.querySelectorAll('.corn-select-trigger')];
+    const tops = trigs.map((t) => Math.round(t.getBoundingClientRect().top));
+    const align = getComputedStyle(grid.querySelector('.corn-field')).alignContent;
+    return { align, tops, aligned: tops.length === 4 && Math.max(...tops) - Math.min(...tops) <= 1 };
+  });
+  await wCtx.close();
+  await page.goto(`${base}patterns.html`);
+  const splitWrap = await ev(() => getComputedStyle(document.querySelector('.corn-split')).flexWrap);
+  report.check('craft: .corn-field aligns multi-col triggers & .corn-split wraps',
+    fldRes.align === 'start' && fldRes.aligned && splitWrap === 'wrap', JSON.stringify({ fldRes, splitWrap }));
+
+  // 10. Drawer 390px leaves 32px clickable backdrop + dark .corn-avatar-brand + dark nested .corn-dark.corn-block
+  const dCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const dPage = await dCtx.newPage();
+  await dPage.goto(`${base}components/drawer.html`);
+  await dPage.click('[data-corn-drawer-open="drw-right"]');
+  await dPage.waitForTimeout(250);
+  const drwW = await dPage.evaluate(() => Math.round(document.getElementById('drw-right').getBoundingClientRect().width));
+  await dPage.keyboard.press('Escape');
+  await dPage.waitForTimeout(350);
+  await dPage.click('[data-corn-drawer-open="drw-bottom"]');
+  await dPage.waitForTimeout(250);
+  const botPb = await dPage.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#drw-bottom .corn-drawer-foot')).paddingBottom));
+  report.check('craft: drawer 390px leaves 32px backdrop (358px) + bottom foot safe padding',
+    Math.abs(drwW - 358) <= 1 && botPb >= 20, `w=${drwW} pb=${botPb}`);
+  await dCtx.close();
+
+  await go('avatar');
+  await ev(() => document.documentElement.setAttribute('data-corn-theme', 'dark'));
+  const avDark = await ev(() => {
+    const b = document.querySelector('.specimen .corn-avatar-brand');
+    const cs = getComputedStyle(b);
+    return { bg: cs.backgroundColor, fg: cs.color, bd: cs.borderTopColor, bw: cs.borderTopWidth, pageBg: getComputedStyle(document.body).backgroundColor };
+  });
+  await go('select');
+  await ev(() => document.documentElement.setAttribute('data-corn-theme', 'dark'));
+  const blkDark = await ev(() => {
+    const blk = document.querySelector('.corn-dark.corn-block');
+    const cs = getComputedStyle(blk);
+    return { bw: cs.borderTopWidth, bc: cs.borderTopColor };
+  });
+  const avRatio = contrast(avDark.fg, avDark.bg);
+  report.check('craft: dark avatar-brand visible + AA contrast & nested dark block bordered',
+    avDark.bg !== avDark.pageBg && avDark.bw === '1px' && avDark.bd !== 'rgba(0, 0, 0, 0)' && avRatio >= 4.5 &&
+    blkDark.bw === '1px' && blkDark.bc !== 'rgba(0, 0, 0, 0)', JSON.stringify({ avDark, avRatio, blkDark }));
 
   await page.close();
 }

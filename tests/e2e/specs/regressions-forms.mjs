@@ -1,6 +1,7 @@
 // Regressions for custom [data-corn-select], form controls (.corn-select / .corn-range / .corn-color),
 // dark invalid choice contrast & tick centering, and base thin scrollbars.
 import { contrast, fixturePage, openFixture } from '../lib.mjs';
+import { runtimeRegressions } from './regressions-runtime.mjs';
 
 const SELECT_FIXTURE = `<p id="out-zone">outside</p>
 <form id="sf" class="corn-stack corn-narrow">
@@ -260,4 +261,5 @@ export async function formsAndSelectRegressions({ browser, base, report }) {
     await page.close();
   }
   await ctx.close();
+  await runtimeRegressions({ browser, base, report });
 }

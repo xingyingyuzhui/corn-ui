@@ -24,6 +24,9 @@
 .corn-tag-husk,
 .corn-tag-brand { --_fg: var(--corn-brand-text); --_bg: var(--corn-brand-soft); --_bd: transparent; }
 .corn-tag-danger { --_fg: var(--corn-danger-text); --_bg: var(--corn-danger-soft); --_bd: transparent; }
+.corn-tag-success { --_fg: var(--corn-success); --_bg: var(--corn-success-soft); --_bd: transparent; }
+.corn-tag-warning { --_fg: var(--corn-warning); --_bg: var(--corn-warning-soft); --_bd: transparent; }
+.corn-tag-info { --_fg: var(--corn-info); --_bg: var(--corn-info-soft); --_bd: transparent; }
 .corn-tag-solid { --_fg: var(--corn-solid-fg); --_bg: var(--corn-solid-bg); --_bd: transparent; }
 
 .corn-tag-dot::before {

@@ -202,4 +202,59 @@ export async function toastEdges({ browser, base, report, errors }) {
     await ctx.close();
   }
 
+  // Second-round review: 0 innerHTML (Trusted Types), tone guard, matchMedia guard,
+  // Corn._modals real stack order, i18n defaults & toast-region Corn.destroy teardown.
+  {
+    const { ctx, page } = await toastCase(async () => {});
+    const res = await page.evaluate(() => {
+      const desc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+      Object.defineProperty(Element.prototype, 'innerHTML', {
+        configurable: true,
+        get: desc.get,
+        set() { throw new TypeError('TrustedHTML required'); }
+      });
+      const origMM = window.matchMedia;
+      try {
+        window.matchMedia = undefined;
+        window.Corn.config({ i18n: { toastTitle: 'Done', toastClose: 'Dismiss' } });
+        const t = window.Corn.toast({ tone: 'bad tone"!', duration: 4000 });
+        const svg = t.element.querySelector('.corn-toast-close svg');
+        const info = {
+          cls: t.element.className,
+          title: t.element.querySelector('.corn-toast-title').textContent,
+          closeLbl: t.element.querySelector('.corn-toast-close').getAttribute('aria-label'),
+          svgNs: svg && svg.namespaceURI
+        };
+        // Real modal stack order: DOM has d2 before d1; open d1 then d2 -> region enters d2
+        const d2 = document.createElement('dialog'); d2.id = 'dlg-second'; d2.className = 'corn-dialog';
+        const d1 = document.createElement('dialog'); d1.id = 'dlg-first'; d1.className = 'corn-dialog';
+        document.body.append(d2, d1);
+        window.Corn.init(document.body);
+        d1.showModal();
+        d2.showModal();
+        window.Corn.toast({ title: 'top-stack', duration: 0 });
+        const hostOnD2 = document.querySelector('.corn-toast-region').parentNode.id;
+        d2.close();
+        return new Promise((resolve) => setTimeout(() => {
+          const hostAfterD2 = document.querySelector('.corn-toast-region').parentNode.id;
+          d1.close();
+          window.Corn.destroy();
+          const goneRegion = !document.querySelector('.corn-toast-region');
+          window.Corn.init();
+          const backRegion = !!document.querySelector('.corn-toast-region');
+          d1.remove(); d2.remove();
+          resolve({ info, hostOnD2, hostAfterD2, goneRegion, backRegion });
+        }, 60));
+      } finally {
+        window.matchMedia = origMM;
+        Object.defineProperty(Element.prototype, 'innerHTML', desc);
+      }
+    });
+    report.check('toast: 0 innerHTML, tone/matchMedia guard, modal stack order, i18n & destroy teardown',
+      res.info.cls === 'corn-toast' && res.info.title === 'Done' && res.info.closeLbl === 'Dismiss' &&
+      res.info.svgNs === 'http://www.w3.org/2000/svg' && res.hostOnD2 === 'dlg-second' &&
+      res.hostAfterD2 === 'dlg-first' && res.goneRegion && res.backRegion, JSON.stringify(res));
+    await ctx.close();
+  }
+
 }

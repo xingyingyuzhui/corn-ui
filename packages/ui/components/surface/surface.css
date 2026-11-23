@@ -6,3 +6,12 @@
   border-radius: var(--corn-radius-lg);
 }
 :where(.corn-block > * + *) { margin-top: 16px; }
+:is([data-corn-theme="dark"], .corn-dark) .corn-dark.corn-block {
+  border: 1px solid var(--corn-border);
+}
+@media (prefers-color-scheme: dark) {
+  [data-corn-theme="auto"] .corn-dark.corn-block {
+    border: 1px solid var(--corn-border);
+  }
+}
+.corn-light .corn-dark.corn-block { border: 0; }
