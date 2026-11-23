@@ -1,14 +1,56 @@
 {
   "name": "@corn-ui/css",
   "version": "0.1.0",
-  "private": true,
-  "description": "Corn UI component layer: corn.css + optional corn.js (generated from src/ and components/<name>/)",
-  "files": ["corn.css", "corn.js", "src/", "components/"],
+  "license": "MIT",
+  "description": "Corn UI component layer: layered corn.css, optional IIFE/ESM runtime, minified builds, and TypeScript definitions",
+  "keywords": ["corn-ui", "css", "components", "design-system", "zero-runtime", "css-layers"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xingyingyuzhui/corn-ui.git",
+    "directory": "packages/ui"
+  },
+  "type": "module",
+  "types": "./corn.d.ts",
+  "sideEffects": ["*.css", "./corn.js", "./corn.min.js"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "corn.css",
+    "corn.min.css",
+    "corn.js",
+    "corn.min.js",
+    "corn.esm.js",
+    "corn.d.ts",
+    "src/",
+    "components/"
+  ],
   "exports": {
     ".": "./corn.css",
     "./css": "./corn.css",
-    "./js": "./corn.js",
-    "./components/*": "./components/*"
+    "./min": "./corn.min.css",
+    "./js": {
+      "types": "./corn.d.ts",
+      "default": "./corn.js"
+    },
+    "./js/min": "./corn.min.js",
+    "./esm": {
+      "types": "./corn.d.ts",
+      "import": "./corn.esm.js",
+      "default": "./corn.esm.js"
+    },
+    "./base.css": "./src/base.css",
+    "./motion.css": "./src/motion.css",
+    "./utilities.css": "./src/utilities.css",
+    "./components/*": "./components/*",
+    "./corn.css": "./corn.css",
+    "./corn.min.css": "./corn.min.css",
+    "./corn.js": "./corn.js",
+    "./corn.min.js": "./corn.min.js",
+    "./corn.esm.js": {
+      "types": "./corn.d.ts",
+      "import": "./corn.esm.js"
+    }
   },
   "dependencies": {
     "@corn-ui/tokens": "workspace:*"

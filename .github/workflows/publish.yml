@@ -1,0 +1,42 @@
+name: Publish packages to npm
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  browser:
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: browser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+      - name: Committed generated files are up to date
+        run: python3 scripts/build.py --check
+      - name: Build
+        run: python3 scripts/build.py
+      - name: Static checks
+        run: python3 scripts/check.py
+      - name: Verify SSR ESM import
+        run: node -e "import('./packages/ui/corn.esm.js').then(m => console.log('SSR ESM OK:', Object.keys(m)))"
+      - name: Publish @corn-ui/tokens and @corn-ui/css
+        env:
+          # Set NPM_TOKEN in GitHub Actions repository secrets before tagging a release.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: pnpm -r --filter "./packages/*" publish --access public --no-git-checks

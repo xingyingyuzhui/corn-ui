@@ -1,13 +1,30 @@
 {
   "name": "@corn-ui/tokens",
   "version": "0.1.0",
-  "private": true,
-  "description": "Corn UI design tokens: tokens.json (source) + corn-tokens.css (generated)",
+  "license": "MIT",
+  "description": "Corn UI design tokens: tokens.json (source), corn-tokens.css and corn-tokens.min.css (generated)",
+  "keywords": ["corn-ui", "design-tokens", "css-variables", "theme", "design-system"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xingyingyuzhui/corn-ui.git",
+    "directory": "packages/tokens"
+  },
   "type": "module",
-  "files": ["corn-tokens.css", "tokens.json"],
+  "sideEffects": ["*.css"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "corn-tokens.css",
+    "corn-tokens.min.css",
+    "tokens.json"
+  ],
   "exports": {
     ".": "./tokens.json",
+    "./json": "./tokens.json",
     "./css": "./corn-tokens.css",
-    "./json": "./tokens.json"
+    "./min": "./corn-tokens.min.css",
+    "./corn-tokens.css": "./corn-tokens.css",
+    "./corn-tokens.min.css": "./corn-tokens.min.css"
   }
 }

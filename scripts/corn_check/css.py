@@ -1,7 +1,17 @@
 """CSS hygiene: token-only colours in the library, balanced comments/braces."""
 import re
 
-from corn_build.paths import COMPONENTS, CORN_CSS, DEMO_ASSETS, TOKENS_CSS, UI_SRC, rel
+from corn_build.paths import (
+    COMPONENTS,
+    CORN_CSS,
+    CORN_MIN_CSS,
+    DEMO_ASSETS,
+    LAYER_ORDER,
+    TOKENS_CSS,
+    TOKENS_MIN_CSS,
+    UI_SRC,
+    rel,
+)
 
 COLOR = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|lab)\(|(?<![\w-])(?:white|black)(?![\w-])")
 
@@ -45,9 +55,17 @@ def check(report):
         for n, line in enumerate(body.splitlines(), 1):
             if COLOR.search(line):
                 report.fail(f"css: literal colour in {rel(path)}:{n}: {line.strip()} (use a token)")
-    every = list(library_css()) + [CORN_CSS, TOKENS_CSS] + sorted(DEMO_ASSETS.rglob("*.css"))
+    every = list(library_css()) + [CORN_CSS, CORN_MIN_CSS, TOKENS_CSS, TOKENS_MIN_CSS] + sorted(DEMO_ASSETS.rglob("*.css"))
     for path in every:
         err = balanced(path.read_text(encoding="utf-8"))
         if err:
             report.fail(f"css: {rel(path)}: {err}")
-    report.info(f"css: {len(every)} stylesheets parsed, library colours token-only")
+    for path, needed in (
+        (TOKENS_CSS, (LAYER_ORDER, "@layer corn.tokens {")),
+        (CORN_CSS, (LAYER_ORDER, "@layer corn.base {", "@layer corn.components {", "@layer corn.utilities {")),
+    ):
+        text = path.read_text(encoding="utf-8")
+        for token in needed:
+            if token not in text:
+                report.fail(f"css: {rel(path)} missing cascade layer '{token}'")
+    report.info(f"css: {len(every)} stylesheets parsed, library colours token-only, @layer verified")

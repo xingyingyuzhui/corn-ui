@@ -4,9 +4,20 @@
   "exceptions": {},
   "generated": [
     "packages/tokens/corn-tokens.css",
+    "packages/tokens/corn-tokens.min.css",
     "packages/ui/corn.css",
-    "packages/ui/corn.js"
+    "packages/ui/corn.min.css",
+    "packages/ui/corn.js",
+    "packages/ui/corn.min.js",
+    "packages/ui/corn.esm.js",
+    "packages/ui/corn.d.ts"
   ],
+  "bundleGzip": {
+    "packages/tokens/corn-tokens.min.css": 2560,
+    "packages/ui/corn.min.css": 14336,
+    "packages/ui/corn.min.js": 10240,
+    "packages/ui/corn.esm.js": 12288
+  },
   "include": [
     "package.json",
     "pnpm-workspace.yaml",

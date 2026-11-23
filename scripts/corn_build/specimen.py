@@ -26,7 +26,7 @@ NOTES = {
     "css": "组件源码，已包含在 corn.css 里，仅供阅读或改造。单独粘贴不完整：还依赖 corn-tokens.css 的变量"
            "和 corn.css 的 base / motion 部分（--corn-lift*、--corn-loop、keyframes）。",
     "js": "组件脚本，已包含在 corn.js 里；依赖 core.js 的 Corn.define。使用时引入 corn.js 即可。",
-    "deps": "页面骨架：corn-tokens.css、corn.css（及 corn.js）放在同一目录，把 HTML 页签的代码粘到标注处。",
+    "deps": "页面骨架：默认引入同目录的 corn-tokens.css、corn.css（及 corn.js），也可直接改用注释里的 pnpm/ESM 或 jsDelivr CDN。",
     "page": "完整页面，可直接另存为 .html 打开；与 corn-tokens.css、corn.css、corn.js 放在同一目录。",
 }
 
@@ -56,7 +56,26 @@ def _skeleton(needs_js: bool, title: str) -> list:
 
 
 def deps_text(needs_js: bool, usage: str = "") -> str:
-    lines = _skeleton(needs_js, "Corn UI") + [f"  {PASTE}"]
+    cdn = [
+        "  <!-- 方式二：jsDelivr CDN（压缩版）",
+        '  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@corn-ui/tokens@0.1.0/corn-tokens.min.css">',
+        '  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@corn-ui/css@0.1.0/corn.min.css">',
+    ]
+    if needs_js:
+        cdn.append('  <script src="https://cdn.jsdelivr.net/npm/@corn-ui/css@0.1.0/corn.min.js" defer></script>')
+    cdn.append("  -->")
+    esm = [
+        "  <!-- 方式三：pnpm + ESM（Vite / Next / React / Vue，含 TypeScript 类型与 SSR 保护）",
+        "  pnpm add @corn-ui/tokens @corn-ui/css",
+        "  import '@corn-ui/tokens/css';",
+        "  import '@corn-ui/css';",
+    ]
+    if needs_js:
+        esm.append("  import { init, toast, setTheme } from '@corn-ui/css/esm';")
+    esm.append("  -->")
+    lines = _skeleton(needs_js, "Corn UI")
+    head_end = lines.index("</head>")
+    lines = lines[:head_end] + cdn + esm + lines[head_end:] + [f"  {PASTE}"]
     if usage:
         lines.append(f"  <!-- 用法：{usage.replace('--', '—')} -->")
     return "\n".join(lines + ["</body>", "</html>"]) + "\n"

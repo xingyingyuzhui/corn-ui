@@ -72,5 +72,29 @@ export default async function fidelity({ browser, base, dist, report }) {
     }
     await ctx.close();
   }
-  report.note(`${total} specimens checked for copy fidelity`);
+  // Verify @layer cascade override (unlayered host utilities beat @layer corn.components)
+  // and minified bundles (corn-tokens.min.css + corn.min.css + corn.min.js) work cleanly.
+  const lctx = await browser.newContext({ viewport: { width: 800, height: 600 } });
+  for (const [label, tok, css, js] of [
+    ['layered', 'corn-tokens.css', 'corn.css', 'corn.js'],
+    ['minified', 'corn-tokens.min.css', 'corn.min.css', 'corn.min.js'],
+  ]) {
+    const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<link rel="stylesheet" href="${tok}"><link rel="stylesheet" href="${css}">
+<style>.host-util { border-radius: 0px; padding: 2px; }</style>
+<script src="${js}" defer></script></head>
+<body class="corn-body"><button id="b" class="corn-btn corn-btn-maize host-util">保存</button></body></html>`;
+    const { page: p, problems } = await openFixture(lctx, base, html);
+    const res = await p.evaluate(() => {
+      const cs = getComputedStyle(document.getElementById('b'));
+      return { radius: cs.borderRadius, pad: cs.paddingTop, hasCorn: typeof window.Corn?.init === 'function' };
+    });
+    report.check(`${label} @layer allows unlayered override`, res.radius === '0px' && res.pad === '2px',
+      `radius=${res.radius} pad=${res.pad}`);
+    report.check(`${label} bundle boots window.Corn`, res.hasCorn);
+    report.check(`${label} no console problems`, problems.length === 0, problems.join(' | '));
+    await p.close();
+  }
+  await lctx.close();
+  report.note(`${total} specimens checked for copy fidelity (+ @layer & minified checks)`);
 }

@@ -2,7 +2,7 @@
 import json
 import re
 
-from .paths import GENERATED_BANNER, TOKENS_JSON, BuildError
+from .paths import GENERATED_BANNER, LAYER_ORDER, TOKENS_JSON, BuildError
 
 FLAT = ("color", "font", "motion", "layout")   # --corn-<key>
 SCALED = ("radius", "space")                   # --corn-<group>-<key>
@@ -73,20 +73,29 @@ def theme_value(data: dict, key: str, theme: str) -> str:
 
 
 def render_css(data: dict) -> str:
-    out = [f"/* {GENERATED_BANNER}\n   Source: packages/tokens/tokens.json */", "", ":root {"]
+    out = [
+        f"/* {GENERATED_BANNER}\n   Source: packages/tokens/tokens.json */",
+        "",
+        LAYER_ORDER,
+        "",
+        "@layer corn.tokens {",
+        "  :root {",
+    ]
     for group in FLAT + SCALED:
-        out.append(f"  /* {group} */")
+        out.append(f"    /* {group} */")
         for key, value in data[group].items():
-            out.append(f"  {var_name(group, key)}: {css_value(value)};")
-    out.append("}")
+            out.append(f"    {var_name(group, key)}: {css_value(value)};")
+    out.append("  }")
     aliases = data.get("alias", {})
     for theme in THEMES:
-        out += ["", THEME_SELECTORS[theme] + " {", f"  color-scheme: {theme};"]
+        sels = "\n".join(f"  {line}" for line in THEME_SELECTORS[theme].splitlines())
+        out += ["", sels + " {", f"    color-scheme: {theme};"]
         for key, value in data["theme"][theme].items():
-            out.append(f"  --corn-{key}: {css_value(value)};")
+            out.append(f"    --corn-{key}: {css_value(value)};")
         # Aliases are re-declared per theme: a var() is resolved where it is
         # declared, so a :root-only alias would freeze the light value.
         for key, value in aliases.items():
-            out.append(f"  --corn-{key}: {css_value(value)};")
-        out.append("}")
+            out.append(f"    --corn-{key}: {css_value(value)};")
+        out.append("  }")
+    out.append("}")
     return "\n".join(out) + "\n"

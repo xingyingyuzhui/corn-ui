@@ -2,7 +2,7 @@
 import shutil
 import subprocess
 
-from corn_build.paths import COMPONENTS, CORN_JS, DEMO_ASSETS, UI_SRC, rel
+from corn_build.paths import COMPONENTS, CORN_ESM_JS, CORN_JS, CORN_MIN_JS, DEMO_ASSETS, UI_SRC, rel
 
 
 def check(report):
@@ -10,7 +10,12 @@ def check(report):
     if not node:
         report.info("js: skipped (node not found)")
         return
-    files = sorted(UI_SRC.glob("*.js")) + sorted(COMPONENTS.glob("*/*.js")) + [CORN_JS] + sorted(DEMO_ASSETS.rglob("*.js"))
+    files = (
+        sorted(UI_SRC.glob("*.js"))
+        + sorted(COMPONENTS.glob("*/*.js"))
+        + [CORN_JS, CORN_MIN_JS, CORN_ESM_JS]
+        + sorted(DEMO_ASSETS.rglob("*.js"))
+    )
     for path in files:
         result = subprocess.run([node, "--check", str(path)], capture_output=True, text=True)
         if result.returncode != 0:

@@ -1,7 +1,10 @@
-"""Hand-written file size budget (see scripts/size-budget.json)."""
+"""Hand-written file size budget & generated bundle gzip budget (see scripts/size-budget.json)."""
+import gzip
 import json
 
-from corn_build.paths import ROOT
+from corn_build.bundle import extra_generated_files
+from corn_build.paths import ROOT, rel as relpath
+from corn_build.site import Site, stale
 
 BUDGET = ROOT / "scripts" / "size-budget.json"
 
@@ -33,3 +36,24 @@ def check(report):
     largest.sort(reverse=True)
     report.info(f"size: {len(largest)} hand-written files, largest: "
                 + ", ".join(f"{r} ({n})" for n, r in largest[:3]))
+
+    site = Site()
+    bad = stale(extra_generated_files(site.data, site.components))
+    for path in bad:
+        report.fail(f"generated: {relpath(path)} is stale — run python3 scripts/build.py")
+    if not bad:
+        report.info("generated: minified / ESM / .d.ts bundles up to date")
+
+    summary = []
+    for rel, limit in budget.get("bundleGzip", {}).items():
+        path = ROOT / rel
+        if not path.is_file():
+            report.fail(f"bundle: missing {rel}")
+            continue
+        raw = path.read_bytes()
+        gz = len(gzip.compress(raw, compresslevel=9, mtime=0))
+        summary.append(f"{path.name} {gz} B gz")
+        if gz > limit:
+            report.fail(f"bundle: {rel} is {gz} B gzip (limit {limit} B)")
+    if summary:
+        report.info("bundle: " + ", ".join(summary))
