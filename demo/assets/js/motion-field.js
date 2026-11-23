@@ -204,8 +204,9 @@
 
     if ('ResizeObserver' in window) {
       new ResizeObserver(function () { measure(); reduced() ? snap() : wake(); }).observe(field);
+    } else {
+      window.addEventListener('resize', function () { measure(); reduced() ? snap() : wake(); });
     }
-    window.addEventListener('resize', measure);
 
     /* Modes + gust — page-private seam on the field element only. */
     var modeBtns = Array.prototype.slice.call(document.querySelectorAll('[data-field-mode]'));

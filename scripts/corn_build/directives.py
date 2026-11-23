@@ -89,8 +89,8 @@ class Directives:
                     f'<a class="cob-k cob-k-label" href="{self.prefix}components/{c.name}.html" '
                     f'aria-label="{escape(c.title)}" title="{escape(c.title)}">'
                     f'<span aria-hidden="true">{escape(c.title[0])}</span></a>')
-        return ('<div class="cob" data-cob data-cols="6" '
-                f'style="--k-w:44px;--k-h:52px">{"".join(links)}</div>')
+        return ('<div class="cob cob-components" data-cob data-cols="6">'
+                f'{"".join(links)}</div>')
 
     def theme_table(self, *keys):
         rows = []

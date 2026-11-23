@@ -1,14 +1,22 @@
 <!-- {"title": "玉米 UI", "nav": ""} -->
 <section class="home-cover">
-  <div class="hero-copy corn-sr-only"><h1 aria-label="玉米 UI">玉米 UI</h1></div>
   <div class="home-theater" id="home-theater">
     <canvas class="home-canvas" id="home-canvas" aria-hidden="true"></canvas>
-    <img class="home-logo-fallback" id="home-logo" src="{{ROOT}}assets/images/corn-mascot.png" alt="Corn UI 玉米图标">
+    <img class="home-logo-fallback" id="home-logo" src="{{ROOT}}assets/images/corn-mascot.png" alt="Corn UI 玉米图标" fetchpriority="high">
   </div>
-  <a class="corn-btn corn-btn-ink home-cta" href="{{ROOT}}components/index.html">浏览组件 ↗</a>
-  <div class="home-shapes" role="group" aria-label="品牌形态">
-    <button type="button" class="home-dot" data-home-shape="logo" aria-pressed="true" aria-label="玉米图标" disabled><span aria-hidden="true"></span></button>
-    <button type="button" class="home-dot" data-home-shape="word" aria-pressed="false" aria-label="CORN 字样" disabled><span aria-hidden="true"></span></button>
+  <div class="home-cover-foot">
+    <div class="hero-copy">
+      <h1 class="home-title" aria-label="玉米 UI">玉米 UI</h1>
+      <p class="home-tagline">零构建 CSS 设计语言 · {{@stat components}} 组件 · 浅深双主题 · AI Skill</p>
+    </div>
+    <div class="home-actions">
+      <a class="corn-btn corn-btn-ink home-cta" href="{{ROOT}}components/index.html">浏览组件 ↗</a>
+      <a class="corn-btn corn-btn-ghost home-cta-sub" href="#home-start">快速开始</a>
+    </div>
+    <div class="home-shapes" role="group" aria-label="品牌形态">
+      <button type="button" class="home-dot" data-home-shape="logo" aria-pressed="true" disabled><span class="home-dot-mark" aria-hidden="true"></span><span>玉米图标</span></button>
+      <button type="button" class="home-dot" data-home-shape="word" aria-pressed="false" disabled><span class="home-dot-mark" aria-hidden="true"></span><span>CORN 字样</span></button>
+    </div>
   </div>
 </section>
 
@@ -50,13 +58,23 @@
 
 <section class="site-section corn-dark home-start" id="home-start">
   <div class="corn-shell quickstart">
-    <div data-reveal>
+    <div class="home-start-intro" data-reveal>
       <h2 class="corn-h2">直接，<br>放进你的页面。</h2>
-      <p class="home-start-sub">两份样式，一个可选脚本。</p>
+      <p class="home-start-sub">两份样式，一个可选脚本。无构建、无框架依赖。</p>
+      <div class="home-downloads">
+        <span class="corn-eyebrow">直接下载</span>
+        <div class="home-dl-links">
+          <a class="corn-btn corn-btn-ghost corn-btn-sm" href="{{ROOT}}assets/corn/corn-tokens.css" download="corn-tokens.css">corn-tokens.css ↓</a>
+          <a class="corn-btn corn-btn-ghost corn-btn-sm" href="{{ROOT}}assets/corn/corn.css" download="corn.css">corn.css ↓</a>
+          <a class="corn-btn corn-btn-ghost corn-btn-sm" href="{{ROOT}}assets/corn/corn.js" download="corn.js">corn.js ↓</a>
+        </div>
+        <a class="corn-arrow-link home-repo-link" href="https://github.com/xingyingyuzhui/corn-ui" target="_blank" rel="noopener noreferrer">GitHub 源码与 AI Skill ↗</a>
+      </div>
     </div>
-    <div class="corn-code-card quickstart-code" data-reveal>
-      <div class="corn-code-head"><span class="corn-mono">index.html</span>
-        <button type="button" class="code-trigger code-trigger-dark" aria-haspopup="dialog" aria-expanded="false" data-code-title="快速开始" data-code-html="qs-code"><span>代码</span></button></div>
+    <div class="home-start-panels" data-reveal>
+      <div class="corn-code-card quickstart-code">
+        <div class="corn-code-head"><span class="corn-mono">index.html</span>
+          <button type="button" class="code-trigger code-trigger-dark" aria-haspopup="dialog" aria-expanded="false" data-code-title="快速开始" data-code-html="qs-code"><span>代码</span></button></div>
 <pre><code>&lt;link rel="stylesheet" href="corn-tokens.css"&gt;
 &lt;link rel="stylesheet" href="corn.css"&gt;
 &lt;script src="corn.js" defer&gt;&lt;/script&gt;
@@ -64,13 +82,29 @@
 &lt;body class="corn-body"&gt;
   &lt;button class="corn-btn corn-btn-maize"&gt;保存&lt;/button&gt;
 &lt;/body&gt;</code></pre>
-      <template id="qs-code" data-lang="html">&lt;link rel="stylesheet" href="corn-tokens.css"&gt;
+        <template id="qs-code" data-lang="html">&lt;link rel="stylesheet" href="corn-tokens.css"&gt;
 &lt;link rel="stylesheet" href="corn.css"&gt;
 &lt;script src="corn.js" defer&gt;&lt;/script&gt;
 
 &lt;body class="corn-body"&gt;
   &lt;button class="corn-btn corn-btn-maize"&gt;保存&lt;/button&gt;
 &lt;/body&gt;</template>
+      </div>
+      <div class="corn-code-card quickstart-code">
+        <div class="corn-code-head"><span class="corn-mono">包管理 · pnpm</span>
+          <button type="button" class="home-copy-btn" data-copy="pnpm add @corn-ui/tokens @corn-ui/css">复制</button></div>
+<pre><code>pnpm add @corn-ui/tokens @corn-ui/css</code></pre>
+      </div>
+      <div class="corn-code-card quickstart-code">
+        <div class="corn-code-head"><span class="corn-mono">CDN 引入</span>
+          <button type="button" class="code-trigger code-trigger-dark" aria-haspopup="dialog" aria-expanded="false" data-code-title="CDN 引入" data-code-html="qs-cdn"><span>代码</span></button></div>
+<pre><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@corn-ui/tokens/corn-tokens.css"&gt;
+&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@corn-ui/css/corn.css"&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/@corn-ui/css/corn.js" defer&gt;&lt;/script&gt;</code></pre>
+        <template id="qs-cdn" data-lang="html">&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@corn-ui/tokens/corn-tokens.css"&gt;
+&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@corn-ui/css/corn.css"&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/@corn-ui/css/corn.js" defer&gt;&lt;/script&gt;</template>
+      </div>
     </div>
   </div>
 </section>

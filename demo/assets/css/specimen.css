@@ -28,9 +28,15 @@
 
 .specimen-stage {
   position: relative;
+  min-width: 0;
   padding: 40px 28px 32px;
   border-radius: 0 0 var(--corn-radius-lg) var(--corn-radius-lg);
   background: var(--corn-bg);
+}
+.specimen-stage > * { min-width: 0; }
+@media (max-width: 600px) {
+  .specimen-head { padding: 14px 16px 12px; gap: 12px; }
+  .specimen-stage { padding: 24px 16px 20px; }
 }
 /* "plain": the example brings its own surface (e.g. a .corn-dark block). The
    stage never adds layout: wrappers live in the example source so copied

@@ -20,6 +20,8 @@ export default async function motionLab({ browser, base, report }) {
     !chrome.status && !chrome.text.includes('KINETIC TYPE') && !chrome.text.includes('MOVE YOUR POINTER'));
   report.check('field: RAF stops once settled',
     await page.evaluate(() => document.getElementById('mfx-field').dataset.running === 'false'));
+  report.check('field: no idle will-change layers',
+    await page.evaluate(() => getComputedStyle(document.querySelector('#mfx-cob i')).willChange === 'auto'));
 
   const firstTransform = () => page.evaluate(() =>
     document.querySelector('#mfx-cob i').style.transform);

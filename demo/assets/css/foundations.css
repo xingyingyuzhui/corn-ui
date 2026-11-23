@@ -46,15 +46,19 @@
 
 .type-specimens .type-row {
   display: grid;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: 220px minmax(0, 1fr);
   gap: 24px;
   align-items: baseline;
   padding: 18px 0;
   border-bottom: 1px solid var(--corn-border);
 }
+.type-row > * { min-width: 0; }
 .type-meta { font-size: 0.6875rem; color: var(--corn-fg-subtle); }
-.type-row p { margin: 0; }
+.type-row p { margin: 0; overflow-wrap: anywhere; }
 .type-body { max-width: 56ch; }
+@media (max-width: 720px) {
+  .type-specimens .type-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
 
 .motion-lanes { display: grid; gap: 10px; max-width: 860px; }
 .motion-lane {

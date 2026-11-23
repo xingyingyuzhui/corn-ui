@@ -3,8 +3,8 @@
    into kernel particles; each particle keeps its source colour (quantized for
    the sprite atlas) and a kind flag so leaves sit behind and eyes forward.
    The same set is re-laid out for logo / word — the icon morphs, not fades. */
-export function sampleIcon(img) {
-  const S = 48;
+export function sampleIcon(img, grid) {
+  const S = grid || 48;
   const c = document.createElement('canvas');
   c.width = c.height = S;
   const g = c.getContext('2d', { willReadFrequently: true });
@@ -27,7 +27,9 @@ export function sampleIcon(img) {
       }
     }
   }
-  return pts.length ? pts : null;
+  if (!pts.length) return null;
+  pts.grid = S;
+  return pts;
 }
 
 const wordMasks = new Map(); // rasterize 'CORN' once per font stack; layout re-fits it

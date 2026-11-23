@@ -39,7 +39,7 @@ export async function docsNav({ browser, base, report, errors }) {
     });
     report.check('docs dir: desktop shows nav, hides summary',
       d3.open && d3.summaryHidden && d3.linkVisible, JSON.stringify(d3));
-    await page.screenshot({ path: '/tmp/corn-dirnav-mobile.png' });
+    if (process.env.CORN_SCREENSHOTS === '1') await page.screenshot({ path: '/tmp/corn-dirnav-mobile.png' });
     await ctx.close();
   }
   // no-JS: summary is a real disclosure widget

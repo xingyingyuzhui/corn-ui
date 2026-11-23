@@ -191,7 +191,7 @@ export default async function workbench({ browser, base, report }) {
       r.cls === 'corn-btn corn-btn-ink' && controls.v === 'ink' &&
       controls.s === 'default' && controls.st === 'normal' && controls.l === '保存设置',
       JSON.stringify(controls));
-    await page.screenshot({ path: '/tmp/corn-wb-default.png' });
+    if (process.env.CORN_SCREENSHOTS === '1') await page.screenshot({ path: '/tmp/corn-wb-default.png' });
 
     // paste the snippet into a bare page with the bundle: identical button
     const { page: fx, problems } = await openFixture(ctx, base, fixturePage(r.code));
@@ -230,7 +230,7 @@ export default async function workbench({ browser, base, report }) {
     });
     report.check(`wb: long label contained at ${w}px`,
       st.docOver <= 1 && st.scrollable && st.startOk && st.reached && st.codeScrolls, JSON.stringify(st));
-    if (w === 390) await page.screenshot({ path: '/tmp/corn-wb-mobile.png' });
+    if (w === 390 && process.env.CORN_SCREENSHOTS === '1') await page.screenshot({ path: '/tmp/corn-wb-mobile.png' });
     await ctx.close();
   }
 
@@ -259,7 +259,7 @@ export default async function workbench({ browser, base, report }) {
       return { color: getComputedStyle(lab).color, bg };
     });
     report.check('wb: dark label contrast ≥ 4.5', !!cc.bg && contrast(cc.color, cc.bg) >= 4.5, JSON.stringify(cc));
-    await page.screenshot({ path: '/tmp/corn-wb-dark.png' });
+    if (process.env.CORN_SCREENSHOTS === '1') await page.screenshot({ path: '/tmp/corn-wb-dark.png' });
     await ctx.close();
   }
 

@@ -1,8 +1,8 @@
 /* Homepage brand theater — 3D kernel renderer. Particles live in world space;
-   one RAF projects them through a soft perspective camera every frame, sorts
-   back-to-front and blits rounded-kernel sprites. Ambient drift never stops
-   while motion is allowed; pointer input brushes nearby grains and tilts the
-   camera. One virtual clock: suspends freeze the scene, resumes never leap. */
+   one RAF projects them through a soft perspective camera, sorts back-to-front
+   with a zero-allocation 256-bucket counting sort, and blits rounded-kernel
+   sprites. Ambient drift throttles and enters low-power sleep after idle, and
+   wakes instantly on pointer, shape, theme or resize events. */
 import { layoutTargets, logoScale } from './home-shapes.js';
 import { buildKernels } from './home-kernels.js';
 
@@ -12,11 +12,13 @@ const SEQ = [ // first-load cinematic: logo rises out of depth → CORN → logo
   { at: 7400, to: 'logo', dur: 1800 }
 ];
 const SEQ_END = 9200;
+const BUCKETS = 256;
 
 export function createStage(canvas, src, fontStack) {
   const ctx = canvas.getContext('2d');
   if (!ctx || !src || src.length < 50) return null;
   const N = src.length;
+  const grid = src.grid || 48;
   const kern = buildKernels(src);
   const pos = new Float32Array(N * 3);
   const from = new Float32Array(N * 3);
@@ -25,6 +27,8 @@ export function createStage(canvas, src, fontStack) {
   const fpx = new Float32Array(N), fpy = new Float32Array(N); // final draw pos
   const fz = new Float32Array(N), fs = new Float32Array(N);   // depth + scale
   const order = new Uint16Array(N);
+  const bKey = new Uint8Array(N);
+  const bCount = new Uint16Array(BUCKETS);
   for (let i = 0; i < N; i++) order[i] = i;
   const seed = new Float32Array(N * 3); // stagger, arc push, wobble phase
   for (let i = 0; i < N; i++) {
@@ -34,6 +38,7 @@ export function createStage(canvas, src, fontStack) {
   }
   let W = 0, H = 0, dpr = 1, tile = 4;
   let rafId = 0, lastNow = 0, v = 0, frameCount = 0;
+  let idleMs = 8000, idleAt = 0, sleeping = false;
   let mode = 'logo', target = layoutTargets('logo', src, W || 1, H || 1, fontStack);
   let anim = null, seq = null; // {t0,dur,to,target} / {t0,next}
   let active = true, motion = true, changed = () => {};
@@ -52,7 +57,7 @@ export function createStage(canvas, src, fontStack) {
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    tile = logoScale(W, H) / 48 * 1.06;
+    tile = logoScale(W, H) / grid * 1.06;
     if (sx !== 1 || sy !== 1) {
       for (let i = 0; i < N * 3; i += 3) {
         pos[i] *= sx; pos[i + 1] *= sy; pos[i + 2] *= sz;
@@ -64,13 +69,13 @@ export function createStage(canvas, src, fontStack) {
     if (anim) anim.target = layout(anim.to);
     else pos.set(target);
     render(v, 16, motion); // always repaint — never leave a blank stage
+    if (motion && active) wake();
   }
 
   function projectAll(t, dt, moving) {
     const f = Math.max(700, W * 0.9);
     const breath = moving ? 1 + 0.012 * Math.sin(t * 0.0008) : 1;
     const lift = moving ? 6 * Math.sin(t * 0.00062) : 0;
-    // idle camera sway plus smoothed pointer aim — total stays under ~12deg
     const camX = (moving ? 0.055 * Math.sin(t * 0.00055) : 0) + aimX;
     const camY = (moving ? 0.10 * Math.sin(t * 0.00048) : 0) + aimY;
     const cY = Math.cos(camY), sY = Math.sin(camY);
@@ -79,6 +84,7 @@ export function createStage(canvas, src, fontStack) {
     const radius = Math.min(100, Math.max(65, W * 0.075));
     const r2 = radius * radius;
     const k = moving ? 1 - Math.exp(-dt / 90) : 1;
+    let minZ = Infinity, maxZ = -Infinity;
     for (let i = 0; i < N; i++) {
       const x = pos[i * 3], y = pos[i * 3 + 1];
       const z = pos[i * 3 + 2] + (moving ? 3 * Math.sin(t * 0.0007 + seed[i * 3 + 2]) : 0);
@@ -88,7 +94,6 @@ export function createStage(canvas, src, fontStack) {
       const sc = f / (f - Math.min(z2, f - 200));
       bsx[i] = cx + x1 * sc;
       bsy[i] = cy + y1 * sc;
-      // pointer brush: repel nearby grains in screen space, push them back in z
       let dx_ = 0, dy_ = 0, dz_ = 0;
       if (pointer.on && moving) {
         const dx = bsx[i] - pointer.x, dy = bsy[i] - pointer.y;
@@ -109,9 +114,24 @@ export function createStage(canvas, src, fontStack) {
       fpy[i] = bsy[i] + poff[i * 3 + 1];
       const zf = z2 + poff[i * 3 + 2];
       fz[i] = zf;
+      if (zf < minZ) minZ = zf;
+      if (zf > maxZ) maxZ = zf;
       fs[i] = f / (f - Math.min(zf, f - 200)) * breath;
     }
-    order.sort((a, b) => fz[a] - fz[b]); // back to front — real occlusion
+    // O(N) 256-bucket counting sort back-to-front (zero comparator callbacks).
+    bCount.fill(0);
+    const inv = (BUCKETS - 1) / ((maxZ - minZ) || 1);
+    for (let i = 0; i < N; i++) {
+      const b = ((fz[i] - minZ) * inv) | 0;
+      bKey[i] = b;
+      bCount[b]++;
+    }
+    for (let b = 0, acc = 0; b < BUCKETS; b++) {
+      const c = bCount[b];
+      bCount[b] = acc;
+      acc += c;
+    }
+    for (let i = 0; i < N; i++) order[bCount[bKey[i]]++] = i;
   }
 
   function draw(t, still) {
@@ -143,6 +163,7 @@ export function createStage(canvas, src, fontStack) {
     from.set(pos); // continue from real current world positions
     anim = { t0: t0, dur: dur, to: kind, target: layout(kind) };
     mode = kind;
+    idleAt = v; sleeping = false;
     changed(); run();
   }
 
@@ -165,7 +186,7 @@ export function createStage(canvas, src, fontStack) {
       pos[i * 3 + 2] = from[i * 3 + 2] + (anim.target[i * 3 + 2] - from[i * 3 + 2]) * e +
         seed[i * 3 + 1] * Math.sin(Math.PI * p); // arc through depth, never a flat slide
     }
-    if (!live) { target = anim.target; anim = null; pos.set(target); changed(); }
+    if (!live) { target = anim.target; anim = null; pos.set(target); idleAt = v; changed(); }
   }
 
   function stepSeq() {
@@ -174,38 +195,50 @@ export function createStage(canvas, src, fontStack) {
       const seg = SEQ[seq.next++];
       startTransition(seg.to, seq.t0 + seg.at, seg.dur);
     }
-    if (t >= SEQ_END) { seq = null; changed(); }
+    if (t >= SEQ_END) { seq = null; idleAt = v; changed(); }
   }
 
   function frame(now) {
     rafId = 0;
     if (!active || !motion) return;
-    const dt = Math.min(50, now - lastNow || 16.7);
+    const rawDt = now - lastNow;
+    const quiet = !seq && !anim && !pointer.on && Math.abs(aimX) < 0.001 && Math.abs(aimY) < 0.001;
+    // Throttle quiet ambient drift to ~30fps, then sleep once idle window ends.
+    if (quiet && v - idleAt > 1200 && rawDt < 30) {
+      rafId = requestAnimationFrame(frame);
+      return;
+    }
+    const dt = Math.min(50, rawDt || 16.7);
     lastNow = now; v += dt;
     if (seq) stepSeq();
     if (anim) stepAnim();
-    // pointer camera aim eases toward the cursor tilt
     aimX += ((pointer.on ? pointer.ny * 0.09 : 0) - aimX) * (1 - Math.exp(-dt / 120));
     aimY += ((pointer.on ? pointer.nx * 0.13 : 0) - aimY) * (1 - Math.exp(-dt / 120));
     render(v, dt, true);
     frameCount++;
+    if (quiet && v - idleAt >= idleMs) { sleeping = true; return; }
     if (!rafId) rafId = requestAnimationFrame(frame);
   }
   function run() {
-    if (rafId || !active || !motion) return;
+    if (rafId || !active || !motion || sleeping) return;
     lastNow = performance.now(); // clock resumes here — suspended time never counts
     rafId = requestAnimationFrame(frame);
   }
-  function setActive(on) { // one eligibility gate for IO + scroll + visibility
+  function wake() {
+    idleAt = v; sleeping = false;
+    if (active && motion) run();
+  }
+  function setActive(on) { // one eligibility gate for IO + visibility
     active = !!on;
     if (!active && rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-    else if (active) run();
+    else if (active) wake();
   }
 
   const api = {
     get shape() { return mode; },
     get animating() { return !!anim; },
     get sequencing() { return !!seq; },
+    get sleeping() { return sleeping; },
     get ready() { return true; },
     get motionEnabled() { return motion; },
     get frameCount() { return frameCount; },
@@ -230,29 +263,32 @@ export function createStage(canvas, src, fontStack) {
     setShape(kind) {
       if (!motion) { snap(kind); return; }
       seq = null; // a manual pick ends the intro permanently
+      wake();
       if (mode === kind && !anim) return;
       startTransition(kind, v, mode === kind ? 700 : 1600);
     },
     setPointer(x, y, nx, ny) {
-      if (x === null) { pointer.on = false; return; }
+      if (x === null) { pointer.on = false; idleAt = v; return; }
       pointer.x = x; pointer.y = y; pointer.nx = nx; pointer.ny = ny;
       pointer.on = motion; // reduced motion ignores brushing
+      if (motion) wake();
     },
     setMotion(on) { // the nav 减少动效 button drives this
       on = !!on;
       if (on === motion) return;
       motion = on;
       if (!motion) snap(mode); // snap current target, stop everything, static pose
-      else run(); // ambient resumes from the current pose — intro does not replay
+      else wake(); // ambient resumes from the current pose — intro does not replay
     },
     startIntro() { // logo assembled but sunk in depth, easing forward first
       mode = 'logo'; target = layout('logo');
       pos.set(target);
       for (let i = 0; i < N; i++) pos[i * 3 + 2] -= 180;
       seq = { t0: v, next: 0 };
-      run(); changed();
+      wake(); changed();
     },
-    setActive, snap,
+    setIdleMs(ms) { idleMs = Math.max(0, Number(ms) || 0); },
+    wake, setActive, snap,
     freeze() { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } }
   };
   api.measure = measure;

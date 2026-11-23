@@ -1,62 +1,107 @@
-/* Homepage only: the brand cover — one full-bleed paper scene where the icon's
-   colour blocks assemble, burst and spell CORN. Below the fold: facts, the
-   curated index and the dark quickstart band. */
+/* Homepage only: full-bleed kernel theater with restrained above-the-fold
+   value copy, dual CTAs and labeled shape toggles. Below the fold: facts,
+   curated index and the dark quickstart / acquisition band. */
 .home-cover {
   position: relative;
-  min-height: calc(100vh - 60px);
-  min-height: calc(100svh - 60px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: calc(100vh - 61px);
+  min-height: calc(100svh - 61px);
+  padding: 12px var(--corn-gutter) 24px;
 }
-.home-theater { position: absolute; inset: 0 0 140px 0; touch-action: pan-y; }
+.home-theater {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: clamp(240px, 44svh, 520px);
+  touch-action: pan-y;
+}
 .home-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .home-logo-fallback {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: min(560px, 86%);
+  width: min(460px, 84%);
   height: auto;
   max-height: 88%;
   object-fit: contain;
 }
 .home-canvas.is-live ~ .home-logo-fallback { opacity: 0; }
 
-/* One CTA and two quiet pagination dots — the only hero chrome. */
-.home-cta { position: absolute; left: 50%; bottom: 78px; translate: -50% 0; z-index: 2; }
-.home-shapes {
-  position: absolute;
-  left: 50%;
-  bottom: 20px;
-  translate: -50% 0;
-  display: flex;
-  gap: 4px;
+.home-cover-foot {
+  position: relative;
   z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-width: 100%;
+  padding-top: 8px;
+  text-align: center;
+}
+.hero-copy { display: grid; gap: 6px; justify-items: center; }
+.home-title {
+  margin: 0;
+  font-family: var(--corn-serif);
+  font-size: clamp(1.625rem, 3vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+}
+.home-tagline {
+  margin: 0;
+  max-width: 44ch;
+  font-size: 0.875rem;
+  color: var(--corn-fg-muted);
+}
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.home-shapes {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .home-dot {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--corn-radius-sm);
   background: none;
-  display: grid;
-  place-items: center;
+  color: var(--corn-fg-muted);
+  font: 500 0.75rem/1 var(--corn-mono);
   cursor: pointer;
+  transition: color var(--corn-dur) var(--corn-ease), border-color var(--corn-dur) var(--corn-ease),
+    background-color var(--corn-dur) var(--corn-ease);
 }
-.home-dot span {
-  width: 6px;
-  height: 6px;
+.home-dot:hover:not(:disabled) { color: var(--corn-fg); background: var(--corn-surface); }
+.home-dot-mark {
+  width: 7px;
+  height: 7px;
   border-radius: 99px;
   background: var(--corn-fg-muted);
-  transition: width var(--corn-dur) var(--corn-ease), background var(--corn-dur) var(--corn-ease);
+  transition: background-color var(--corn-dur) var(--corn-ease), transform var(--corn-dur) var(--corn-ease);
 }
-.home-dot[aria-pressed="true"] span {
-  width: 18px;
-  height: 4px;
+.home-dot[aria-pressed="true"] {
+  color: var(--corn-fg);
+  border-color: var(--corn-border-strong);
+  background: var(--corn-surface);
+}
+.home-dot[aria-pressed="true"] .home-dot-mark {
   background: var(--corn-accent-text);
+  transform: scale(1.2);
 }
-.home-dot:disabled { cursor: default; }
+.home-dot:disabled { cursor: default; opacity: 0.55; }
 .home-dot:focus-visible {
   outline: 2px solid var(--corn-focus, var(--corn-accent-text));
   outline-offset: 2px;
-  border-radius: var(--corn-radius-sm);
 }
 
 .home-facts {
@@ -117,10 +162,30 @@
 .home-start { border-radius: 0; }
 .home-start .corn-h2 { font-size: clamp(2rem, 4vw, 3rem); }
 .home-start-sub { margin: 14px 0 0; font-size: 0.9375rem; color: var(--corn-fg-muted); }
-.home-start .corn-code-card { border-color: var(--corn-border-strong, var(--corn-border)); }
+.home-start-intro { min-width: 0; }
+.home-downloads { display: grid; gap: 12px; margin-top: 28px; justify-items: start; }
+.home-dl-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-repo-link { margin-top: 6px; font-size: 0.875rem; }
+.home-start-panels { display: grid; gap: 14px; min-width: 0; }
+.home-start .corn-code-card { min-width: 0; border-color: var(--corn-border-strong, var(--corn-border)); }
+.home-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--corn-paper) 32%, transparent);
+  border-radius: var(--corn-radius-sm);
+  background: transparent;
+  color: var(--corn-code-accent);
+  font: 500 0.75rem var(--corn-mono);
+  cursor: pointer;
+  transition: border-color var(--corn-dur) var(--corn-ease), color var(--corn-dur) var(--corn-ease);
+}
+.home-copy-btn:hover { color: var(--corn-fg); border-color: var(--corn-fg); }
 
-@media (max-width: 700px) {
-  .home-theater { inset: 0 0 120px 0; }
+@media (max-width: 720px) {
+  .home-cover { min-height: calc(100svh - 90px); padding-bottom: 18px; }
+  .home-theater { min-height: clamp(200px, 38svh, 340px); }
   .home-index-row { padding: 18px 2px; }
   .home-index-name { font-size: 1.375rem; }
 }
