@@ -1,12 +1,12 @@
-/* Code popover: anchored to the clicked .code-trigger, shows the exact
-   source of that variant (read from <template> elements written by the
-   build), with tabs, copy + feedback, Esc / outside-click close and focus
-   return. One shared popover per page. */
+/* Code popover (desktop) & 75svh Bottom Sheet (<=640px): shows the exact
+   source from build <template>s, remembers last preferred tab via
+   sessionStorage, supports one-click copy and Blob URL preview on 整页 tab. */
 (function () {
   'use strict';
   var pop = document.getElementById('code-pop');
   if (!pop) return;
   var demo = window.CornDemo || {};
+  var backdrop = document.getElementById('code-pop-backdrop');
   var titleEl = pop.querySelector('#code-pop-title');
   var tabsEl = pop.querySelector('.code-pop-tabs');
   var codeEl = pop.querySelector('.code-pop-code code');
@@ -16,14 +16,26 @@
   var statusEl = pop.querySelector('.code-pop-status');
   var copyBtn = pop.querySelector('[data-pop-copy]');
   var copyLabel = pop.querySelector('.code-pop-copy-label');
+  var previewBtn = pop.querySelector('[data-pop-preview]');
+  var TAB_KEY = 'corn-code-tab';
   var KINDS = [
     ['html', 'HTML', 'codeHtml'], ['css', 'CSS', 'codeCss'],
     ['js', 'JS', 'codeJs'], ['deps', '引入', 'codeDeps'], ['page', '整页', 'codePage']
   ];
   var trigger = null;
-  var current = { text: '', ok: false };
+  var current = { text: '', kind: '', ok: false };
   var resetTimer = 0;
+  var lastBlobUrl = '';
 
+  function isSheet() {
+    return !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
+  }
+  function getSavedTab() {
+    try { return sessionStorage.getItem(TAB_KEY) || ''; } catch (e) { return ''; }
+  }
+  function saveTab(kind) {
+    try { sessionStorage.setItem(TAB_KEY, kind); } catch (e) { /* blocked */ }
+  }
   function readTemplate(id) {
     var tpl = id && document.getElementById(id);
     if (!tpl || !tpl.content) return null;
@@ -33,12 +45,10 @@
       note: tpl.getAttribute('data-note') || ''
     };
   }
-
   function setStatus(msg, tone) {
     statusEl.textContent = msg;
     if (tone) statusEl.setAttribute('data-tone', tone); else statusEl.removeAttribute('data-tone');
   }
-
   function resetCopy() {
     clearTimeout(resetTimer);
     copyBtn.removeAttribute('data-state');
@@ -46,8 +56,9 @@
     setStatus('');
   }
 
-  function show(kind, label, src) {
+  function show(kind, label, src, persist) {
     resetCopy();
+    if (persist) saveTab(kind);
     tabsEl.querySelectorAll('[role="tab"]').forEach(function (t) {
       var on = t.getAttribute('data-kind') === kind;
       t.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -57,29 +68,31 @@
     noteEl.textContent = src ? src.note : '';
     noteEl.hidden = !noteEl.textContent;
     if (!src) {
-      current = { text: '', ok: false };
+      current = { text: '', kind: kind, ok: false };
       codeEl.textContent = '找不到这段代码的源（模板缺失），请刷新页面或检查构建。';
       metaEl.textContent = '';
       copyBtn.disabled = true;
+      if (previewBtn) previewBtn.hidden = true;
       setStatus('代码源缺失', 'error');
       return;
     }
-    current = { text: src.text, ok: true };
+    current = { text: src.text, kind: kind, ok: true };
     copyBtn.disabled = false;
+    if (previewBtn) previewBtn.hidden = kind !== 'page';
     if (demo.highlight) demo.highlight(codeEl, src.text, src.lang); else codeEl.textContent = src.text;
-    // restart the fade so switching tabs is visible
     codeEl.style.animation = 'none';
     void codeEl.offsetWidth;
     codeEl.style.animation = '';
     var lines = src.text.replace(/\n$/, '').split('\n').length;
     metaEl.textContent = label + ' · ' + lines + ' 行';
     preEl.scrollTop = 0;
-    place(); // a longer tab grows the popover: keep it inside the viewport
+    place();
   }
 
   function buildTabs(btn) {
     tabsEl.replaceChildren();
     var first = null;
+    var byKind = {};
     KINDS.forEach(function (k) {
       var id = btn.dataset[k[2]];
       if (!id) return;
@@ -91,20 +104,32 @@
       tab.id = 'code-pop-tab-' + k[0];
       tab.setAttribute('aria-controls', 'code-pop-panel');
       tab.textContent = k[1];
-      tab.addEventListener('click', function () { show(k[0], k[1], readTemplate(id)); });
+      tab.addEventListener('click', function () { show(k[0], k[1], readTemplate(id), true); });
       tabsEl.appendChild(tab);
-      if (!first) first = function () { show(k[0], k[1], readTemplate(id)); };
+      var run = function () { show(k[0], k[1], readTemplate(id), false); };
+      byKind[k[0]] = run;
+      if (!first) first = run;
     });
-    if (first) first();
+    var pref = getSavedTab();
+    var initial = (pref && byKind[pref]) || first;
+    if (initial) initial();
   }
 
   function place() {
     if (!trigger) return;
+    if (isSheet()) {
+      pop.setAttribute('data-mode', 'sheet');
+      pop.style.top = '';
+      pop.style.left = '';
+      pop.style.maxHeight = '';
+      pop.style.removeProperty('--pop-origin');
+      return;
+    }
+    pop.removeAttribute('data-mode');
     var r = trigger.getBoundingClientRect();
     var vw = document.documentElement.clientWidth;
     var vh = window.innerHeight;
     if (r.bottom < 0 || r.top > vh) {
-      // anchor scrolled out of view: a detached popover is confusing, close it
       close(pop.contains(document.activeElement));
       return;
     }
@@ -118,8 +143,6 @@
     if (below) top = r.bottom + gap;
     else if (above) top = r.top - gap - h;
     else {
-      // Taller than the free space on both sides: shrink onto the roomier one
-      // (the code area scrolls) so the panel never covers its own anchor.
       var aboveRoom = r.top - 2 * gap;
       var belowRoom = vh - r.bottom - 2 * gap;
       pop.style.maxHeight = Math.max(160, Math.max(aboveRoom, belowRoom)) + 'px';
@@ -138,12 +161,12 @@
     trigger = btn;
     titleEl.textContent = btn.getAttribute('data-code-title') || '代码';
     buildTabs(btn);
+    if (backdrop) backdrop.hidden = false;
     pop.hidden = false;
     pop.setAttribute('data-state', 'open');
     btn.setAttribute('aria-expanded', 'true');
     btn.setAttribute('aria-controls', 'code-pop');
     place();
-    // focus the selected tab: a real control with a visible focus ring
     var selected = tabsEl.querySelector('[aria-selected="true"]');
     (selected || pop).focus({ preventScroll: true });
   }
@@ -152,15 +175,38 @@
     if (!trigger) return;
     var btn = trigger;
     trigger = null;
+    if (backdrop) backdrop.hidden = true;
     btn.setAttribute('aria-expanded', 'false');
     pop.setAttribute('data-state', 'closing');
     var done = function () {
-      if (trigger) return; // re-opened meanwhile
+      if (trigger) return;
       pop.hidden = true;
       pop.removeAttribute('data-state');
     };
     if (window.Corn && window.Corn.afterAnimation) window.Corn.afterAnimation(pop, done); else done();
     if (returnFocus) btn.focus({ preventScroll: true });
+  }
+
+  function buildPreviewHtml(raw) {
+    var link = document.querySelector('link[href*="assets/corn/corn.css"]');
+    if (!link) return raw;
+    var base = link.href.replace(/corn\.css(?:\?.*)?$/, '');
+    return raw
+      .replace(/href="corn-tokens\.css"/g, 'href="' + base + 'corn-tokens.css"')
+      .replace(/href="corn\.css"/g, 'href="' + base + 'corn.css"')
+      .replace(/src="corn\.js"/g, 'src="' + base + 'corn.js"');
+  }
+
+  if (previewBtn) {
+    previewBtn.addEventListener('click', function () {
+      if (!current.ok || current.kind !== 'page') return;
+      if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+      var blob = new Blob([buildPreviewHtml(current.text)], { type: 'text/html;charset=utf-8' });
+      lastBlobUrl = URL.createObjectURL(blob);
+      pop.__lastPreviewUrl = lastBlobUrl;
+      var win = window.open(lastBlobUrl, '_blank', 'noopener');
+      setStatus(win ? '已在新标签打开预览' : '请允许弹出窗口以预览', win ? 'ok' : 'error');
+    });
   }
 
   copyBtn.addEventListener('click', function () {

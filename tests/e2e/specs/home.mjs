@@ -217,6 +217,28 @@ export default async function home({ browser, base, report }) {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.evaluate(() => document.documentElement.removeAttribute('data-corn-motion'));
   await page.waitForTimeout(300);
+
+  /* --- #home-start direct one-click copy on all 3 cards -------------------- */
+  await page.evaluate(() => {
+    window.__copiedList = [];
+    window.CornDemo.copy = (t) => { window.__copiedList.push(t); return Promise.resolve(true); };
+  });
+  const qsBtns = page.locator('#home-start .home-copy-btn');
+  const qsCount = await qsBtns.count();
+  for (let i = 0; i < qsCount; i++) {
+    await qsBtns.nth(i).click();
+    await page.waitForTimeout(80);
+  }
+  const qsRes = await page.evaluate(() => ({
+    copied: window.__copiedList,
+    popHidden: document.getElementById('code-pop').hidden,
+    states: [...document.querySelectorAll('#home-start .home-copy-btn')].map((b) => b.getAttribute('data-state'))
+  }));
+  report.check('home: all 3 quickstart cards support direct one-click copy',
+    qsCount === 3 && qsRes.copied.length === 3 && qsRes.popHidden &&
+    qsRes.copied[0].includes('corn-tokens.css') && qsRes.copied[1].includes('pnpm add') &&
+    qsRes.copied[2].includes('cdn.jsdelivr.net') && qsRes.states.every((s) => s === 'ok'),
+    JSON.stringify(qsRes.states));
   await ctx.close();
 
   /* --- OS-level reduced context ------------------------------------------------ */

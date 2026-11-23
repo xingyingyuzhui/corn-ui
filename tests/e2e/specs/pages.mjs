@@ -1,10 +1,14 @@
 // Every built page: loads clean (no console errors/warnings, no 4xx, no failed
 // requests), no horizontal overflow at mobile & desktop widths, every code
 // trigger points at templates that exist, and mobile nav shows all 5 links.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { listPages, openTracked } from '../lib.mjs';
 
 export default async function pages({ browser, base, dist, report }) {
   const list = listPages(dist);
+  const tokens = JSON.parse(readFileSync(resolve(dist, '../packages/tokens/tokens.json'), 'utf8'));
+  const expectedColors = Object.keys(tokens.color).length;
   report.note(`${list.length} pages`);
   for (const width of [320, 390, 1280, 1440]) {
     const height = width < 720 ? 844 : 900;
@@ -30,6 +34,9 @@ export default async function pages({ browser, base, dist, report }) {
           const r = b.getBoundingClientRect();
           return r.width >= 32 && r.height >= 32;
         });
+        const tocLinks = [...document.querySelectorAll('.doc-toc a[href^="#"]')];
+        const tocOk = tocLinks.length > 0 && tocLinks.every((a) =>
+          !!document.getElementById(a.getAttribute('href').slice(1)));
         return {
           overflow: de.scrollWidth - de.clientWidth,
           missing,
@@ -37,6 +44,8 @@ export default async function pages({ browser, base, dist, report }) {
           navTotal: navLinks.length,
           togglesOk,
           specimens: document.querySelectorAll('.specimen').length,
+          apiChips: document.querySelectorAll('#api .doc-api-chip').length,
+          tocOk,
           leftover: /\{\{[>@]?\s*[\w-]/.test(document.body.innerHTML.replace(/<template[\s\S]*?<\/template>/g, '')),
           charset: document.characterSet
         };
@@ -53,7 +62,9 @@ export default async function pages({ browser, base, dist, report }) {
         report.check(`${path} no template markers`, !info.leftover);
         report.check(`${path} utf-8`, info.charset === 'UTF-8', info.charset);
         if (path.startsWith('components/') && path !== 'components/index.html') {
-          report.check(`${path} has specimens`, info.specimens > 0);
+          report.check(`${path} has specimens + API table + TOC`,
+            info.specimens > 0 && info.apiChips > 0 && info.tocOk,
+            `spec=${info.specimens} api=${info.apiChips} toc=${info.tocOk}`);
         }
       }
       await page.close();
@@ -61,8 +72,6 @@ export default async function pages({ browser, base, dist, report }) {
     await ctx.close();
   }
 
-  // Hero standard: every top-level page has exactly one scroll hairline and a
-  // split title whose aria-label preserves the full text.
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const tops = ['index.html', 'foundations/colors.html', 'foundations/typography.html',
     'foundations/motion.html', 'components/index.html', 'patterns.html'];
@@ -83,14 +92,28 @@ export default async function pages({ browser, base, dist, report }) {
   }
   const cp = await ctx.newPage();
   await cp.goto(base + 'foundations/colors.html');
-  const palette = await cp.evaluate(() => document.querySelectorAll('.cob-k[data-copy]').length);
-  report.check('colors: palette cob kernels', palette === 26, `${palette}`);
+  const palette = await cp.evaluate(() => ({
+    count: document.querySelectorAll('.cob-k[data-copy]').length,
+    hasAlertText: !!document.querySelector('.cob-k[data-copy="var(--corn-alert-text)"]')
+  }));
+  report.check('colors: palette cob covers all color tokens (incl. alert-text)',
+    palette.count === expectedColors && palette.hasAlertText,
+    `${palette.count} vs ${expectedColors}`);
   await cp.close();
   const ip = await ctx.newPage();
   await ip.goto(base + 'components/index.html');
-  const compCob = await ip.evaluate(() =>
-    [...document.querySelectorAll('.site-hero .cob-k')].filter((a) => a.getAttribute('href')).length);
-  report.check('components: cob has one kernel per component', compCob === 18, `${compCob}`);
+  const compCob = await ip.evaluate(() => {
+    const kernels = [...document.querySelectorAll('.site-hero .cob-k')].filter((a) => a.getAttribute('href'));
+    const labels = kernels.map((a) => a.textContent.trim());
+    return {
+      count: kernels.length,
+      cards: document.querySelectorAll('.comp-card[data-component]').length,
+      uniqueLabels: new Set(labels).size
+    };
+  });
+  report.check('components: cob matches card count with unique labels',
+    compCob.count === compCob.cards && compCob.count >= 18 && compCob.uniqueLabels === compCob.count,
+    JSON.stringify(compCob));
   await ip.close();
   await ctx.close();
 }

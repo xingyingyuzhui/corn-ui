@@ -1,10 +1,15 @@
-/* Demo site: theme / motion toggles, scroll reveal, swatch copy. */
+/* Demo site: theme / motion toggles (MutationObserver synced), scroll reveal,
+   direct copy ([data-copy] & [data-copy-target]), mobile docs directory. */
 (function () {
   'use strict';
   var root = document.documentElement;
   var PREFS = {
     theme: { attr: 'data-corn-theme', on: 'dark', off: 'light', key: 'corn-theme' },
     motion: { attr: 'data-corn-motion', on: 'reduce', off: 'full', key: 'corn-motion' }
+  };
+  var ATTR_TO_NAME = {
+    'data-corn-theme': 'theme',
+    'data-corn-motion': 'motion'
   };
 
   function isOn(p) {
@@ -14,18 +19,51 @@
     return false;
   }
 
+  function syncToggle(name) {
+    var p = PREFS[name];
+    if (!p) return;
+    var pressed = String(isOn(p));
+    document.querySelectorAll('[data-site-toggle="' + name + '"]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', pressed);
+    });
+  }
+
+  function persistAttr(name) {
+    var p = PREFS[name];
+    if (!p) return;
+    var val = root.getAttribute(p.attr);
+    try {
+      if (val) localStorage.setItem(p.key, val);
+      else localStorage.removeItem(p.key);
+    } catch (e) { /* storage blocked */ }
+  }
+
   document.querySelectorAll('[data-site-toggle]').forEach(function (btn) {
-    var p = PREFS[btn.getAttribute('data-site-toggle')];
+    var name = btn.getAttribute('data-site-toggle');
+    var p = PREFS[name];
     if (!p) return;
     btn.setAttribute('aria-pressed', String(isOn(p)));
     btn.addEventListener('click', function () {
       var value = isOn(p) ? p.off : p.on;
       if (p.key === 'corn-theme' && window.Corn && window.Corn.setTheme) window.Corn.setTheme(value);
       else root.setAttribute(p.attr, value);
-      btn.setAttribute('aria-pressed', String(value === p.on));
-      try { localStorage.setItem(p.key, value); } catch (e) { /* not persisted */ }
+      syncToggle(name);
+      persistAttr(name);
     });
   });
+
+  /* Keep nav toggles and localStorage in sync whenever Corn.setTheme() or
+     other page controls mutate data-corn-theme / data-corn-motion directly. */
+  if ('MutationObserver' in window) {
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        var name = ATTR_TO_NAME[m.attributeName];
+        if (!name) return;
+        syncToggle(name);
+        persistAttr(name);
+      });
+    }).observe(root, { attributes: true, attributeFilter: ['data-corn-theme', 'data-corn-motion'] });
+  }
 
   /* reveal on scroll; everything already on screen appears in staggered order */
   var items = document.querySelectorAll('[data-reveal]');
@@ -33,7 +71,7 @@
   if (!('IntersectionObserver' in window) || (window.Corn && window.Corn.reducedMotion())) {
     showAll();
   } else {
-    var MAX_STEP = 4; // stagger at most 4 × --corn-stagger (240ms)
+    var MAX_STEP = 4;
     var io = new IntersectionObserver(function (entries) {
       entries.filter(function (en) { return en.isIntersecting; }).forEach(function (en, n) {
         en.target.style.setProperty('--reveal-i', String(Math.min(n, MAX_STEP)));
@@ -44,20 +82,32 @@
     items.forEach(function (el) { io.observe(el); });
   }
 
-  /* swatches: copy var(--corn-*) */
+  /* direct copy: swatches, semantic table tokens, home quickstart cards */
+  function readCopyText(btn) {
+    var tid = btn.getAttribute('data-copy-target');
+    if (tid) {
+      var target = document.getElementById(tid);
+      if (!target) return '';
+      return target.content ? target.content.textContent : target.textContent;
+    }
+    return btn.getAttribute('data-copy') || '';
+  }
   document.addEventListener('click', function (e) {
-    var btn = e.target.closest('[data-copy]');
+    var btn = e.target.closest('[data-copy], [data-copy-target]');
     if (!btn || !window.CornDemo) return;
-    var label = btn.textContent;
-    window.CornDemo.copy(btn.getAttribute('data-copy')).then(function (ok) {
+    if (!btn.dataset.copyLabel) btn.dataset.copyLabel = btn.textContent;
+    var label = btn.dataset.copyLabel;
+    window.CornDemo.copy(readCopyText(btn)).then(function (ok) {
+      clearTimeout(btn._copyT);
       btn.setAttribute('data-state', ok ? 'ok' : 'error');
       btn.textContent = ok ? '已复制 ✓' : '复制失败';
-      setTimeout(function () {
+      btn._copyT = setTimeout(function () {
         btn.removeAttribute('data-state');
         btn.textContent = label;
       }, 1600);
     });
   });
+
   // Narrow screens scroll the nav links: keep the current page's link in view.
   var current = document.querySelector('.site-links [aria-current="page"]');
   if (current) {

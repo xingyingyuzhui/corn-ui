@@ -34,6 +34,63 @@ export default async function codePop({ browser, base, dist, report }) {
   }
   report.note(`${total} code triggers exercised`);
   await ctx.close();
+
+  // Mobile 390px Bottom Sheet + 40x40 close button + sessionStorage tab memory + Blob preview
+  {
+    const mctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await mctx.newPage();
+    await page.goto(base + 'components/button.html');
+    await page.evaluate(() => document.querySelectorAll('[data-reveal]').forEach((e) => e.classList.add('is-in')));
+    await page.waitForTimeout(200);
+    await page.locator('.code-trigger').first().click();
+    await page.waitForTimeout(260);
+    const sheet = await page.evaluate(() => {
+      const pop = document.getElementById('code-pop');
+      const r = pop.getBoundingClientRect();
+      const cls = pop.querySelector('.code-pop-close').getBoundingClientRect();
+      return {
+        mode: pop.getAttribute('data-mode'),
+        h: r.height,
+        bottom: r.bottom,
+        closeW: cls.width,
+        closeH: cls.height
+      };
+    });
+    report.check('code-pop @390: 75svh bottom sheet + 40x40 close target',
+      sheet.mode === 'sheet' && sheet.h >= 844 * 0.7 && sheet.bottom >= 840 &&
+      sheet.closeW >= 40 && sheet.closeH >= 40, JSON.stringify(sheet));
+
+    // Switch to CSS tab -> persisted in sessionStorage -> reused on next trigger
+    await page.click('#code-pop [data-kind="css"]');
+    await page.click('#code-pop [data-pop-close]');
+    await page.waitForTimeout(260);
+    await page.locator('.code-trigger').nth(1).click();
+    await page.waitForTimeout(260);
+    const tabMem = await page.evaluate(() => ({
+      saved: sessionStorage.getItem('corn-code-tab'),
+      selected: document.querySelector('#code-pop [role="tab"][aria-selected="true"]')?.dataset.kind
+    }));
+    report.check('code-pop: remembers preferred tab via sessionStorage',
+      tabMem.saved === 'css' && tabMem.selected === 'css', JSON.stringify(tabMem));
+
+    // 整页 tab exposes Blob URL preview button (hidden on other tabs)
+    const previewHiddenOnCss = await page.evaluate(() =>
+      document.querySelector('#code-pop [data-pop-preview]').hidden);
+    await page.click('#code-pop [data-kind="page"]');
+    await page.waitForTimeout(100);
+    const previewUrl = await page.evaluate(() => {
+      let opened = '';
+      window.open = (u) => { opened = u; return { closed: false }; };
+      const btn = document.querySelector('#code-pop [data-pop-preview]');
+      const vis = !btn.hidden;
+      btn.click();
+      return { vis, opened };
+    });
+    report.check('code-pop: 整页 tab opens Blob URL preview',
+      previewHiddenOnCss && previewUrl.vis && previewUrl.opened.startsWith('blob:'),
+      JSON.stringify(previewUrl));
+    await mctx.close();
+  }
 }
 
 async function exercise(page, trigger, label, i, count, report) {
