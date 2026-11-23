@@ -249,11 +249,14 @@ export async function formsAndSelectRegressions({ browser, base, report }) {
       heights: ['ps-md', 'ps-sm', 'ps-xs'].map((id) => Math.round(document.getElementById(id).getBoundingClientRect().height)),
       rngOutline: getComputedStyle(document.getElementById('rng')).outlineStyle,
       softBorder: getComputedStyle(document.getElementById('grp-soft')).borderTopColor,
-      ltScroll: getComputedStyle(document.getElementById('lt-island')).scrollbarWidth,
+      ltScrollW: getComputedStyle(document.getElementById('lt-island')).scrollbarWidth,
+      ltScrollC: getComputedStyle(document.getElementById('lt-island')).scrollbarColor,
+      docScrollW: getComputedStyle(document.documentElement).scrollbarWidth,
     }));
     report.check('form polish: SVG select, range focus, input-group soft border & scrollbar',
       !r.mdBg.includes('linear-gradient') && r.heights.join(',') === '44,40,30' &&
-      r.rngOutline === 'none' && r.softBorder !== 'rgba(0, 0, 0, 0)' && r.ltScroll === 'thin', JSON.stringify(r));
+      r.rngOutline === 'none' && r.softBorder !== 'rgba(0, 0, 0, 0)' &&
+      r.ltScrollC !== 'auto' && (r.ltScrollW === 'thin' || r.docScrollW === 'none'), JSON.stringify(r));
     await page.close();
   }
   await ctx.close();

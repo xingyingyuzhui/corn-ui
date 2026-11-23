@@ -40,14 +40,20 @@ export default async function workbench({ browser, base, report }) {
         (c) => c.getAttribute('data-group') === 'action'));
     report.check('dir: query + group intersect', s.shown === 0 && inGroup, JSON.stringify(s));
 
-    // no-results state + clear
+    // no-results state + clear (also verifies custom [data-corn-select] trigger text syncs)
     const emptyVisible = await page.evaluate(() =>
       !document.querySelector('[data-comp-filter-empty]').hidden);
     await page.click('[data-comp-filter-clear]');
     await page.waitForTimeout(150);
     s = await cards();
-    report.check('dir: no-results shows reset, clear restores all',
-      emptyVisible && s.shown === s.total, JSON.stringify(s));
+    const dirSel = await page.evaluate(() => {
+      const t = document.querySelector('#comp-filter-group ~ .corn-select-trigger');
+      const m = t && document.getElementById(t.getAttribute('aria-controls'));
+      return { text: t && t.textContent.trim(), pop: m && m.getAttribute('popover') };
+    });
+    report.check('dir: no-results shows reset, clear restores all & syncs custom select',
+      emptyVisible && s.shown === s.total && dirSel.text === '全部分组' && dirSel.pop === 'manual',
+      JSON.stringify({ ...s, dirSel }));
 
     // group-only filter hides empty groups
     await pickSelect(page, '#comp-filter-group', 'action');
@@ -179,19 +185,27 @@ export default async function workbench({ browser, base, report }) {
     report.check('wb: copy failure feedback', fb2.label === '复制失败' && fb2.note === '复制失败',
       JSON.stringify(fb2));
 
-    // reset restores defaults everywhere
+    // custom [data-corn-select] popup opens & reset syncs trigger labels back to defaults
+    await page.click('#wb-variant ~ .corn-select-trigger');
+    await page.waitForTimeout(80);
+    const wbPop = await page.evaluate(() => {
+      const m = document.querySelector('#wb-variant ~ .corn-select-menu');
+      return !!m && m.getAttribute('popover') === 'manual' && m.matches(':popover-open');
+    });
+    await page.click('#wb-variant ~ .corn-select-menu [role="option"]:has-text("maize")');
     await page.click('[data-wb-reset]');
     r = await read();
     const controls = await page.evaluate(() => ({
       v: document.getElementById('wb-variant').value,
+      vText: document.querySelector('#wb-variant ~ .corn-select-trigger')?.textContent.trim(),
       s: document.getElementById('wb-size').value,
       st: document.getElementById('wb-state').value,
       l: document.getElementById('wb-label').value
     }));
-    report.check('wb: reset restores defaults',
-      r.cls === 'corn-btn corn-btn-ink' && controls.v === 'ink' &&
+    report.check('wb: custom select opens & reset restores defaults + trigger text',
+      wbPop && r.cls === 'corn-btn corn-btn-ink' && controls.v === 'ink' && controls.vText === 'ink 墨' &&
       controls.s === 'default' && controls.st === 'normal' && controls.l === '保存设置',
-      JSON.stringify(controls));
+      JSON.stringify({ wbPop, ...controls }));
     if (process.env.CORN_SCREENSHOTS === '1') await page.screenshot({ path: '/tmp/corn-wb-default.png' });
 
     // paste the snippet into a bare page with the bundle: identical button

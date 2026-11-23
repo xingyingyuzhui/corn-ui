@@ -115,7 +115,7 @@ class Directives:
 
     PALETTE_FAMILIES = [
         ("surface", ["void", "paper", "panel", "panel-hover", "paper-3", "raised"]),
-        ("ink", ["ink-deep", "ink", "ink-2", "ink-3", "muted", "muted-2", "ondark-muted", "ondark-subtle"]),
+        ("ink", ["ink-deep", "ink-sunken", "ink", "ink-2", "ink-elevated", "ink-3", "ink-hover", "muted", "muted-2", "ondark-muted", "ondark-subtle"]),
         ("brand", ["maize", "maize-hover", "maize-soft", "maize-deep", "husk", "husk-deep", "sage", "celadon"]),
         ("semantic", ["danger", "alert", "alert-text", "control-line", "ondark-control-line"]),
     ]
