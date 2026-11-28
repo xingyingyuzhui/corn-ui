@@ -221,7 +221,7 @@ import Corn, { init, destroy, setTheme, toast, config } from '@corn-ui/css/esm';
 - **类名**：`corn-table-wrap, corn-table, corn-table-sort, corn-table-sticky, corn-table-compact, corn-num`
 - **交互**：钩子 `data-corn-sortable`
 - **用法**：单行表头的表格加 data-corn-sortable，在需要排序的 th 上写 data-sort="text" 或 "number"。带单位或格式化的数值用 td 的 data-sort-value 指定原始数字，空值在两个方向都排末尾。预排序的数据可给当前列标记 aria-sort，脚本会将列名增强为可用键盘操作的按钮。
-- **规则**：数字列加 .corn-num：右对齐 + tabular-nums，方便纵向比较。；表头用 th scope="col"，行标题用 th scope="row"。；宽表放进 .corn-table-wrap 里横向滚动，保留可读列宽。
+- **规则**：数字列加 .corn-num：右对齐 + tabular-nums，方便纵向比较。；表头用 th scope="col"，行标题用 th scope="row"。；宽表放进 .corn-table-wrap 里横向滚动，保留可读列宽。；缺少 moveBefore 的浏览器会保留 iframe 所在行之间的顺序，避免重载嵌入内容。排序若需要交换这些行，表格会保持当前顺序。
 ```html
 <div class="corn-table-wrap">
   <table class="corn-table" data-corn-sortable>

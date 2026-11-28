@@ -36,7 +36,7 @@ export default async function motionRuntime({ browser, base, report }) {
       return start.x === current.x && start.y === current.y;
     });
     report.check('motion: enter preserves author-positioned elements', positioned);
-    const draft = page.frameLocator('iframe').locator('input');
+    const draft = page.frameLocator('iframe[title="草稿"]').locator('input');
     await draft.fill('未保存的修改');
     const column = page.getByRole('button', { name: '记录', exact: true });
     await column.click();
@@ -45,7 +45,18 @@ export default async function motionRuntime({ browser, base, report }) {
       await column.click();
       report.check('sort: state-preserving moves keep an embedded draft when its row changes position',
         await draft.inputValue() === '未保存的修改');
+      await column.click();
     }
+    await page.locator('tbody').evaluate(body => { body.moveBefore = undefined; });
+    await column.click();
+    report.check('sort: legacy DOM moves reorder around iframes and preserve their drafts',
+      await draft.inputValue() === '未保存的修改' && await page.locator('tbody tr:first-child td').first().textContent() === '2');
+    await page.locator('tbody tr:last-child td:last-child').evaluate(cell => {
+      cell.append(document.createElement('iframe'));
+    });
+    await column.click();
+    report.check('sort: legacy DOM keeps the current order when a swap would reload embedded documents',
+      await draft.inputValue() === '未保存的修改' && await page.locator('th[data-sort]').getAttribute('aria-sort') === 'descending');
 
     const reorder = await page.evaluate(() => {
       const list = document.getElementById('rows');

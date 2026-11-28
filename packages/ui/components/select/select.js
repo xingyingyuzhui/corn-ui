@@ -226,9 +226,9 @@
         else if (e.key === 'Tab') close(false);
         return;
       }
-      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); if (isOpen()) close(true); else open(); }
-      else if (e.key === 'ArrowUp' || e.key === 'End') { e.preventDefault(); open('last'); }
-      else if (e.key === 'Home') { e.preventDefault(); open('first'); }
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || (!searchable && (e.key === ' ' || e.key === 'Spacebar'))) { e.preventDefault(); if (isOpen()) close(true); else open(); }
+      else if (e.key === 'ArrowUp' || (!searchable && e.key === 'End')) { e.preventDefault(); open('last'); }
+      else if (!searchable && e.key === 'Home') { e.preventDefault(); open('first'); }
     }
     function onMenuKey(e) {
       var list = options(), i = list.indexOf(document.activeElement);

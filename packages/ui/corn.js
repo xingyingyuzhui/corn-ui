@@ -667,9 +667,9 @@
         else if (e.key === 'Tab') close(false);
         return;
       }
-      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); if (isOpen()) close(true); else open(); }
-      else if (e.key === 'ArrowUp' || e.key === 'End') { e.preventDefault(); open('last'); }
-      else if (e.key === 'Home') { e.preventDefault(); open('first'); }
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || (!searchable && (e.key === ' ' || e.key === 'Spacebar'))) { e.preventDefault(); if (isOpen()) close(true); else open(); }
+      else if (e.key === 'ArrowUp' || (!searchable && e.key === 'End')) { e.preventDefault(); open('last'); }
+      else if (!searchable && e.key === 'Home') { e.preventDefault(); open('first'); }
     }
     function onMenuKey(e) {
       var list = options(), i = list.indexOf(document.activeElement);
@@ -977,20 +977,39 @@
 
     function sortRows(header, ascending) {
       var numeric = header.dataset.sort === 'number';
-      Array.from(table.tBodies).forEach(function (body) {
+      var groups = Array.from(table.tBodies).map(function (body) {
         var entries = Array.from(body.rows).map(function (row) {
           var cell = row.cells[header.cellIndex];
           var raw = cell ? (cell.dataset.sortValue !== undefined ? cell.dataset.sortValue : cell.textContent).trim() : '';
           var value = numeric ? Number(raw) : raw;
-          return { row: row, value: value, missing: raw === '' || (numeric && !Number.isFinite(value)) };
+          return { row: row, value: value, missing: raw === '' || (numeric && !Number.isFinite(value)),
+            fixed: !body.moveBefore && Boolean(row.querySelector('iframe')) };
         });
+        var fixed = entries.filter(function (entry) { return entry.fixed; });
         entries.sort(function (left, right) {
           if (left.missing || right.missing) return Number(left.missing) - Number(right.missing);
           var result = numeric ? left.value - right.value : collator.compare(left.value, right.value);
           return ascending ? result : -result;
         });
+        return { body: body, entries: entries, fixed: fixed };
+      });
+      // Legacy DOM moves reload embedded documents. Only move other rows around them.
+      if (groups.some(function (group) {
+        var next = 0;
+        return group.entries.some(function (entry) { return entry.fixed && entry !== group.fixed[next++]; });
+      })) return false;
+      groups.forEach(function (group) {
+        var body = group.body;
         Corn.flip(body, function () {
-          entries.forEach(function (entry, index) {
+          if (group.fixed.length) {
+            var next = null;
+            group.entries.slice().reverse().forEach(function (entry) {
+              if (!entry.fixed && entry.row.nextElementSibling !== next) body.insertBefore(entry.row, next);
+              next = entry.row;
+            });
+            return;
+          }
+          group.entries.forEach(function (entry, index) {
             var previous = body.rows[index];
             if (previous === entry.row) return;
             if (body.moveBefore) body.moveBefore(entry.row, previous);
@@ -998,12 +1017,13 @@
           });
         });
       });
+      return true;
     }
 
     function activate(event) {
       var header = event.currentTarget.parentElement;
       var ascending = header.getAttribute('aria-sort') !== 'ascending';
-      sortRows(header, ascending);
+      if (!sortRows(header, ascending)) return;
       headers.forEach(function (cell) { cell.removeAttribute('aria-sort'); });
       header.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
     }

@@ -23,6 +23,10 @@ export default async function searchableSelect({ browser, base, report }) {
     const activeText = () => field.evaluate(el => document.getElementById(el.getAttribute('aria-activedescendant'))?.textContent);
     const submitted = () => page.locator('form').evaluate(form => new FormData(form).get('plot'));
     report.check('searchable select displays native option label', await field.inputValue() === '北岭 A1');
+    const editingKeys = await field.evaluate(el => ['Home', 'End', ' '].every(key =>
+      el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))));
+    report.check('closed searchable select leaves native text editing keys available',
+      editingKeys && await field.getAttribute('aria-expanded') === 'false' && await field.inputValue() === '北岭 A1');
     await field.click();
     report.check('searchable select excludes hidden options/groups and keeps disabled options',
       await page.getByRole('option').count() === 5 && await page.getByRole('option', { name: '停用' }).isDisabled());
