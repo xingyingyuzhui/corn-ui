@@ -1,0 +1,18 @@
+<!-- @example {"title": "按名称筛选", "note": "输入名称过滤下方列表，清空输入可恢复全部结果。"} -->
+<div class="corn-filterbar" role="search" aria-label="筛选地块">
+  <label class="corn-field">地块名称
+    <input class="corn-input" type="search" id="plot-query" aria-controls="plot-list">
+  </label>
+</div>
+<ul id="plot-list"><li>北岭</li><li>河湾</li></ul>
+<p id="plot-count" role="status">2 个地块</p>
+<script>
+  document.querySelector('#plot-query').addEventListener('input', event => {
+    let count = 0;
+    for (const row of document.querySelectorAll('#plot-list li')) {
+      row.hidden = !row.textContent.includes(event.target.value.trim());
+      if (!row.hidden) count++;
+    }
+    document.querySelector('#plot-count').textContent = count + ' 个地块';
+  });
+</script>

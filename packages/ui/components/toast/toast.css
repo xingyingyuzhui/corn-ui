@@ -78,6 +78,10 @@
   transition: background-color var(--corn-dur-fast) var(--corn-ease), color var(--corn-dur-fast) var(--corn-ease);
 }
 .corn-toast-close:hover { background: var(--corn-surface-hover); color: var(--corn-fg); }
+@media (pointer: coarse) {
+  .corn-toast-close { width: 44px; height: 44px; }
+  .corn-toast-action { min-height: 44px; }
+}
 .corn-toast-timer {
   position: absolute;
   left: 0;

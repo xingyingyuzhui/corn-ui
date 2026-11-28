@@ -1,0 +1,64 @@
+/* A task sequence; ordered-list semantics and state text also work without CSS. */
+.corn-steps {
+  container: corn-steps / inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--corn-space-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--corn-fg);
+}
+.corn-steps > li {
+  flex: 1 1 7rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  column-gap: var(--corn-space-2);
+  min-inline-size: 0;
+  padding-block-start: var(--corn-space-2);
+  border-block-start: 1px solid var(--corn-border-strong);
+  font-size: .875rem;
+  font-weight: 550;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.corn-step-mark {
+  display: inline-grid;
+  place-items: center;
+  align-self: start;
+  min-inline-size: 1.55rem;
+  min-block-size: 1.55rem;
+  padding-inline: 2px;
+  border: 1px solid var(--corn-border-strong);
+  border-radius: var(--corn-radius-xs);
+  color: var(--corn-fg-muted);
+  font: 500 .75rem/1 var(--corn-mono);
+  font-variant-numeric: tabular-nums;
+}
+.corn-step-state { display: block; margin-block-start: 3px; color: var(--corn-fg-muted); font: 400 .75rem/1.45 var(--corn-sans); }
+.corn-steps > [data-state="done"] .corn-step-mark { border-color: var(--corn-success); color: var(--corn-success); }
+.corn-steps > [aria-current="step"] { border-color: var(--corn-accent-text); }
+.corn-steps > [aria-current="step"] .corn-step-mark {
+  border-color: var(--corn-accent-text);
+  background: var(--corn-accent-soft);
+  color: var(--corn-accent-text);
+}
+.corn-steps > [data-state="failed"] { border-color: var(--corn-danger-text); }
+.corn-steps > [data-state="failed"] .corn-step-mark {
+  border-color: var(--corn-danger-text);
+  background: var(--corn-danger-soft);
+  color: var(--corn-danger-text);
+}
+@container corn-steps (max-width: 26rem) {
+  .corn-steps > li {
+    flex-basis: 100%;
+    border-block-start: 0;
+    border-inline-start: 2px solid var(--corn-border-strong);
+    padding-block-start: 0;
+    padding-inline-start: var(--corn-space-2);
+  }
+  .corn-steps > [aria-current="step"] { border-inline-start-color: var(--corn-accent-text); }
+  .corn-steps > [data-state="failed"] { border-inline-start-color: var(--corn-danger-text); }
+}

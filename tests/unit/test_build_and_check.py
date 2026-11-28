@@ -141,7 +141,7 @@ class TestBundle(unittest.TestCase):
         node = shutil.which("node")
         if node and CORN_ESM_JS.exists():
             script = (
-                f"import Corn, {{ init, destroy, config, reducedMotion, afterAnimation, flip, copyText, uid }} "
+                f"import Corn, {{ init, destroy, config, reducedMotion, afterAnimation, flip, motion, copyText, uid }} "
                 f"from {json.dumps(CORN_ESM_JS.as_uri())};"
                 "Corn.init(); Corn.destroy(); Corn.define('x','.x',()=>{}); Corn.setTheme('dark');"
                 "Corn.toast({}); Corn.closeDialog(null); Corn.closeDrawer(null); Corn.replay(null,'c'); Corn.emit(null,'e');"
@@ -149,7 +149,8 @@ class TestBundle(unittest.TestCase):
                 "let a = 0, b = 0; Corn.afterAnimation(null, () => a++); Corn.flip(null, () => b++);"
                 "afterAnimation(null, () => a++); flip(null, () => b++);"
                 "const copied = await Corn.copyText('hi');"
-                "if (Corn.reducedMotion() !== true || reducedMotion() !== true || a !== 2 || b !== 2 || copied !== false "
+                "if (motion(null, 'enter') !== null || Corn.motion(null, 'confirm') !== null || "
+                "Corn.reducedMotion() !== true || reducedMotion() !== true || a !== 2 || b !== 2 || copied !== false "
                 "|| cfg.locale !== 'en-US' || !Corn.uid('p') || !uid('p')) process.exit(1);"
             )
             res = subprocess.run([node, "--input-type=module", "-e", script], capture_output=True, text=True)

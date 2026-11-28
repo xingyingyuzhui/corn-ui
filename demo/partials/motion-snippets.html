@@ -63,13 +63,18 @@
 &lt;!-- 自己的元素要挂上浮起：transition transform + translateY(var(--corn-lift)) --&gt;</template>
 <template id="t-press" data-lang="html">&lt;!-- :active 时 scale(var(--corn-press)) 轻压（0.97），所有按钮自带 --&gt;
 &lt;button class="corn-btn corn-btn-soft"&gt;按住我&lt;/button&gt;</template>
-<template id="t-flip" data-lang="js">// 重排：快照 → 变更 → 幸存元素滑位、新元素淡入（需要 corn.js）
-Corn.flip(list, function () {
-  list.appendChild(list.children[0]);   // 第一张移到末尾，其余自动滑位
+<template id="t-flip" data-lang="js">// items 是按新顺序排列的现有节点，list 是它们的父元素。
+Corn.flip(list, () =&gt; {
+  items.forEach((item, i) =&gt; {
+    if (list.children[i] !== item) list.insertBefore(item, list.children[i]);
+  });
 });
 
-// 删除、插入、排序也一样——把任何 DOM 变更包进 mutate 即可
-Corn.flip(list, function () { list.children[0].remove(); });</template>
+// 先写入业务状态，再提示刚刚变更的位置。
+status.textContent = '已核对';
+Corn.motion(status, 'change');
+receipt.textContent = '已交接';
+Corn.motion(receipt, 'confirm');</template>
 <template id="t-reveal" data-lang="html">&lt;!-- 一行属性：进入视口时自动入场（需要 corn.js + corn.css） --&gt;
 &lt;div class="corn-card corn-card-pad" data-corn-reveal&gt;滚入视口才入场&lt;/div&gt;
 

@@ -2,31 +2,23 @@
 .doc-toc {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--corn-border);
+  column-gap: 18px;
+  margin-top: 12px;
 }
 .doc-toc a {
   display: inline-flex;
   align-items: center;
-  min-height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--corn-border);
-  border-radius: var(--corn-radius-sm);
-  background: var(--corn-surface);
+  min-height: 34px;
   color: var(--corn-fg-muted);
   font-size: 0.75rem;
   font-weight: 500;
-  text-decoration: none;
-  transition: color var(--corn-dur) var(--corn-ease),
-    border-color var(--corn-dur) var(--corn-ease),
-    background-color var(--corn-dur) var(--corn-ease);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--corn-border-strong);
 }
 .doc-toc a:hover {
   color: var(--corn-fg);
-  border-color: var(--corn-accent-text);
-  background: var(--corn-surface-raised);
+  text-decoration-color: var(--corn-accent-text);
 }
 .doc-toc a:focus-visible {
   outline: 2px solid var(--corn-focus);

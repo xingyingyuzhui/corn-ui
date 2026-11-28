@@ -1,0 +1,119 @@
+<!-- @example {"title":"归档巡田清单","note":"填写记录后可返回修改，再确认归档。示例目录已有 018 号清单，同号时可换号重试，成功后可下载文本。","js":true} -->
+<section class="corn-stack corn-gap-lg" id="steps-archive-flow" aria-label="归档巡田清单">
+  <ol class="corn-steps" role="list" aria-label="巡田清单归档进度">
+    <li aria-current="step"><span class="corn-step-mark" aria-hidden="true">01</span><span>填写记录<small class="corn-step-state">进行中</small></span></li>
+    <li><span class="corn-step-mark" aria-hidden="true">02</span><span>核对内容<small class="corn-step-state">未开始</small></span></li>
+    <li><span class="corn-step-mark" aria-hidden="true">03</span><span>归档清单<small class="corn-step-state">未开始</small></span></li>
+  </ol>
+  <noscript><p>开启 JavaScript 后即可填写并下载清单。</p></noscript>
+  <form class="corn-stack corn-gap-lg" novalidate hidden>
+    <section class="corn-stack" data-panel>
+      <h3 class="corn-h3" tabindex="-1">填写巡田记录</h3>
+      <div class="corn-field">
+        <label class="corn-label" for="steps-title">记录标题</label>
+        <input class="corn-input" id="steps-title" name="title" required maxlength="60" aria-describedby="steps-title-error" placeholder="例如：东区早班交接">
+        <p class="corn-error-text" id="steps-title-error" role="alert" hidden>请输入记录标题。</p>
+      </div>
+      <div class="corn-field">
+        <label class="corn-label" for="steps-number">归档编号</label>
+        <input class="corn-input corn-mono" id="steps-number" name="number" type="text" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" required value="018" aria-describedby="steps-number-hint steps-number-error">
+        <p class="corn-hint" id="steps-number-hint">请填三位数字。示例目录已使用 018。</p>
+        <p class="corn-error-text" id="steps-number-error" role="alert" hidden>请用三位数字填写编号。</p>
+      </div>
+      <div><button class="corn-btn corn-btn-ink" type="submit">核对内容</button></div>
+    </section>
+    <section class="corn-stack" data-panel hidden>
+      <h3 class="corn-h3" tabindex="-1">核对待归档清单</h3>
+      <p class="corn-mono" data-filename></p>
+      <p data-summary></p>
+      <div class="corn-cluster">
+        <button class="corn-btn corn-btn-ghost" type="button" data-back>返回修改</button>
+        <button class="corn-btn corn-btn-ink" type="button" data-archive>确认归档</button>
+      </div>
+    </section>
+    <section class="corn-stack" data-panel hidden>
+      <h3 class="corn-h3" tabindex="-1" data-result></h3>
+      <p data-receipt></p>
+      <div class="corn-cluster">
+        <button class="corn-btn corn-btn-ghost" type="button" data-back>返回修改</button>
+        <button class="corn-btn corn-btn-maize" type="button" data-retry>换用 019 并重试</button>
+        <a class="corn-btn corn-btn-ink" data-download hidden>下载清单</a>
+      </div>
+    </section>
+  </form>
+</section>
+<script>
+(() => {
+  const root = document.getElementById('steps-archive-flow');
+  const form = root.querySelector('form');
+  const title = form.elements.namedItem('title');
+  const number = form.elements.namedItem('number');
+  const panels = [...form.querySelectorAll('[data-panel]')];
+  const steps = [...root.querySelectorAll('.corn-steps > li')];
+  const retry = form.querySelector('[data-retry]');
+  const download = form.querySelector('[data-download]');
+  let current = 0;
+
+  function move(index, outcome) {
+    current = index;
+    const saved = outcome === 'done';
+    steps.forEach((step, pos) => {
+      const isCurrent = pos === index && !saved;
+      if (isCurrent) step.setAttribute('aria-current', 'step');
+      else step.removeAttribute('aria-current');
+      const done = saved || pos < index;
+      const failed = isCurrent && outcome === 'failed';
+      if (done || failed) step.dataset.state = done ? 'done' : 'failed';
+      else delete step.dataset.state;
+      step.querySelector('.corn-step-state').textContent = done ? '已完成' : failed ? '失败，待重试' : isCurrent ? '进行中' : '未开始';
+      panels[pos].hidden = pos !== index;
+    });
+    panels[index].querySelector('h3').focus();
+    window.Corn?.motion?.(steps[index].querySelector('.corn-step-mark'), saved ? 'confirm' : 'change');
+  }
+
+  function validate(field) {
+    const valid = field.value.trim() !== '' && field.validity.valid;
+    field.setAttribute('aria-invalid', String(!valid));
+    root.querySelector('#' + field.id + '-error').hidden = valid;
+    return valid;
+  }
+  for (const field of [title, number]) {
+    field.addEventListener('input', () => {
+      if (field.getAttribute('aria-invalid') === 'true') validate(field);
+    });
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (current !== 0) return;
+    const invalid = [title, number].filter(field => !validate(field));
+    if (invalid.length) { invalid[0].focus(); return; }
+    form.querySelector('[data-filename]').textContent = '巡田-' + number.value + '.txt';
+    form.querySelector('[data-summary]').textContent = title.value.trim();
+    move(1);
+  });
+  form.querySelectorAll('[data-back]').forEach(button => {
+    button.addEventListener('click', () => move(0));
+  });
+  function archive() {
+    const id = number.value, failed = id === '018';
+    const filename = '巡田-' + id + '.txt';
+    form.querySelector('[data-result]').textContent = failed ? '归档编号已占用' : '已生成巡田清单';
+    form.querySelector('[data-receipt]').textContent = failed
+      ? filename + ' 已存在。可换用下一编号重试，或返回修改。'
+      : filename + ' · ' + title.value.trim();
+    retry.hidden = !failed;
+    panels[2].querySelector('[data-back]').hidden = !failed;
+    download.hidden = failed;
+    if (!failed) {
+      const content = '巡田清单 ' + id + '\n' + title.value.trim() + '\n';
+      download.download = filename;
+      download.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(content);
+    }
+    move(2, failed ? 'failed' : 'done');
+  }
+  form.querySelector('[data-archive]').addEventListener('click', archive);
+  retry.addEventListener('click', () => { number.value = '019'; archive(); });
+  form.hidden = false;
+})();
+</script>

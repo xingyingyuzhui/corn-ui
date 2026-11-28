@@ -1,0 +1,57 @@
+<section class="motion-workflow" id="e-flip" aria-labelledby="wf-title">
+  <div class="wf-heading">
+    <div>
+      <span class="corn-eyebrow">动效工作台</span>
+      <h2 class="corn-h2" id="wf-title">样片交接</h2>
+      <p class="corn-text-muted">按待核顺序整理片段，逐项勾选，最后签收样片。</p>
+    </div>
+    <button type="button" class="code-trigger" aria-haspopup="dialog" aria-expanded="false" data-code-title="样片交接 · 动效调用" data-code-js="t-flip"><svg class="ic" aria-hidden="true"><use href="#ic-code"/></svg><span>动效代码</span></button>
+  </div>
+  <div class="wf-sheet">
+    <div class="wf-cues">
+      <div class="wf-cues-head">
+        <h3 class="corn-h3">片段校对单</h3>
+        <label class="wf-sort"><span>排序</span>
+          <select class="corn-select corn-input-sm" id="wf-sort"><option value="time">按时间码</option><option value="pending">待核优先</option></select>
+        </label>
+      </div>
+      <ol class="wf-cues-list" id="mfx-flip-list" aria-label="样片片段">
+        <li data-cue="intro">
+          <label><input class="corn-checkbox" type="checkbox" checked aria-labelledby="wf-intro">
+            <span class="wf-cue-copy"><time datetime="PT0S">00:00</time><strong id="wf-intro">片头与标题</strong></span>
+            <span class="wf-state" aria-hidden="true">已核对</span>
+          </label>
+        </li>
+        <li data-cue="keys">
+          <label><input class="corn-checkbox" type="checkbox" aria-labelledby="wf-keys">
+            <span class="wf-cue-copy"><time datetime="PT38S">00:38</time><strong id="wf-keys">快捷键标注</strong></span>
+            <span class="wf-state" aria-hidden="true">待核对</span>
+          </label>
+        </li>
+        <li data-cue="subs">
+          <label><input class="corn-checkbox" type="checkbox" aria-labelledby="wf-subs">
+            <span class="wf-cue-copy"><time datetime="PT1M16S">01:16</time><strong id="wf-subs">结尾字幕</strong></span>
+            <span class="wf-state" aria-hidden="true">待核对</span>
+          </label>
+        </li>
+      </ol>
+    </div>
+    <div class="corn-dark wf-receipt">
+      <div class="wf-receipt-head"><span class="corn-eyebrow">交接回执</span><span>TAKE 04</span></div>
+      <div class="wf-meter">
+        <span class="wf-meter-value" id="wf-count">1</span><span class="wf-meter-total"> / 3 已核对</span>
+      </div>
+      <div class="wf-meter-rule" aria-hidden="true"><i data-filled></i><i></i><i></i></div>
+      <p id="wf-receipt-state">还有 2 处待核对</p>
+      <button type="button" class="corn-btn corn-btn-maize corn-btn-sm" id="wf-sign" disabled>确认交接</button>
+    </div>
+  </div>
+  <div class="wf-tools">
+    <div class="corn-cluster corn-gap-sm">
+      <button type="button" class="corn-btn corn-btn-soft corn-btn-sm" id="wf-replay" aria-disabled="true">重播上一步</button>
+      <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" id="wf-undo" aria-disabled="true">撤销上一步</button>
+      <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" id="wf-reset" aria-disabled="true">重置</button>
+    </div>
+    <p class="corn-text-sm corn-text-muted" role="status" id="wf-status"></p>
+  </div>
+</section>

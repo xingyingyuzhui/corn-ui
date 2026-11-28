@@ -11,6 +11,28 @@
   color: var(--corn-fg);
 }
 .corn-stat-label { font-size: 0.8125rem; color: var(--corn-fg-muted); }
+.corn-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0 var(--corn-space-5);
+}
+.corn-stat-strip > .corn-stat {
+  padding: 14px 0;
+  border: 0;
+  border-top: 1px solid var(--corn-border-strong);
+  border-radius: 0;
+  background: transparent;
+}
+@media (max-width: 600px) {
+  .corn-stat-strip { grid-template-columns: 1fr; }
+  .corn-stat-strip > .corn-stat {
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    column-gap: 16px;
+  }
+  .corn-stat-strip .corn-stat-value { grid-column: 2; grid-row: 1 / 3; }
+  .corn-stat-strip .corn-stat-delta { grid-column: 1; }
+}
 .corn-stat-value {
   font-family: var(--corn-mono);
   font-size: 2rem;

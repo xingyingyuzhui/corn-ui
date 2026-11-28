@@ -155,13 +155,14 @@ export default async function motion({ browser, base, report }) {
   // Corn.flip: reorder slides survivors via WAAPI, new order applies
   const flipped = await fp.evaluate(() => {
     const list = document.getElementById('mfx-flip-list');
+    const next = list.children[1];
     Corn.flip(list, () => list.appendChild(list.children[0]));
     return {
-      first: list.firstElementChild.textContent.trim(),
-      anims: document.getAnimations().length
+      reordered: list.firstElementChild === next,
+      anims: list.getAnimations({ subtree: true }).length
     };
   });
-  report.check('flip: reorder applied', flipped.first === '二', flipped.first);
+  report.check('flip: reorder applied', flipped.reordered);
   report.check('flip: slides via WAAPI', flipped.anims > 0, `${flipped.anims} animations`);
   // data-corn-reveal: hook hides then .is-in lands on scroll into view
   const reveal = await fp.evaluate(() => {

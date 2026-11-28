@@ -1,37 +1,139 @@
-<!-- @example {"title": "运行看板", "note": "指标组 + 周期切换 + 地块表 + 一条需要处理的提示：一个主角（指标），其余退后。", "js": true} -->
-<section class="corn-stack corn-gap-lg" aria-labelledby="pt-dash-title">
-  <div class="corn-split">
+<!-- @example {"title":"巡田与维修派单","note":"切换统计周期，查看地块的设备读数。在离线泵站详情中选择维修班组，派单结果和处理记录会留在本次巡田中。","js":true} -->
+<section class="corn-stack corn-gap-lg" id="pt-patrol" aria-labelledby="pt-patrol-title">
+  <header class="corn-split">
     <div class="corn-stack corn-gap-sm">
-      <span class="corn-eyebrow">Dashboard · 东区</span>
-      <h3 class="corn-h3" id="pt-dash-title">本季运行概况</h3>
+      <span class="corn-eyebrow">东区农场 · 秋收季</span>
+      <h3 class="corn-h2" id="pt-patrol-title">巡田手记</h3>
+      <p class="corn-text-muted corn-text-sm">10 月 18 日 · 上午班</p>
     </div>
-    <div class="corn-tabs" data-corn-segmented role="group" aria-label="统计周期">
+    <div class="corn-tabs" id="pt-period" data-corn-segmented role="group" aria-label="统计周期">
       <button type="button" value="week" aria-pressed="false">本周</button>
       <button type="button" value="season" aria-pressed="true">本季</button>
       <button type="button" value="year" aria-pressed="false">全年</button>
     </div>
+  </header>
+  <div class="corn-stat-strip" aria-live="polite" aria-atomic="true">
+    <div class="corn-stat"><span class="corn-stat-label">收获产量</span><span class="corn-stat-value"><span data-yield>612.4</span><span class="corn-stat-unit">吨</span></span><span class="corn-stat-delta" data-yield-note>较上季增加 8.2%</span></div>
+    <div class="corn-stat"><span class="corn-stat-label">灌溉用水</span><span class="corn-stat-value"><span data-water>18,420</span><span class="corn-stat-unit">m³</span></span><span class="corn-stat-delta" data-water-note>较上季减少 3.1%</span></div>
+    <div class="corn-stat"><span class="corn-stat-label">巡田记录</span><span class="corn-stat-value"><span data-rounds>86</span><span class="corn-stat-unit">次</span></span><span class="corn-stat-delta" data-rounds-note>秋收季累计</span></div>
   </div>
-  <div class="corn-grid" style="--corn-min: min(200px, 100%)">
-    <div class="corn-stat"><span class="corn-stat-label">产量</span><span class="corn-stat-value"><span data-corn-count="612.4" data-decimals="1">612.4</span><span class="corn-stat-unit">吨</span></span><span class="corn-stat-delta" data-trend="good">↑ 8.2%</span></div>
-    <div class="corn-stat"><span class="corn-stat-label">用水</span><span class="corn-stat-value"><span data-corn-count="18420">18,420</span><span class="corn-stat-unit">m³</span></span><span class="corn-stat-delta" data-trend="good">↓ 3.1%</span></div>
-    <div class="corn-stat"><span class="corn-stat-label">在线设备</span><span class="corn-stat-value"><span data-corn-count="46">46</span><span class="corn-stat-unit">/ 48</span></span><span class="corn-stat-delta" data-trend="bad">2 台离线</span></div>
-  </div>
-  <div class="corn-alert corn-alert-danger" role="alert">
-    <span class="corn-alert-icon" aria-hidden="true">×</span>
-    <p class="corn-alert-title">北岭 3 号泵站离线</p>
-    <p class="corn-alert-body">最后心跳 14 分钟前，地块湿度已降到 19%。</p>
+  <div class="corn-alert corn-alert-warning">
+    <span class="corn-alert-icon" aria-hidden="true">!</span>
+    <strong class="corn-alert-title">北岭 3 号泵站离线</strong>
+    <p class="corn-alert-body" id="pt-alert-note">10:00 后未收到心跳。土壤湿度已降至 19%，等待检修。</p>
     <div class="corn-alert-actions">
-      <button type="button" class="corn-btn corn-btn-ink corn-btn-sm" data-corn-toast data-toast-title="已派单" data-toast-message="维修小组预计 40 分钟到场。" data-toast-tone="brand">派维修单</button>
+      <button type="button" class="corn-btn corn-btn-ink corn-btn-sm" data-field="north" data-corn-drawer-open="pt-field-detail">查看泵站</button>
     </div>
   </div>
-  <div class="corn-table-wrap">
-    <table class="corn-table">
-      <thead><tr><th scope="col">地块</th><th scope="col">状态</th><th scope="col" class="corn-num">湿度</th><th scope="col" class="corn-num">亩产（kg）</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">东坡 7 号</th><td><span class="corn-tag corn-tag-brand corn-tag-dot corn-tag-live corn-tag-sm">灌溉中</span></td><td class="corn-num">31%</td><td class="corn-num">712</td></tr>
-        <tr><th scope="row">河湾 2 号</th><td><span class="corn-tag corn-tag-accent corn-tag-dot corn-tag-sm">待收割</span></td><td class="corn-num">24%</td><td class="corn-num">698</td></tr>
-        <tr><th scope="row">北岭 3 号</th><td><span class="corn-tag corn-tag-danger corn-tag-dot corn-tag-sm">泵站离线</span></td><td class="corn-num">19%</td><td class="corn-num">655</td></tr>
-      </tbody>
-    </table>
+  <div class="corn-stack corn-gap-sm">
+    <div class="corn-split">
+      <h4 class="corn-h3">地块巡查表</h4>
+      <span class="corn-text-muted corn-mono corn-text-sm">读数截至 10:14</span>
+    </div>
+    <div class="corn-table-wrap">
+      <table class="corn-table corn-table-compact">
+        <caption class="corn-sr-only">查看地块详情、当前湿度、泵站和工单状态</caption>
+        <thead><tr><th scope="col">地块详情</th><th scope="col" class="corn-num">湿度</th><th scope="col">泵站</th><th scope="col">维修工单</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-field="north" data-corn-drawer-open="pt-field-detail">北岭 3 号</button></th><td class="corn-num">19%</td><td><span class="corn-tag corn-tag-danger corn-tag-dot corn-tag-sm">离线</span></td><td id="pt-ticket-state">待派单</td></tr>
+          <tr><th scope="row"><button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-field="east" data-corn-drawer-open="pt-field-detail">东坡 7 号</button></th><td class="corn-num">31%</td><td><span class="corn-tag corn-tag-success corn-tag-dot corn-tag-sm">在线</span></td><td>无工单</td></tr>
+          <tr><th scope="row"><button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-field="river" data-corn-drawer-open="pt-field-detail">河湾 2 号</button></th><td class="corn-num">24%</td><td><span class="corn-tag corn-tag-success corn-tag-dot corn-tag-sm">在线</span></td><td>无工单</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
+  <dialog class="corn-drawer" id="pt-field-detail" aria-labelledby="pt-field-title" data-backdrop-close>
+    <div class="corn-drawer-head">
+      <div class="corn-stack corn-gap-sm"><span class="corn-eyebrow">地块档案</span><h4 class="corn-h3" id="pt-field-title">北岭 3 号</h4></div>
+      <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-corn-drawer-close>关闭</button>
+    </div>
+    <div class="corn-drawer-body corn-stack corn-gap-lg">
+      <div class="corn-stack corn-gap-sm">
+        <span class="corn-label">巡查读数</span>
+        <strong class="corn-mono" id="pt-reading"></strong>
+        <p id="pt-equipment"></p>
+      </div>
+      <div class="corn-stack corn-gap-sm">
+        <h5 class="corn-h3">交接记录</h5>
+        <ol class="corn-timeline" id="pt-log" aria-label="地块交接记录"></ol>
+      </div>
+      <form class="corn-stack" id="pt-dispatch" aria-label="维修派单">
+        <div class="corn-field">
+          <label class="corn-label" for="pt-team">维修班组</label>
+          <select class="corn-select" id="pt-team"><option>东区机修组</option><option>泵站值班组</option></select>
+        </div>
+        <button type="submit" class="corn-btn corn-btn-maize">派维修单</button>
+      </form>
+      <p class="corn-text-sm" id="pt-receipt" tabindex="-1" hidden></p>
+    </div>
+  </dialog>
 </section>
+<script>
+(() => {
+  const root = document.getElementById('pt-patrol');
+  const periods = {
+    week: ['84.6', '较上周增加 4.3%', '2,180', '较上周减少 6.2%', '12', '本周累计'],
+    season: ['612.4', '较上季增加 8.2%', '18,420', '较上季减少 3.1%', '86', '秋收季累计'],
+    year: ['1,537.9', '较去年同期增加 6.8%', '47,060', '较去年同期减少 4.7%', '235', '今年截至 10 月 18 日']
+  };
+  const metrics = ['yield', 'yield-note', 'water', 'water-note', 'rounds', 'rounds-note'];
+  root.querySelector('#pt-period').addEventListener('corn:change', event => {
+    metrics.forEach((key, index) => {
+      root.querySelector('[data-' + key + ']').textContent = periods[event.detail.value][index];
+    });
+    Corn.motion(root.querySelector('[data-yield]'), 'change');
+  });
+
+  const fields = {
+    north: { name: '北岭 3 号', reading: '19% · 低于灌溉阈值 28%', equipment: '3 号泵站离线，最后心跳 10:00。',
+      events: [['09:42', '完成晨间巡检', '北岭片区，管路无渗漏。'], ['10:14', '发现泵站离线', '连续 14 分钟未收到设备心跳。']] },
+    east: { name: '东坡 7 号', reading: '31% · 高于灌溉阈值 28%', equipment: '7 号泵站在线，最后心跳 10:14。',
+      events: [['08:50', '完成定量灌溉', '阀门关闭，记录用水 26 m³。'], ['10:14', '收到设备心跳', '湿度探头与泵站读数正常。']] },
+    river: { name: '河湾 2 号', reading: '24% · 处于采收目标范围 22–26%', equipment: '2 号泵站在线，最后心跳 10:13。',
+      events: [['09:05', '转入采收准备', '本轮灌溉结束。'], ['10:13', '收到设备心跳', '泵站待机，土壤湿度正常。']] }
+  };
+  const dispatch = root.querySelector('#pt-dispatch');
+  const receipt = root.querySelector('#pt-receipt');
+  const team = root.querySelector('#pt-team');
+  let currentField;
+
+  function showField(key) {
+    currentField = fields[key];
+    root.querySelector('#pt-field-title').textContent = currentField.name;
+    root.querySelector('#pt-reading').textContent = '土壤湿度 ' + currentField.reading;
+    root.querySelector('#pt-equipment').textContent = currentField.equipment;
+    const entries = currentField.events.map(([clock, title, description]) => {
+      const item = document.createElement('li');
+      const time = document.createElement('time');
+      time.dateTime = time.textContent = clock;
+      const body = document.createElement('div');
+      const heading = document.createElement('strong');
+      heading.textContent = title;
+      const note = document.createElement('p');
+      note.textContent = description;
+      body.append(heading, note);
+      item.append(time, body);
+      return item;
+    });
+    root.querySelector('#pt-log').replaceChildren(...entries);
+    dispatch.hidden = key !== 'north' || Boolean(currentField.ticket);
+    receipt.hidden = !currentField.ticket;
+    receipt.textContent = currentField.ticket || '';
+  }
+  root.querySelectorAll('[data-field]').forEach(button => {
+    button.addEventListener('click', () => showField(button.dataset.field), { capture: true });
+  });
+  dispatch.addEventListener('submit', event => {
+    event.preventDefault();
+    if (currentField !== fields.north || currentField.ticket) return;
+    const ticket = 'WO-018 · ' + team.value + ' · 待接单';
+    currentField.ticket = ticket;
+    currentField.events.push(['10:15', '已派维修单', ticket]);
+    root.querySelector('#pt-ticket-state').textContent = '已派单 · WO-018';
+    root.querySelector('#pt-alert-note').textContent = '设备仍离线。' + team.value + ' 已收到维修单 WO-018，等待接单。';
+    showField('north');
+    receipt.focus();
+    Corn.motion(receipt, 'confirm');
+  });
+})();
+</script>

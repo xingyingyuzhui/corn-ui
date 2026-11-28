@@ -28,7 +28,7 @@
 ## 实际验证范围（截至本轮）
 
 - **已测**（Playwright 1.64.0，本地与 CI headless）：
-  - Chromium：全量 11 套件（`pages` / `home` / `codePop` / `components` / `theme` / `motion` / `motionLab` / `fidelity` / `edges` / `regressions` / `workbench`），桌面与窄屏 320 / 390 / 768，动态覆盖全部 25 个组件页与双主题。
+  - Chromium：全量 11 套件（`pages` / `home` / `codePop` / `components` / `theme` / `motion` / `motionLab` / `fidelity` / `edges` / `regressions` / `workbench`），桌面与窄屏 320 / 390 / 768，动态覆盖全部 29 个组件页与双主题。
   - Firefox、WebKit：`edges` / `components` / `workbench` / `regressions` / `theme` 5 套件。Menu 按特性检测选择定位分支；JS 回退路径另经强制降级单独测试。
   - Node 22：SSR 环境下 `@corn-ui/css/esm` 默认导出与具名导出烟测、压缩产物 `node --check`。
 - **未测**：正式发布版 Safari（Playwright WebKit 只是引擎级近似）、真实手机功耗与每秒帧成本、读屏器（NVDA / VoiceOver）、真实 Windows 高对比度（现有 forced-colors 断言是 Chromium 模拟）。

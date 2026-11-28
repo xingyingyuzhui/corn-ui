@@ -1,0 +1,12 @@
+{
+  "title": "步骤指示器 Steps",
+  "summary": "为有明确先后顺序的任务标出当前位置，完成、当前、未开始和失败均有可读状态。窄容器内自动改为纵向排列。",
+  "group": "structure",
+  "order": 6,
+  "rules": [
+    "用 ol.corn-steps 标出流程顺序，每步写动作名称和状态文字。序号装饰加 aria-hidden，给列表一个说明流程的名称。",
+    "进行中仅在一个 li 上标记 aria-current=\"step\"。失败时保留当前步骤并写明恢复动作，全部完成时移除 aria-current。",
+    "将下一步、返回和重试按钮放在对应表单内。返回上一步时保留已填信息，校验失败时将焦点移至需要修正的字段。"
+  ],
+  "usage": "每个 li 包含 .corn-step-mark 和文本块。已完成或失败的步骤使用 data-state=\"done\" 或 \"failed\"；每步都用 .corn-step-state 写出状态。"
+}

@@ -1,4 +1,4 @@
-/* Motion page: flip/reveal/leave handlers for the basic gallery, plus
+/* Motion page: reveal/leave handlers for the basic gallery, plus
    autoplay + hover replay. The hero field and study cards have their own
    scripts (motion-field.js / motion-studies.js); [data-manual-motion] cards
    are excluded here. Reduced-motion is checked live, not cached. */
@@ -10,14 +10,6 @@
   ready(function () {
     var calm = function () { return Corn.reducedMotion(); };
 
-    // Corn.flip: rotate the first tag to the end
-    var list = document.getElementById('mfx-flip-list');
-    var flipBtn = document.getElementById('mfx-flip-btn');
-    if (list && flipBtn) {
-      flipBtn.addEventListener('click', function () {
-        Corn.flip(list, function () { list.appendChild(list.children[0]); });
-      });
-    }
     // data-corn-reveal: replay by re-arming is-in
     var revealBtn = document.getElementById('e-reveal-btn');
     if (revealBtn) {

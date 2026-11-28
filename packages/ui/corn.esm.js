@@ -52,6 +52,7 @@ if (hasDOM) {
   Corn.init = function (root) { if (hasDOM) hooks.forEach(function (h) { run(h, root || doc); }); };
   Corn.destroy = function (root) {
     if (!hasDOM) return;
+    if (Corn._cancelMotion) Corn._cancelMotion(root || doc);
     hooks.forEach(function (h) {
       eachNode(root || doc, h.selector, function (el) {
         var td = el.__corn && el.__corn[h.name]; if (!td) return;
@@ -65,15 +66,6 @@ if (hasDOM) {
     var p = attr(doc.documentElement, 'data-corn-motion');
     return p === 'reduce' || p === 'full' ? p === 'reduce' : (global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)').matches : false);
   };
-  Corn.afterAnimation = function (el, done) {
-    if (!hasDOM || !el) return done();
-    var name = global.getComputedStyle(el).animationName;
-    if (Corn.reducedMotion() || !name || name === 'none') return done();
-    var fin = false, timer = setTimeout(finish, 700);
-    function onEnd(e) { if (e.target === el) finish(); }
-    function finish() { if (fin) return; fin = true; clearTimeout(timer); off(el, 'animationend', onEnd); done(); }
-    on(el, 'animationend', onEnd);
-  };
   Corn.replay = function (el, cls) {
     if (!hasDOM || !el) return;
     var prev = el.style.animation;
@@ -86,20 +78,6 @@ if (hasDOM) {
     if (Corn.reducedMotion()) { set(r, 'data-corn-theming', null); set(r, 'data-corn-theme', theme); return; }
     set(r, 'data-corn-theming', ''); set(r, 'data-corn-theme', theme);
     themeTimer = setTimeout(function () { set(r, 'data-corn-theming', null); themeTimer = 0; }, durMs(r) + 120);
-  };
-  Corn.flip = function (box, mutate) {
-    if (!hasDOM || Corn.reducedMotion()) { mutate(); return; }
-    var els = box.children, i;
-    for (i = 0; i < els.length; i++) els[i].__cornFlipFrom = els[i].getBoundingClientRect();
-    mutate();
-    var ms = durMs(box), ease = global.getComputedStyle(box).getPropertyValue('--corn-ease-out').trim() || 'ease-out';
-    for (i = 0; i < els.length; i++) {
-      var el = els[i], before = el.__cornFlipFrom; delete el.__cornFlipFrom;
-      var now = el.getBoundingClientRect();
-      if (!before) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: ease }); continue; }
-      var dx = before.left - now.left, dy = before.top - now.top;
-      if (dx || dy) el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'translate(0,0)' }], { duration: ms, easing: ease });
-    }
   };
   Corn.emit = function (el, name, detail) { if (hasDOM && el) el.dispatchEvent(new CustomEvent('corn:' + name, { bubbles: true, detail: detail })); };
   Corn.uid = function (prefix) { return (prefix || 'corn') + '-' + ++seq; };
@@ -123,7 +101,7 @@ if (hasDOM) {
     if (h.p && h.p.isConnected) h.n && h.n.parentNode === h.p ? h.p.insertBefore(en.el, h.n) : h.p.appendChild(en.el);
   }
   function onOvKey(e) {
-    if (e.key !== 'Escape' || e.defaultPrevented || !ov.length) return;
+    if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229 || e.defaultPrevented || !ov.length) return;
     var top = ov[ov.length - 1];
     e.preventDefault(); e.stopPropagation();
     top.close(ovHas(top, doc.activeElement));
@@ -303,6 +281,165 @@ if (hasDOM) {
   if (doc.readyState === 'loading') on(doc, 'DOMContentLoaded', boot); else boot();
 })(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : this);
 
+/* --- packages/ui/src/motion.js --- */
+/* One-shot feedback and list reordering. Business state is applied synchronously. */
+(function (Corn) {
+  'use strict';
+  if (!Corn) return;
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    Corn.motion = function () { return null; };
+    Corn.flip = function (box, mutate) { mutate(); };
+    Corn.afterAnimation = function (el, done) { done(); };
+    return;
+  }
+
+  var feedback = new Map(), moves = new Map();
+  var preference = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  var observer = new MutationObserver(onPreferenceChange);
+  var watching = false;
+
+  function watch(active) {
+    if (watching === active) return;
+    watching = active;
+    if (active) {
+      if (preference) preference.addEventListener('change', onPreferenceChange);
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-corn-motion'] });
+    } else {
+      if (preference) preference.removeEventListener('change', onPreferenceChange);
+      observer.disconnect();
+    }
+  }
+
+  function stop(track, el) {
+    var animation = track.get(el);
+    if (animation) {
+      track.delete(el);
+      animation.cancel();
+    }
+  }
+
+  function cancelWithin(root) {
+    [feedback, moves].forEach(function (track) {
+      track.forEach(function (_, el) {
+        if (!root || root === document || root === el || root.contains(el)) stop(track, el);
+      });
+    });
+    watch(feedback.size + moves.size > 0);
+  }
+
+  function onPreferenceChange() {
+    if (Corn.reducedMotion()) cancelWithin(null);
+  }
+
+  Corn._cancelMotion = cancelWithin;
+
+  function timing(styles, token, fallback) {
+    var raw = styles.getPropertyValue(token).trim();
+    var ms = parseFloat(raw) * (raw.endsWith('ms') ? 1 : 1000);
+    return { duration: Number.isFinite(ms) ? Math.max(0, ms) : fallback,
+      easing: styles.getPropertyValue('--corn-ease-out').trim() || 'ease-out' };
+  }
+
+  function play(track, el, frames, options) {
+    stop(track, el);
+    if (!options.duration) return null;
+    var animation = el.animate(frames, options);
+    track.set(el, animation);
+    watch(true);
+    function release() {
+      if (track.get(el) === animation) track.delete(el);
+      watch(feedback.size + moves.size > 0);
+    }
+    animation.finished.then(release, release);
+    return animation;
+  }
+
+  Corn.motion = function (el, preset) {
+    if (!el || !el.isConnected || typeof el.animate !== 'function') return null;
+    if (Corn.reducedMotion()) { stop(feedback, el); return null; }
+    stop(feedback, el);
+    var styles = getComputedStyle(el), frames;
+    if (preset === 'enter') {
+      frames = [{ opacity: 0 }, { opacity: styles.opacity }];
+      if (styles.translate === 'none') {
+        frames[0].translate = '0 6px';
+        frames[1].translate = '0 0';
+      }
+    } else if (preset === 'change') {
+      frames = [{ backgroundColor: 'var(--corn-accent-soft)' }, { backgroundColor: styles.backgroundColor }];
+    } else if (preset === 'confirm') {
+      var base = styles.boxShadow === 'none' ? '' : ', ' + styles.boxShadow;
+      frames = [{ boxShadow: '0 0 0 1px var(--corn-success)' + base },
+        { boxShadow: '0 0 0 7px transparent' + base }];
+    } else return null;
+    return play(feedback, el, frames, preset === 'enter' ?
+      timing(styles, '--corn-dur', 200) : timing(styles, '--corn-dur-slow', 550));
+  };
+
+  // Watch finite CSS animations on this element, excluding child and JS feedback effects.
+  Corn.afterAnimation = function (el, done) {
+    if (!el || Corn.reducedMotion() || typeof el.getAnimations !== 'function') return done();
+    var animations = el.getAnimations().filter(function (animation) {
+      return animation.animationName && animation.effect.target === el &&
+        Number.isFinite(animation.effect.getComputedTiming().endTime) && animation.playState === 'running';
+    });
+    if (!animations.length) return done();
+    var remaining = Math.max.apply(null, animations.map(function (animation) {
+      return (animation.effect.getComputedTiming().endTime - (animation.currentTime || 0)) /
+        (Math.abs(animation.playbackRate) || 1);
+    }));
+    var finished = false;
+    function finish() {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      done();
+    }
+    // Guard against a host pausing or replacing an exit animation mid-flight.
+    var timer = setTimeout(finish, Math.max(0, remaining) + 100);
+    Promise.all(animations.map(function (animation) {
+      return animation.finished.catch(function () { /* cancellation also ends the wait */ });
+    })).then(finish);
+  };
+
+  function positions(box) {
+    var origin = box.getBoundingClientRect();
+    var result = new Map();
+    Array.from(box.children).forEach(function (el) {
+      var rect = el.getBoundingClientRect();
+      if (rect.width || rect.height) result.set(el, { x: rect.left - origin.left, y: rect.top - origin.top });
+    });
+    return result;
+  }
+
+  Corn.flip = function (box, mutate) {
+    // Large collections keep their synchronous sort without forcing layout on every row.
+    if (!box || !box.isConnected || typeof box.animate !== 'function' || Corn.reducedMotion() || box.childElementCount > 80) {
+      mutate();
+      return;
+    }
+    var before = positions(box);
+    // Start from the current visual position when an earlier move is interrupted.
+    Array.from(box.children).forEach(function (el) { stop(moves, el); });
+    mutate();
+    if (!box.isConnected || box.childElementCount > 80 || Corn.reducedMotion()) return;
+    var options = timing(getComputedStyle(box), '--corn-dur-slow', 550);
+    var after = positions(box);
+    after.forEach(function (now, el) {
+      var old = before.get(el);
+      if (!old) {
+        play(moves, el, [{ opacity: 0 }, { opacity: getComputedStyle(el).opacity }], options);
+        return;
+      }
+      var dx = old.x - now.x, dy = old.y - now.y;
+      if (dx || dy) {
+        play(moves, el, [{ translate: dx + 'px ' + dy + 'px', composite: 'add' },
+          { translate: '0 0', composite: 'add' }], options);
+      }
+    });
+  };
+})(typeof globalThis !== 'undefined' ? globalThis.Corn : typeof window !== 'undefined' ? window.Corn : null);
+
 /* --- packages/ui/components/select/select.js --- */
 /* Custom Select: progressive enhancement for <select class="corn-select" data-corn-select>.
    Keeps native <select> for forms/events; renders combobox trigger + popover="manual" listbox. */
@@ -310,7 +447,7 @@ if (hasDOM) {
   'use strict';
   if (!Corn || typeof document === 'undefined') return;
   var SVG_NS = 'http://www.w3.org/2000/svg';
-  var ENABLED = '[role="option"]:not([disabled]):not([aria-disabled="true"])';
+  var ENABLED = '[role="option"]:not([hidden]):not([disabled]):not([aria-disabled="true"])';
   var MIRROR = ['corn-input-sm', 'corn-input-xs', 'corn-mono'];
 
   function el(tag, cls, attrs, ns) {
@@ -348,17 +485,29 @@ if (hasDOM) {
     if (!sel || sel.tagName !== 'SELECT' || sel.multiple || !sel.parentNode) return;
 
     var prevTab = sel.getAttribute('tabindex'), prevHidden = sel.getAttribute('aria-hidden');
-    var menuId = Corn.uid('corn-sel-list');
+    var menuId = Corn.uid('corn-sel-list'), searchable = sel.hasAttribute('data-corn-searchable');
     var wrap = el('span', 'corn-select-wrap');
-    var trigger = el('button', 'corn-select-trigger', {
-      type: 'button', role: 'combobox', 'aria-haspopup': 'listbox',
+    var trigger = el(searchable ? 'input' : 'button', 'corn-select-trigger', {
+      type: searchable ? 'text' : 'button', role: 'combobox', 'aria-haspopup': 'listbox',
       'aria-expanded': 'false', 'aria-controls': menuId
     });
-    var valueEl = el('span', 'corn-select-value');
-    trigger.appendChild(valueEl);
-    trigger.appendChild(chevron());
+    var valueEl = el('span', 'corn-select-value'), arrow = chevron();
+    if (!searchable) { trigger.appendChild(valueEl); trigger.appendChild(arrow); }
 
-    var menu = el('div', 'corn-select-menu', { id: menuId, role: 'listbox' });
+    var menu = el('div', 'corn-select-menu'), listbox = menu, empty, active = null;
+    if (searchable) {
+      var i18n = Corn.config().i18n;
+      trigger.classList.add('corn-select-search');
+      trigger.autocomplete = 'off';
+      trigger.placeholder = i18n.selectSearch || '搜索选项';
+      trigger.setAttribute('aria-autocomplete', 'list');
+      listbox = el('div');
+      empty = el('div', 'corn-select-empty', { role: 'status' });
+      empty.textContent = i18n.selectEmpty || '没有匹配的选项';
+      menu.append(listbox, empty);
+    }
+    listbox.id = menuId;
+    listbox.setAttribute('role', 'listbox');
     var canPop = typeof menu.showPopover === 'function';
     if (canPop) { menu.setAttribute('popover', 'manual'); menu.setAttribute('data-popover', ''); }
     else menu.hidden = true;
@@ -366,6 +515,7 @@ if (hasDOM) {
     sel.parentNode.insertBefore(wrap, sel);
     wrap.appendChild(sel);
     wrap.appendChild(trigger);
+    if (searchable) wrap.appendChild(arrow);
     wrap.appendChild(menu);
     sel.classList.add('corn-select-native');
     sel.setAttribute('tabindex', '-1');
@@ -391,34 +541,43 @@ if (hasDOM) {
       }
       setOpt(trigger, 'aria-labelledby', alb || null);
       setOpt(trigger, 'aria-label', alb ? null : (al || null));
+      setOpt(listbox, 'aria-labelledby', alb || null);
+      setOpt(listbox, 'aria-label', alb ? null : al || trigger.placeholder || null);
     }
 
-    function optionBtn(opt, idx, grpDis) {
-      var btn = el('button', 'corn-select-option', { type: 'button', role: 'option', tabindex: '-1', 'data-index': String(idx), 'aria-selected': 'false' });
+    function optionBtn(opt, grpDis) {
+      var btn = el('button', 'corn-select-option', { type: 'button', role: 'option', tabindex: '-1', 'data-index': String(opt.index), 'aria-selected': 'false' });
+      if (searchable) btn.id = menuId + '-' + opt.index;
       if (opt.disabled || grpDis) { btn.disabled = true; btn.setAttribute('aria-disabled', 'true'); }
-      var txt = el('span', 'corn-select-option-label'); txt.textContent = opt.textContent.trim();
+      var txt = el('span', 'corn-select-option-label'); txt.textContent = opt.label;
       btn.appendChild(txt); return btn;
     }
 
     function rebuild() {
-      menu.replaceChildren();
-      for (var idx = 0, i = 0; i < sel.children.length; i++) {
+      listbox.replaceChildren();
+      for (var i = 0; i < sel.children.length; i++) {
         var ch = sel.children[i];
+        if (ch.hidden) continue;
         if (ch.tagName === 'OPTGROUP') {
           var gid = Corn.uid('corn-sel-grp'), grp = el('div', 'corn-select-group', { role: 'group', 'aria-labelledby': gid });
           var lbl = el('div', 'corn-select-group-label', { id: gid, role: 'presentation' }); lbl.textContent = ch.label || '';
           grp.appendChild(lbl);
-          for (var j = 0; j < ch.children.length; j++) if (ch.children[j].tagName === 'OPTION') grp.appendChild(optionBtn(ch.children[j], idx++, ch.disabled));
-          menu.appendChild(grp);
-        } else if (ch.tagName === 'OPTION') menu.appendChild(optionBtn(ch, idx++, false));
+          for (var j = 0; j < ch.children.length; j++) {
+            var opt = ch.children[j];
+            if (opt.tagName === 'OPTION' && !opt.hidden) grp.appendChild(optionBtn(opt, ch.disabled));
+          }
+          if (grp.childElementCount > 1) listbox.appendChild(grp);
+        } else if (ch.tagName === 'OPTION') listbox.appendChild(optionBtn(ch, false));
       }
       sync();
+      if (searchable && isOpen()) filter();
     }
 
     function sync() {
       syncAttrs();
       var idx = sel.selectedIndex, cur = idx >= 0 ? sel.options[idx] : null;
-      valueEl.textContent = cur ? cur.textContent.trim() : '';
+      valueEl.textContent = cur ? cur.label : '';
+      if (searchable && !isOpen()) trigger.value = valueEl.textContent;
       for (var btns = menu.querySelectorAll('[role="option"]'), i = 0; i < btns.length; i++) {
         btns[i].setAttribute('aria-selected', String(btns[i].getAttribute('data-index') === String(idx)));
       }
@@ -426,13 +585,42 @@ if (hasDOM) {
 
     function place() { menu.style.minWidth = Math.round(trigger.getBoundingClientRect().width) + 'px'; Corn._place(trigger, menu, 6, 8); }
     var entry = { el: menu, trigger: trigger, close: close, place: canPop ? place : null };
-    function focusOpt(opt) { if (!opt) return; opt.focus({ preventScroll: true }); if (opt.scrollIntoView) opt.scrollIntoView({ block: 'nearest' }); }
+    function focusOpt(opt) {
+      if (searchable) {
+        if (active) active.classList.remove('is-active');
+        active = opt || null;
+        setOpt(trigger, 'aria-activedescendant', active && active.id);
+        if (active) active.classList.add('is-active');
+      } else if (opt) opt.focus({ preventScroll: true });
+      if (opt) opt.scrollIntoView({ block: 'nearest' });
+    }
+
+    function filter() {
+      var query = trigger.value.normalize('NFKC').trim().toLowerCase(), count = 0;
+      listbox.querySelectorAll('[role="option"]').forEach(function (item) {
+        item.hidden = !item.textContent.normalize('NFKC').toLowerCase().includes(query);
+        if (!item.hidden) count++;
+      });
+      listbox.querySelectorAll('[role="group"]').forEach(function (group) {
+        group.hidden = !group.querySelector('[role="option"]:not([hidden])');
+      });
+      empty.hidden = count > 0;
+      focusOpt(options()[0]);
+      if (canPop && isOpen()) place();
+    }
 
     function open(mode) {
       if (sel.disabled || isOpen()) return;
+      var query = mode === 'typing' ? trigger.value : '';
       sync(); Corn._overlays.open(entry);
       if (canPop) { menu.showPopover(); place(); } else menu.hidden = false;
       trigger.setAttribute('aria-expanded', 'true');
+      if (searchable) {
+        trigger.focus({ preventScroll: true });
+        trigger.value = query;
+        filter();
+        if (mode === 'typing') return;
+      }
       var list = options(), target = mode === 'first' ? list[0] : mode === 'last' ? list[list.length - 1] : null;
       if (!target) {
         for (var i = 0; i < list.length; i++) if (list[i].getAttribute('aria-selected') === 'true') { target = list[i]; break; }
@@ -446,8 +634,17 @@ if (hasDOM) {
       if (!isOpen()) { Corn._overlays.close(entry); return; }
       if (canPop) menu.hidePopover(); else menu.hidden = true;
       Corn._overlays.close(entry);
-      trigger.setAttribute('aria-expanded', 'false');
+      resetTrigger();
       if (refocus && trigger.isConnected) trigger.focus();
+    }
+
+    function resetTrigger() {
+      trigger.setAttribute('aria-expanded', 'false');
+      if (searchable) {
+        focusOpt(null);
+        trigger.value = valueEl.textContent;
+        if (document.activeElement === trigger) trigger.select();
+      }
     }
 
     function choose(item) {
@@ -459,12 +656,22 @@ if (hasDOM) {
       close(true);
     }
 
-    function onToggle(e) { if (e.newState === 'closed') { Corn._overlays.close(entry); trigger.setAttribute('aria-expanded', 'false'); } }
-    function onTriggerClick() { if (isOpen()) close(true); else open(); }
+    function onToggle(e) { if (e.newState === 'closed' && !isOpen()) { Corn._overlays.close(entry); resetTrigger(); } }
+    function onTriggerClick() { if (!isOpen()) open(); else if (!searchable) close(true); }
     function onTriggerKey(e) {
-      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); if (isOpen()) close(true); else open(); }
-      else if (e.key === 'ArrowUp' || e.key === 'End') { e.preventDefault(); open('last'); }
-      else if (e.key === 'Home') { e.preventDefault(); open('first'); }
+      if (e.isComposing || e.keyCode === 229) return;
+      if (searchable && isOpen()) {
+        var list = options(), index = list.indexOf(active);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (list.length) focusOpt(list[(index + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]);
+        } else if (e.key === 'Enter') { e.preventDefault(); choose(active); }
+        else if (e.key === 'Tab') close(false);
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || (!searchable && (e.key === ' ' || e.key === 'Spacebar'))) { e.preventDefault(); if (isOpen()) close(true); else open(); }
+      else if (e.key === 'ArrowUp' || (!searchable && e.key === 'End')) { e.preventDefault(); open('last'); }
+      else if (!searchable && e.key === 'Home') { e.preventDefault(); open('first'); }
     }
     function onMenuKey(e) {
       var list = options(), i = list.indexOf(document.activeElement);
@@ -483,9 +690,16 @@ if (hasDOM) {
       }
     }
     function onMenuClick(e) { var item = e.target.closest('[role="option"]'); if (item) choose(item); else e.preventDefault(); }
+    function onSearchInput(e) {
+      if (e.isComposing) return;
+      if (isOpen()) filter(); else open('typing');
+    }
     function onLabelClick(e) { if (!wrap.contains(e.target) && !menu.contains(e.target)) { e.preventDefault(); if (!sel.disabled) trigger.focus(); } }
     function onNativeFocus() { if (!sel.disabled && trigger.isConnected) trigger.focus(); }
-    function onFormReset() { clearTimeout(resetTimer); resetTimer = setTimeout(sync, 0); }
+    function onFormReset() {
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(function () { if (searchable && isOpen()) close(false); sync(); }, 0);
+    }
 
     rebuild();
     var mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(function (recs) {
@@ -499,6 +713,10 @@ if (hasDOM) {
       [menu, 'toggle', onToggle], [menu, 'keydown', onMenuKey], [menu, 'click', onMenuClick],
       [trigger, 'click', onTriggerClick], [trigger, 'keydown', onTriggerKey]
     ];
+    if (searchable) {
+      bound.push([trigger, 'input', onSearchInput], [trigger, 'compositionend', onSearchInput],
+        [trigger, 'focus', function () { trigger.select(); }]);
+    }
     if (sel.form) bound.push([sel.form, 'reset', onFormReset]);
     for (var li = 0; li < labels.length; li++) bound.push([labels[li], 'click', onLabelClick]);
     bound.forEach(function (b) { b[0].addEventListener(b[1], b[2]); });
@@ -513,6 +731,322 @@ if (hasDOM) {
     };
   });
 })(typeof globalThis !== 'undefined' ? globalThis.Corn : typeof window !== 'undefined' ? window.Corn : null);
+
+/* --- packages/ui/components/file-picker/file-picker.js --- */
+/* Progressive enhancement of the native file input. The input holds the committed FileList. */
+(function (Corn) {
+  'use strict';
+  if (!Corn || typeof document === 'undefined') return;
+
+  function accepted(file, accept) {
+    var rules = accept.toLowerCase().split(',').map(function (v) { return v.trim(); }).filter(Boolean);
+    var name = file.name.toLowerCase(), type = file.type.toLowerCase();
+    return !rules.length || rules.some(function (rule) {
+      if (rule[0] === '.') return name.endsWith(rule);
+      if (rule.endsWith('/*')) return type.startsWith(rule.slice(0, -1));
+      return type === rule;
+    });
+  }
+
+  function sameMetadata(a, b) {
+    return a.name === b.name && a.size === b.size && a.lastModified === b.lastModified &&
+      a.type === b.type && a.webkitRelativePath === b.webkitRelativePath;
+  }
+
+  // Compare only metadata collisions, in chunks; equally named files can have different contents.
+  async function sameContents(a, b, current) {
+    if (a === b) return true;
+    var chunk = 256 * 1024;
+    for (var start = 0; start < a.size; start += chunk) {
+      if (!current()) return false;
+      var parts = await Promise.all([a, b].map(function (file) {
+        return file.slice(start, start + chunk).arrayBuffer();
+      }));
+      var left = new Uint8Array(parts[0]), right = new Uint8Array(parts[1]);
+      if (!left.every(function (value, i) { return value === right[i]; })) return false;
+    }
+    return true;
+  }
+
+  function sizeLabel(bytes) {
+    var units = ['B', 'KB', 'MB', 'GB', 'TB'], n = 0;
+    while (bytes >= 1000 && n < units.length - 1) { bytes /= 1000; n++; }
+    return Number(bytes.toFixed(1)) + ' ' + units[n];
+  }
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  Corn.define('file-picker', '[data-corn-file-picker]', function (root) {
+    var input = root.querySelector('input[type="file"]');
+    if (!input || typeof DataTransfer !== 'function' || !window.Blob || !Blob.prototype.arrayBuffer) return;
+    try {
+      var probe = document.createElement('input');
+      probe.type = 'file'; probe.files = new DataTransfer().files;
+    } catch (err) { return; }
+    var files = Array.from(input.files), form = input.form;
+    var list = el('ul', 'corn-file-list'), status = el('p', 'corn-file-status');
+    list.setAttribute('aria-label', '已选文件');
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-atomic', 'true');
+    root.append(list, status);
+    root.setAttribute('data-ready', '');
+
+    var revision = 0, pending = 0, emitting = false, depth = 0, resetTimer, resetEvent, submitPending = false;
+    var queue = Promise.resolve(), listeners = [];
+    function listen(node, type, fn, capture) {
+      node.addEventListener(type, fn, capture);
+      listeners.push(function () { node.removeEventListener(type, fn, capture); });
+    }
+    function disabled() { return input.matches(':disabled'); }
+    function syncDisabled() {
+      list.querySelectorAll('button').forEach(function (btn) { btn.disabled = input.disabled; });
+      if (disabled()) clearDrag();
+    }
+    function paint() {
+      list.replaceChildren();
+      files.forEach(function (file, i) {
+        var row = el('li', 'corn-file-row'), remove = el('button', 'corn-file-remove', '移除');
+        remove.type = 'button'; remove.dataset.index = String(i);
+        remove.setAttribute('aria-label', '移除' + file.name);
+        row.append(el('span', 'corn-file-name', file.name), el('span', 'corn-file-size', sizeLabel(file.size)), remove);
+        list.appendChild(row);
+      });
+      syncDisabled();
+    }
+    function write(next) {
+      var dt = new DataTransfer();
+      next.forEach(function (file) { dt.items.add(file); });
+      input.files = dt.files;
+    }
+    function commit(next) {
+      write(next); files = next;
+      paint();
+      emitting = true;
+      try {
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      } finally { emitting = false; }
+    }
+    function announce(notes, rejected) {
+      status.toggleAttribute('data-rejected', rejected);
+      status.textContent = [files.length ? '已选 ' + files.length + ' 个文件' : '未选择文件'].concat(notes).join('。');
+    }
+
+    function enqueue(run) {
+      flushReset();
+      var ticket = revision;
+      function current() { flushReset(); return revision === ticket && !disabled(); }
+      pending++;
+      queue = queue.then(function () { if (current()) return run(current); })
+        .catch(function () { if (current()) announce(['无法读取文件，请重新选择'], true); })
+        .finally(function () { pending--; });
+    }
+
+    function add(incoming, directories) {
+      if (!incoming.length && !directories) return;
+      enqueue(async function (current) {
+        var next = files.slice(), notes = [], rejected = false, added = false, singleUsed = false;
+        if (directories) { notes.push('请选择文件，或从文件夹中选取文件'); rejected = true; }
+        for (var file of incoming) {
+          if (!accepted(file, input.accept)) {
+            notes.push(file.name + ' 的类型不受支持'); rejected = true; continue;
+          }
+          if (!input.multiple && singleUsed) {
+            notes.push('一次只能选择一个文件，已跳过 ' + file.name); rejected = true; continue;
+          }
+          singleUsed = true;
+          var duplicate = false;
+          for (var other of next) {
+            if (sameMetadata(file, other) && await sameContents(file, other, current)) { duplicate = true; break; }
+          }
+          if (!current()) return;
+          if (duplicate) { notes.push(file.name + ' 已在清单中'); continue; }
+          if (input.multiple) next.push(file); else next = [file];
+          added = true;
+        }
+        if (added) {
+          commit(next);
+          if (Corn.motion) Corn.motion(list.lastElementChild, 'enter');
+        }
+        if (current()) announce(notes, rejected);
+      });
+    }
+
+    function nativeSelection(event) {
+      if (emitting) return;
+      flushReset();
+      event.stopImmediatePropagation();
+      var incoming = Array.from(input.files);
+      // Browsers dispatch input then change. The second event already sees the restored list.
+      if (incoming.length === files.length && incoming.every(function (f, i) { return f === files[i]; })) return;
+      write(files);
+      if (!disabled()) add(incoming, false);
+    }
+    function removeFile(event) {
+      var btn = event.target.closest('button[data-index]');
+      if (!btn || disabled()) return;
+      var file = files[Number(btn.dataset.index)];
+      enqueue(function () {
+        var index = files.indexOf(file);
+        if (index < 0) return;
+        commit(files.filter(function (item) { return item !== file; }));
+        announce(['已移除 ' + file.name], false);
+        (list.querySelectorAll('button')[Math.min(index, files.length - 1)] || input).focus();
+      });
+    }
+
+    function clearDrag() { depth = 0; root.removeAttribute('data-dragging'); }
+    function drag(event) {
+      var dt = event.dataTransfer;
+      if (!dt || !Array.from(dt.types).includes('Files')) return;
+      event.preventDefault(); event.stopPropagation();
+      if (disabled()) { dt.dropEffect = 'none'; clearDrag(); return; }
+      if (event.type === 'dragleave') {
+        if (--depth <= 0) clearDrag();
+      } else if (event.type === 'drop') {
+        clearDrag();
+        var items = Array.from(dt.items || []).filter(function (item) { return item.kind === 'file'; });
+        var incoming = [], directories = false;
+        items.forEach(function (item) {
+          var entry = item.webkitGetAsEntry && item.webkitGetAsEntry();
+          if (entry && entry.isDirectory) { directories = true; return; }
+          var file = item.getAsFile(); if (file) incoming.push(file);
+        });
+        add(items.length ? incoming : Array.from(dt.files), directories);
+      } else {
+        if (event.type === 'dragenter') depth++;
+        dt.dropEffect = 'copy'; root.setAttribute('data-dragging', '');
+      }
+    }
+
+    function reset(event) {
+      clearTimeout(resetTimer);
+      resetEvent = event;
+      resetTimer = setTimeout(flushReset, 0);
+    }
+    function flushReset() {
+      if (!resetEvent || resetEvent.eventPhase) return;
+      var canceled = resetEvent.defaultPrevented;
+      resetEvent = null;
+      if (canceled) return;
+      revision++; files = [];
+      paint(); status.textContent = ''; status.removeAttribute('data-rejected'); clearDrag();
+    }
+    function submit(event) {
+      if (!pending || event.defaultPrevented) return;
+      // A same-name file may still be compared. Submit once the native file list is settled.
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (submitPending) return;
+      submitPending = true;
+      var ticket = revision, submitter = event.submitter;
+      queue.then(function () {
+        submitPending = false; flushReset();
+        if (ticket === revision && form.isConnected) form.requestSubmit(submitter && submitter.form === form ? submitter : undefined);
+      });
+    }
+    paint();
+    listen(input, 'input', nativeSelection, true); listen(input, 'change', nativeSelection, true);
+    listen(list, 'click', removeFile);
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(function (type) { listen(root, type, drag); });
+    if (form) { listen(form, 'reset', reset); listen(form, 'submit', submit, true); }
+    var observer = new MutationObserver(syncDisabled);
+    observer.observe(input, { attributes: true, attributeFilter: ['disabled'] });
+    return function () {
+      revision++; clearTimeout(resetTimer); clearDrag(); observer.disconnect();
+      listeners.forEach(function (off) { off(); });
+      list.remove(); status.remove(); root.removeAttribute('data-ready');
+    };
+  });
+})(typeof window !== 'undefined' ? window.Corn : null);
+
+/* --- packages/ui/components/table/table.js --- */
+/* Opt-in sorting for a table with a single row of column headers. */
+(function (Corn) {
+  'use strict';
+  if (!Corn || typeof document === 'undefined') return;
+
+  Corn.define('table-sort', 'table[data-corn-sortable]', function (table) {
+    if (!table.tHead || table.tHead.rows.length !== 1) return;
+    var headers = Array.from(table.tHead.rows[0].cells).filter(function (cell) {
+      return cell.hasAttribute('data-sort');
+    });
+    var collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+    function sortRows(header, ascending) {
+      var numeric = header.dataset.sort === 'number';
+      var groups = Array.from(table.tBodies).map(function (body) {
+        var entries = Array.from(body.rows).map(function (row) {
+          var cell = row.cells[header.cellIndex];
+          var raw = cell ? (cell.dataset.sortValue !== undefined ? cell.dataset.sortValue : cell.textContent).trim() : '';
+          var value = numeric ? Number(raw) : raw;
+          return { row: row, value: value, missing: raw === '' || (numeric && !Number.isFinite(value)),
+            fixed: !body.moveBefore && Boolean(row.querySelector('iframe')) };
+        });
+        var fixed = entries.filter(function (entry) { return entry.fixed; });
+        entries.sort(function (left, right) {
+          if (left.missing || right.missing) return Number(left.missing) - Number(right.missing);
+          var result = numeric ? left.value - right.value : collator.compare(left.value, right.value);
+          return ascending ? result : -result;
+        });
+        return { body: body, entries: entries, fixed: fixed };
+      });
+      // Legacy DOM moves reload embedded documents. Only move other rows around them.
+      if (groups.some(function (group) {
+        var next = 0;
+        return group.entries.some(function (entry) { return entry.fixed && entry !== group.fixed[next++]; });
+      })) return false;
+      groups.forEach(function (group) {
+        var body = group.body;
+        Corn.flip(body, function () {
+          if (group.fixed.length) {
+            var next = null;
+            group.entries.slice().reverse().forEach(function (entry) {
+              if (!entry.fixed && entry.row.nextElementSibling !== next) body.insertBefore(entry.row, next);
+              next = entry.row;
+            });
+            return;
+          }
+          group.entries.forEach(function (entry, index) {
+            var previous = body.rows[index];
+            if (previous === entry.row) return;
+            if (body.moveBefore) body.moveBefore(entry.row, previous);
+            else body.insertBefore(entry.row, previous);
+          });
+        });
+      });
+      return true;
+    }
+
+    function activate(event) {
+      var header = event.currentTarget.parentElement;
+      var ascending = header.getAttribute('aria-sort') !== 'ascending';
+      if (!sortRows(header, ascending)) return;
+      headers.forEach(function (cell) { cell.removeAttribute('aria-sort'); });
+      header.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
+    }
+
+    var buttons = headers.map(function (header) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'corn-table-sort';
+      while (header.firstChild) button.appendChild(header.firstChild);
+      header.appendChild(button);
+      button.addEventListener('click', activate);
+      return button;
+    });
+    return function () {
+      buttons.forEach(function (button) {
+        button.removeEventListener('click', activate);
+        button.replaceWith(...button.childNodes);
+      });
+    };
+  });
+})(typeof window !== 'undefined' ? window.Corn : null);
 
 /* --- packages/ui/components/stat/stat.js --- */
 /* Stat count-up: [data-corn-count] animates once when first visible.
@@ -1317,7 +1851,7 @@ let ssrSeq = 0;
 const ssrCfg = { locale: 'zh-CN', i18n: {} };
 const ssrStub = {
   version: '0.1.0',
-  define: noop, init: noop, destroy: noop, replay: noop, setTheme: noop,
+  define: noop, init: noop, destroy: noop, replay: noop, motion: () => null, setTheme: noop,
   emit: noop, toast: noop, closeDialog: noop, closeDrawer: noop,
   reducedMotion: () => true,
   uid: (prefix) => (prefix || 'corn') + '-' + ++ssrSeq,
@@ -1345,6 +1879,7 @@ export const config = call('config');
 export const setTheme = call('setTheme');
 export const flip = call('flip');
 export const replay = call('replay');
+export const motion = call('motion');
 export const emit = call('emit');
 export const uid = call('uid');
 export const reducedMotion = call('reducedMotion');

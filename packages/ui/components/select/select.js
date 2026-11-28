@@ -4,7 +4,7 @@
   'use strict';
   if (!Corn || typeof document === 'undefined') return;
   var SVG_NS = 'http://www.w3.org/2000/svg';
-  var ENABLED = '[role="option"]:not([disabled]):not([aria-disabled="true"])';
+  var ENABLED = '[role="option"]:not([hidden]):not([disabled]):not([aria-disabled="true"])';
   var MIRROR = ['corn-input-sm', 'corn-input-xs', 'corn-mono'];
 
   function el(tag, cls, attrs, ns) {
@@ -42,17 +42,29 @@
     if (!sel || sel.tagName !== 'SELECT' || sel.multiple || !sel.parentNode) return;
 
     var prevTab = sel.getAttribute('tabindex'), prevHidden = sel.getAttribute('aria-hidden');
-    var menuId = Corn.uid('corn-sel-list');
+    var menuId = Corn.uid('corn-sel-list'), searchable = sel.hasAttribute('data-corn-searchable');
     var wrap = el('span', 'corn-select-wrap');
-    var trigger = el('button', 'corn-select-trigger', {
-      type: 'button', role: 'combobox', 'aria-haspopup': 'listbox',
+    var trigger = el(searchable ? 'input' : 'button', 'corn-select-trigger', {
+      type: searchable ? 'text' : 'button', role: 'combobox', 'aria-haspopup': 'listbox',
       'aria-expanded': 'false', 'aria-controls': menuId
     });
-    var valueEl = el('span', 'corn-select-value');
-    trigger.appendChild(valueEl);
-    trigger.appendChild(chevron());
+    var valueEl = el('span', 'corn-select-value'), arrow = chevron();
+    if (!searchable) { trigger.appendChild(valueEl); trigger.appendChild(arrow); }
 
-    var menu = el('div', 'corn-select-menu', { id: menuId, role: 'listbox' });
+    var menu = el('div', 'corn-select-menu'), listbox = menu, empty, active = null;
+    if (searchable) {
+      var i18n = Corn.config().i18n;
+      trigger.classList.add('corn-select-search');
+      trigger.autocomplete = 'off';
+      trigger.placeholder = i18n.selectSearch || '搜索选项';
+      trigger.setAttribute('aria-autocomplete', 'list');
+      listbox = el('div');
+      empty = el('div', 'corn-select-empty', { role: 'status' });
+      empty.textContent = i18n.selectEmpty || '没有匹配的选项';
+      menu.append(listbox, empty);
+    }
+    listbox.id = menuId;
+    listbox.setAttribute('role', 'listbox');
     var canPop = typeof menu.showPopover === 'function';
     if (canPop) { menu.setAttribute('popover', 'manual'); menu.setAttribute('data-popover', ''); }
     else menu.hidden = true;
@@ -60,6 +72,7 @@
     sel.parentNode.insertBefore(wrap, sel);
     wrap.appendChild(sel);
     wrap.appendChild(trigger);
+    if (searchable) wrap.appendChild(arrow);
     wrap.appendChild(menu);
     sel.classList.add('corn-select-native');
     sel.setAttribute('tabindex', '-1');
@@ -85,34 +98,43 @@
       }
       setOpt(trigger, 'aria-labelledby', alb || null);
       setOpt(trigger, 'aria-label', alb ? null : (al || null));
+      setOpt(listbox, 'aria-labelledby', alb || null);
+      setOpt(listbox, 'aria-label', alb ? null : al || trigger.placeholder || null);
     }
 
-    function optionBtn(opt, idx, grpDis) {
-      var btn = el('button', 'corn-select-option', { type: 'button', role: 'option', tabindex: '-1', 'data-index': String(idx), 'aria-selected': 'false' });
+    function optionBtn(opt, grpDis) {
+      var btn = el('button', 'corn-select-option', { type: 'button', role: 'option', tabindex: '-1', 'data-index': String(opt.index), 'aria-selected': 'false' });
+      if (searchable) btn.id = menuId + '-' + opt.index;
       if (opt.disabled || grpDis) { btn.disabled = true; btn.setAttribute('aria-disabled', 'true'); }
-      var txt = el('span', 'corn-select-option-label'); txt.textContent = opt.textContent.trim();
+      var txt = el('span', 'corn-select-option-label'); txt.textContent = opt.label;
       btn.appendChild(txt); return btn;
     }
 
     function rebuild() {
-      menu.replaceChildren();
-      for (var idx = 0, i = 0; i < sel.children.length; i++) {
+      listbox.replaceChildren();
+      for (var i = 0; i < sel.children.length; i++) {
         var ch = sel.children[i];
+        if (ch.hidden) continue;
         if (ch.tagName === 'OPTGROUP') {
           var gid = Corn.uid('corn-sel-grp'), grp = el('div', 'corn-select-group', { role: 'group', 'aria-labelledby': gid });
           var lbl = el('div', 'corn-select-group-label', { id: gid, role: 'presentation' }); lbl.textContent = ch.label || '';
           grp.appendChild(lbl);
-          for (var j = 0; j < ch.children.length; j++) if (ch.children[j].tagName === 'OPTION') grp.appendChild(optionBtn(ch.children[j], idx++, ch.disabled));
-          menu.appendChild(grp);
-        } else if (ch.tagName === 'OPTION') menu.appendChild(optionBtn(ch, idx++, false));
+          for (var j = 0; j < ch.children.length; j++) {
+            var opt = ch.children[j];
+            if (opt.tagName === 'OPTION' && !opt.hidden) grp.appendChild(optionBtn(opt, ch.disabled));
+          }
+          if (grp.childElementCount > 1) listbox.appendChild(grp);
+        } else if (ch.tagName === 'OPTION') listbox.appendChild(optionBtn(ch, false));
       }
       sync();
+      if (searchable && isOpen()) filter();
     }
 
     function sync() {
       syncAttrs();
       var idx = sel.selectedIndex, cur = idx >= 0 ? sel.options[idx] : null;
-      valueEl.textContent = cur ? cur.textContent.trim() : '';
+      valueEl.textContent = cur ? cur.label : '';
+      if (searchable && !isOpen()) trigger.value = valueEl.textContent;
       for (var btns = menu.querySelectorAll('[role="option"]'), i = 0; i < btns.length; i++) {
         btns[i].setAttribute('aria-selected', String(btns[i].getAttribute('data-index') === String(idx)));
       }
@@ -120,13 +142,42 @@
 
     function place() { menu.style.minWidth = Math.round(trigger.getBoundingClientRect().width) + 'px'; Corn._place(trigger, menu, 6, 8); }
     var entry = { el: menu, trigger: trigger, close: close, place: canPop ? place : null };
-    function focusOpt(opt) { if (!opt) return; opt.focus({ preventScroll: true }); if (opt.scrollIntoView) opt.scrollIntoView({ block: 'nearest' }); }
+    function focusOpt(opt) {
+      if (searchable) {
+        if (active) active.classList.remove('is-active');
+        active = opt || null;
+        setOpt(trigger, 'aria-activedescendant', active && active.id);
+        if (active) active.classList.add('is-active');
+      } else if (opt) opt.focus({ preventScroll: true });
+      if (opt) opt.scrollIntoView({ block: 'nearest' });
+    }
+
+    function filter() {
+      var query = trigger.value.normalize('NFKC').trim().toLowerCase(), count = 0;
+      listbox.querySelectorAll('[role="option"]').forEach(function (item) {
+        item.hidden = !item.textContent.normalize('NFKC').toLowerCase().includes(query);
+        if (!item.hidden) count++;
+      });
+      listbox.querySelectorAll('[role="group"]').forEach(function (group) {
+        group.hidden = !group.querySelector('[role="option"]:not([hidden])');
+      });
+      empty.hidden = count > 0;
+      focusOpt(options()[0]);
+      if (canPop && isOpen()) place();
+    }
 
     function open(mode) {
       if (sel.disabled || isOpen()) return;
+      var query = mode === 'typing' ? trigger.value : '';
       sync(); Corn._overlays.open(entry);
       if (canPop) { menu.showPopover(); place(); } else menu.hidden = false;
       trigger.setAttribute('aria-expanded', 'true');
+      if (searchable) {
+        trigger.focus({ preventScroll: true });
+        trigger.value = query;
+        filter();
+        if (mode === 'typing') return;
+      }
       var list = options(), target = mode === 'first' ? list[0] : mode === 'last' ? list[list.length - 1] : null;
       if (!target) {
         for (var i = 0; i < list.length; i++) if (list[i].getAttribute('aria-selected') === 'true') { target = list[i]; break; }
@@ -140,8 +191,17 @@
       if (!isOpen()) { Corn._overlays.close(entry); return; }
       if (canPop) menu.hidePopover(); else menu.hidden = true;
       Corn._overlays.close(entry);
-      trigger.setAttribute('aria-expanded', 'false');
+      resetTrigger();
       if (refocus && trigger.isConnected) trigger.focus();
+    }
+
+    function resetTrigger() {
+      trigger.setAttribute('aria-expanded', 'false');
+      if (searchable) {
+        focusOpt(null);
+        trigger.value = valueEl.textContent;
+        if (document.activeElement === trigger) trigger.select();
+      }
     }
 
     function choose(item) {
@@ -153,12 +213,22 @@
       close(true);
     }
 
-    function onToggle(e) { if (e.newState === 'closed') { Corn._overlays.close(entry); trigger.setAttribute('aria-expanded', 'false'); } }
-    function onTriggerClick() { if (isOpen()) close(true); else open(); }
+    function onToggle(e) { if (e.newState === 'closed' && !isOpen()) { Corn._overlays.close(entry); resetTrigger(); } }
+    function onTriggerClick() { if (!isOpen()) open(); else if (!searchable) close(true); }
     function onTriggerKey(e) {
-      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); if (isOpen()) close(true); else open(); }
-      else if (e.key === 'ArrowUp' || e.key === 'End') { e.preventDefault(); open('last'); }
-      else if (e.key === 'Home') { e.preventDefault(); open('first'); }
+      if (e.isComposing || e.keyCode === 229) return;
+      if (searchable && isOpen()) {
+        var list = options(), index = list.indexOf(active);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (list.length) focusOpt(list[(index + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]);
+        } else if (e.key === 'Enter') { e.preventDefault(); choose(active); }
+        else if (e.key === 'Tab') close(false);
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || (!searchable && (e.key === ' ' || e.key === 'Spacebar'))) { e.preventDefault(); if (isOpen()) close(true); else open(); }
+      else if (e.key === 'ArrowUp' || (!searchable && e.key === 'End')) { e.preventDefault(); open('last'); }
+      else if (!searchable && e.key === 'Home') { e.preventDefault(); open('first'); }
     }
     function onMenuKey(e) {
       var list = options(), i = list.indexOf(document.activeElement);
@@ -177,9 +247,16 @@
       }
     }
     function onMenuClick(e) { var item = e.target.closest('[role="option"]'); if (item) choose(item); else e.preventDefault(); }
+    function onSearchInput(e) {
+      if (e.isComposing) return;
+      if (isOpen()) filter(); else open('typing');
+    }
     function onLabelClick(e) { if (!wrap.contains(e.target) && !menu.contains(e.target)) { e.preventDefault(); if (!sel.disabled) trigger.focus(); } }
     function onNativeFocus() { if (!sel.disabled && trigger.isConnected) trigger.focus(); }
-    function onFormReset() { clearTimeout(resetTimer); resetTimer = setTimeout(sync, 0); }
+    function onFormReset() {
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(function () { if (searchable && isOpen()) close(false); sync(); }, 0);
+    }
 
     rebuild();
     var mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(function (recs) {
@@ -193,6 +270,10 @@
       [menu, 'toggle', onToggle], [menu, 'keydown', onMenuKey], [menu, 'click', onMenuClick],
       [trigger, 'click', onTriggerClick], [trigger, 'keydown', onTriggerKey]
     ];
+    if (searchable) {
+      bound.push([trigger, 'input', onSearchInput], [trigger, 'compositionend', onSearchInput],
+        [trigger, 'focus', function () { trigger.select(); }]);
+    }
     if (sel.form) bound.push([sel.form, 'reset', onFormReset]);
     for (var li = 0; li < labels.length; li++) bound.push([labels[li], 'click', onLabelClick]);
     bound.forEach(function (b) { b[0].addEventListener(b[1], b[2]); });

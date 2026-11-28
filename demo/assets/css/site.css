@@ -204,7 +204,6 @@ body { margin: 0; }
    desktop-only chrome and gets out of the way of the sticky nav. */
 .docs-directory.is-enhanced > summary { display: none; }
 .doc-head > * + * { margin-top: 14px; }
-.doc-facts { display: flex; flex-wrap: wrap; gap: 6px; }
 .doc-rules { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--corn-border); }
 .doc-rules .corn-list { margin-top: 16px; max-width: 70ch; }
 
@@ -251,7 +250,8 @@ body { margin: 0; }
 .js [data-reveal].is-in {
   opacity: 1;
   transform: none;
-  transition: opacity var(--corn-dur-slow) var(--corn-ease-out), transform var(--corn-dur-slow) var(--corn-ease-out);
+  --reveal-transition: opacity var(--corn-dur-slow) var(--corn-ease-out), transform var(--corn-dur-slow) var(--corn-ease-out);
+  transition: var(--reveal-transition);
   /* --reveal-i is the position inside the batch that entered together,
      capped by site.js, so late items never wait more than ~4 steps */
   transition-delay: calc(var(--reveal-i, 0) * var(--corn-stagger));

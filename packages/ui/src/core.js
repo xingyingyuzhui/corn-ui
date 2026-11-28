@@ -46,6 +46,7 @@
   Corn.init = function (root) { if (hasDOM) hooks.forEach(function (h) { run(h, root || doc); }); };
   Corn.destroy = function (root) {
     if (!hasDOM) return;
+    if (Corn._cancelMotion) Corn._cancelMotion(root || doc);
     hooks.forEach(function (h) {
       eachNode(root || doc, h.selector, function (el) {
         var td = el.__corn && el.__corn[h.name]; if (!td) return;
@@ -59,15 +60,6 @@
     var p = attr(doc.documentElement, 'data-corn-motion');
     return p === 'reduce' || p === 'full' ? p === 'reduce' : (global.matchMedia ? global.matchMedia('(prefers-reduced-motion: reduce)').matches : false);
   };
-  Corn.afterAnimation = function (el, done) {
-    if (!hasDOM || !el) return done();
-    var name = global.getComputedStyle(el).animationName;
-    if (Corn.reducedMotion() || !name || name === 'none') return done();
-    var fin = false, timer = setTimeout(finish, 700);
-    function onEnd(e) { if (e.target === el) finish(); }
-    function finish() { if (fin) return; fin = true; clearTimeout(timer); off(el, 'animationend', onEnd); done(); }
-    on(el, 'animationend', onEnd);
-  };
   Corn.replay = function (el, cls) {
     if (!hasDOM || !el) return;
     var prev = el.style.animation;
@@ -80,20 +72,6 @@
     if (Corn.reducedMotion()) { set(r, 'data-corn-theming', null); set(r, 'data-corn-theme', theme); return; }
     set(r, 'data-corn-theming', ''); set(r, 'data-corn-theme', theme);
     themeTimer = setTimeout(function () { set(r, 'data-corn-theming', null); themeTimer = 0; }, durMs(r) + 120);
-  };
-  Corn.flip = function (box, mutate) {
-    if (!hasDOM || Corn.reducedMotion()) { mutate(); return; }
-    var els = box.children, i;
-    for (i = 0; i < els.length; i++) els[i].__cornFlipFrom = els[i].getBoundingClientRect();
-    mutate();
-    var ms = durMs(box), ease = global.getComputedStyle(box).getPropertyValue('--corn-ease-out').trim() || 'ease-out';
-    for (i = 0; i < els.length; i++) {
-      var el = els[i], before = el.__cornFlipFrom; delete el.__cornFlipFrom;
-      var now = el.getBoundingClientRect();
-      if (!before) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: ease }); continue; }
-      var dx = before.left - now.left, dy = before.top - now.top;
-      if (dx || dy) el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'translate(0,0)' }], { duration: ms, easing: ease });
-    }
   };
   Corn.emit = function (el, name, detail) { if (hasDOM && el) el.dispatchEvent(new CustomEvent('corn:' + name, { bubbles: true, detail: detail })); };
   Corn.uid = function (prefix) { return (prefix || 'corn') + '-' + ++seq; };
@@ -117,7 +95,7 @@
     if (h.p && h.p.isConnected) h.n && h.n.parentNode === h.p ? h.p.insertBefore(en.el, h.n) : h.p.appendChild(en.el);
   }
   function onOvKey(e) {
-    if (e.key !== 'Escape' || e.defaultPrevented || !ov.length) return;
+    if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229 || e.defaultPrevented || !ov.length) return;
     var top = ov[ov.length - 1];
     e.preventDefault(); e.stopPropagation();
     top.close(ovHas(top, doc.activeElement));

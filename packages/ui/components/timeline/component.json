@@ -1,0 +1,12 @@
+{
+  "title": "事件时间线 Timeline",
+  "summary": "等宽时间列和细线串起交接、审批和任务历史；正在进行的步骤有方形标记。",
+  "group": "display",
+  "order": 9,
+  "rules": [
+    "用有序列表表达事件顺序，使用 time 的 datetime 属性提供可解析的时间。",
+    "为每个事件写出动作和结果。责任人、附件或补充信息放在第二行。",
+    "只有正在进行的步骤使用 aria-current=\"step\"，文案同时说明状态；纯历史记录可省略此属性。"
+  ],
+  "usage": "ol.corn-timeline 的每个 li 顺排 time 和内容块；内容块可以放 strong 标题与可选的 p 说明。"
+}

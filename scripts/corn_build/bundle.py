@@ -8,7 +8,7 @@ from .paths import (
 )
 
 VERSION = "0.1.0"
-CSS_BASE, CSS_UTILITIES, JS_CORE = ("base.css", "motion.css"), ("utilities.css",), ("core.js",)
+CSS_BASE, CSS_UTILITIES, JS_CORE = ("base.css", "motion.css"), ("utilities.css",), ("core.js", "motion.js")
 REGEX_KEYWORDS = {"return", "case", "throw", "in", "of", "typeof", "void", "delete", "new", "else", "do", "yield", "await"}
 COND_KEYWORDS = {"if", "while", "for", "with"}
 REGEX_PREV_CHARS = set("([{:;,=!&|?+-*%^~<>")
@@ -23,6 +23,7 @@ DTS_METHODS = (
     ("reducedMotion", "(): boolean"),
     ("afterAnimation", "(el: Element, done: () => void): void"),
     ("replay", "(el: Element | null | undefined, cls: string): void"),
+    ("motion", "(el: Element | null | undefined, preset: CornMotion): Animation | null"),
     ("setTheme", "(theme: CornTheme | (string & {})): void"),
     ("flip", "(container: Element, mutate: () => void): void"),
     ("emit", "<T = unknown>(el: EventTarget, name: string, detail?: T): void"),
@@ -33,7 +34,7 @@ DTS_METHODS = (
     ("closeDrawer", "(drawer: HTMLDialogElement, value?: string): void"),
 )
 ESM_EXPORTS = (
-    "init", "define", "destroy", "config", "setTheme", "flip", "replay", "emit",
+    "init", "define", "destroy", "config", "setTheme", "flip", "replay", "motion", "emit",
     "uid", "reducedMotion", "afterAnimation", "toast", "copyText", "closeDialog", "closeDrawer",
 )
 
@@ -79,7 +80,7 @@ let ssrSeq = 0;
 const ssrCfg = {{ locale: 'zh-CN', i18n: {{}} }};
 const ssrStub = {{
   version: '{version}',
-  define: noop, init: noop, destroy: noop, replay: noop, setTheme: noop,
+  define: noop, init: noop, destroy: noop, replay: noop, motion: () => null, setTheme: noop,
   emit: noop, toast: noop, closeDialog: noop, closeDrawer: noop,
   reducedMotion: () => true,
   uid: (prefix) => (prefix || 'corn') + '-' + ++ssrSeq,
@@ -111,12 +112,13 @@ def render_dts() -> str:
     fns = "\n".join(f"export declare function {n}{sig};" for n, sig in DTS_METHODS)
     return f"""/* Corn UI TypeScript definitions — {GENERATED_BANNER} */
 
+export type CornMotion = 'enter' | 'change' | 'confirm';
 export type CornTheme = 'light' | 'dark' | 'auto';
 export type CornToastTone = 'brand' | 'accent' | 'danger' | 'success' | 'warning' | 'info' | (string & {{}});
 export type CornTeardown = () => void;
 export type CornHookSetup = (el: HTMLElement) => void | CornTeardown;
 
-export interface CornI18n {{ copied?: string; copyFailed?: string; toastTitle?: string; toastClose?: string; }}
+export interface CornI18n {{ copied?: string; copyFailed?: string; toastTitle?: string; toastClose?: string; selectSearch?: string; selectEmpty?: string; }}
 export interface CornConfig {{ locale?: string; i18n?: CornI18n; }}
 export interface ToastAction {{ label: string; onClick?: (handle: ToastHandle) => boolean | void; }}
 export interface ToastOptions {{

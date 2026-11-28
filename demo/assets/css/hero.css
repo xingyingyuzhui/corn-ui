@@ -121,19 +121,6 @@
 .typo-cap { margin: 0; font: 500 0.6875rem/1 var(--corn-mono); letter-spacing: 0.12em; color: var(--corn-fg-muted); }
 @media (max-width: 759px) { .typo-glyph { font-size: 8rem; } }
 
-.live-tile {
-  display: grid;
-  gap: 14px;
-  width: min(320px, 100%);
-  padding: 20px 22px;
-  border: 1px solid var(--corn-border);
-  border-radius: var(--corn-radius-lg);
-}
-.live-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.live-tile-num { font: 500 2.5rem/1 var(--corn-mono); color: var(--corn-fg); }
-.live-tile-unit { margin-left: 6px; font-size: 1rem; color: var(--corn-fg-muted); }
-.live-tile-spark { display: block; width: 100%; height: 40px; color: var(--corn-accent); }
-
 /* Card hover standard: lift + maize border + soft ring. Specimen cards get
    only border/ring — they contain interactive demos of their own. */
 :is(.comp-card, .pager-link, .swatch) {
