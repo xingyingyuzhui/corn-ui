@@ -1,6 +1,7 @@
 """Generate self-contained AI Skill catalog (references/catalog.md) from tokens & registry."""
 import re
 
+from .bundle import JS_CORE
 from . import tokens as tk
 from . import tokens_export as te
 from .paths import CATALOG_MD, GENERATED_BANNER, UI_SRC
@@ -205,7 +206,7 @@ def _render_tokens(data: dict) -> list[str]:
 
 
 def _render_runtime(components) -> list[str]:
-    core_text = (UI_SRC / "core.js").read_text(encoding="utf-8")
+    core_text = "\n".join((UI_SRC / name).read_text(encoding="utf-8") for name in JS_CORE)
     core_apis = extract_js_apis(core_text)
     core_hooks = _unique(h for h in DATA_HOOK.findall(core_text) if h not in INTERNAL_HOOKS)
     core_events = extract_events(core_text)
@@ -227,13 +228,13 @@ def _render_components(components, groups: dict) -> list[str]:
     base_cls = _base_classes()
     lines = [
         f"## 4. 组件目录（共 {len(components)} 个，动态生成）", "",
-        "| 组件 | 名称 | 模式 | 核心钩子 / API |", "| --- | --- | --- | --- |",
+        "| 组件 | 交互钩子 / API |", "| --- | --- |",
     ]
     for c in components:
-        mode = f"JS `{c.name}.js`" if c.js else "CSS"
         hooks = extract_hooks(c)
         apis = extract_js_apis(c.js.read_text(encoding="utf-8")) if c.js else []
-        lines.append(f"| `{c.name}` | {c.title} | {mode} | {_md_list(_unique(hooks + apis))} |")
+        if hooks or apis:
+            lines.append(f"| `{c.name}` | {_md_list(_unique(hooks + apis))} |")
     lines.append("")
     for gid, glabel in groups.items():
         group_comps = [c for c in components if c.group == gid]
@@ -254,12 +255,15 @@ def _render_components(components, groups: dict) -> list[str]:
             ) if x]
             if inter:
                 lines.append("- **交互**：" + " · ".join(inter))
-            notes = c.usage if c.usage else c.summary
-            lines.append(f"- **用法**：{notes}")
+            if c.usage or not c.rules:
+                lines.append(f"- **用法**：{c.usage or c.summary}")
             if c.rules:
                 lines.append("- **规则**：" + "；".join(c.rules))
             if c.examples:
-                lines += ["```html", _compact_snippet(c.examples[0].code, c.name), "```", ""]
+                # A minimal example is already copy-ready, including any local event handlers.
+                minimal = next((ex for ex in c.examples if ex.slug == "minimal"), None)
+                snippet = minimal.code.rstrip() if minimal else _compact_snippet(c.examples[0].code, c.name)
+                lines += ["```html", snippet, "```", ""]
     return lines
 
 

@@ -1,6 +1,6 @@
 # @corn-ui/css
 
-Corn UI 组件层：25 个原生语义 HTML + 分层 CSS 组件（`@layer corn.tokens, corn.base, corn.components, corn.utilities`）与可选的零依赖 IIFE / SSR 安全 ESM 运行时及完整 TypeScript 类型声明。
+Corn UI 组件层：29 个原生语义 HTML + 分层 CSS 组件（`@layer corn.tokens, corn.base, corn.components, corn.utilities`）与可选的零依赖 IIFE / SSR 安全 ESM 运行时及完整 TypeScript 类型声明。
 
 ## 安装
 
@@ -56,3 +56,18 @@ import Corn, { init, destroy, setTheme, toast, config } from '@corn-ui/css/esm';
 - 框架集成指南：<https://github.com/xingyingyuzhui/corn-ui/blob/main/docs/integrations.md>
 - 主题定制指南：<https://github.com/xingyingyuzhui/corn-ui/blob/main/docs/theming.md>
 - 协议：MIT
+
+
+## 状态反馈与列表重排
+
+用 `Corn.motion(element, preset)` 标记一次已经发生的变化。新条目用 `enter`，读数或状态更新用 `change`，操作成功用 `confirm`。同一元素连续触发时，新反馈会接替旧反馈。方法返回浏览器的 `Animation`，减少动效或服务端渲染时返回 `null`。
+
+```js
+import { motion, flip } from '@corn-ui/css/esm';
+
+status.textContent = '已签收';
+motion(status, 'confirm');
+flip(list, () => list.prepend(item));
+```
+
+`flip` 会立即执行重排回调。直接子项超过 80 个时跳过逐项测量，切换到减少动效时会停止正在播放的反馈与位移。

@@ -1,20 +1,20 @@
-<!-- @example {"title": "排序列头、吸顶表头与紧凑密度", "note": "th[aria-sort] 显示升降序指示；corn-table-sticky 固定表头；corn-table-compact 压缩行高适配密集表格。"} -->
-<div class="corn-table-wrap corn-table-sticky" style="--corn-table-max-h: 210px">
-  <table class="corn-table corn-table-compact">
+<!-- @example {"title": "排序列头、吸顶表头与紧凑密度", "note": "默认按面积从大到小排列。点任一列名即可重排，滚动时仍能看到排序方向。", "js": true} -->
+<div class="corn-table-wrap corn-table-sticky" role="region" aria-label="紧凑地块表" tabindex="0" style="--corn-table-max-h: 210px">
+  <table class="corn-table corn-table-compact" data-corn-sortable aria-label="地块面积与湿度">
     <thead>
       <tr>
-        <th scope="col" aria-sort="none">地块</th>
-        <th scope="col" class="corn-num" aria-sort="descending">面积（亩）</th>
-        <th scope="col" class="corn-num" aria-sort="ascending">湿度</th>
+        <th scope="col" data-sort="text">地块</th>
+        <th scope="col" class="corn-num" data-sort="number" aria-sort="descending">面积（亩）</th>
+        <th scope="col" class="corn-num" data-sort="number">湿度</th>
       </tr>
     </thead>
     <tbody>
-      <tr><th scope="row">北岭 3 号</th><td class="corn-num">142.2</td><td class="corn-num">19%</td></tr>
-      <tr><th scope="row">东坡 7 号</th><td class="corn-num">128.5</td><td class="corn-num">31%</td></tr>
-      <tr><th scope="row">河湾 2 号</th><td class="corn-num">86.0</td><td class="corn-num">24%</td></tr>
-      <tr><th scope="row">西岗 5 号</th><td class="corn-num">78.4</td><td class="corn-num">27%</td></tr>
-      <tr><th scope="row">南洼 1 号</th><td class="corn-num">64.8</td><td class="corn-num">29%</td></tr>
-      <tr><th scope="row">青坪 4 号</th><td class="corn-num">52.0</td><td class="corn-num">33%</td></tr>
+      <tr><th scope="row">北岭 3 号</th><td class="corn-num">142.2</td><td class="corn-num" data-sort-value="19">19%</td></tr>
+      <tr><th scope="row">东坡 7 号</th><td class="corn-num">128.5</td><td class="corn-num" data-sort-value="31">31%</td></tr>
+      <tr><th scope="row">河湾 2 号</th><td class="corn-num">86.0</td><td class="corn-num" data-sort-value="24">24%</td></tr>
+      <tr><th scope="row">西岗 5 号</th><td class="corn-num">78.4</td><td class="corn-num" data-sort-value="27">27%</td></tr>
+      <tr><th scope="row">南洼 1 号</th><td class="corn-num">64.8</td><td class="corn-num" data-sort-value="29">29%</td></tr>
+      <tr><th scope="row">青坪 4 号</th><td class="corn-num">52.0</td><td class="corn-num" data-sort-value="33">33%</td></tr>
     </tbody>
   </table>
 </div>

@@ -1,4 +1,4 @@
-<!-- {"title": "动效", "nav": "motion", "styles": ["foundations.css", "motion-gallery.css", "motion-lab.css", "motion-studies.css"]} -->
+<!-- {"title": "动效", "nav": "motion", "styles": ["foundations.css", "motion-gallery.css", "motion-lab.css", "motion-studies.css", "motion-workflow.css"]} -->
 <header class="corn-dark site-hero motion-lab-hero">
   <div class="corn-shell site-hero-inner">
     <div class="mfx-field-top">
@@ -25,6 +25,7 @@
   </div>
 </header>
 <section class="corn-shell site-section site-section-flush">
+  {{> motion-workflow}}
   {{> motion-studies}}
   <h2 class="demo-label">基础图鉴</h2>
   {{> motion-gallery}}
@@ -52,4 +53,5 @@
      prefers-reduced-motion changes, snapping all stages instantly. -->
 <script src="{{ROOT}}assets/js/motion-field.js" defer></script>
 <script src="{{ROOT}}assets/js/motion-studies.js" defer></script>
+<script src="{{ROOT}}assets/js/motion-workflow.js" defer></script>
 <script src="{{ROOT}}assets/js/motion-gallery.js" defer></script>

@@ -142,8 +142,6 @@ class Site:
             cards.append(specimen(ex, f"{c.name}-{ex.slug}", f"{c.title} · {ex.title}",
                                   f"src-{c.name}-css", f"src-{c.name}-js" if c.js else "",
                                   deps, needs_js=ex.js))
-        js_tag = (f'<span class="corn-tag corn-tag-brand corn-tag-dot">JS · {c.name}.js</span>'
-                  if c.js else '<span class="corn-tag">纯 CSS</span>')
         rules = "".join(f"<li>{escape(r)}</li>" for r in c.rules)
         pager = self._pager(i)
         has_wb = c.name in PLAYGROUNDS
@@ -154,14 +152,12 @@ class Site:
   <span class="corn-eyebrow">Components / {escape(self.groups[c.group])}</span>
   <h1 class="corn-h2" data-split>{escape(c.title)}</h1>
   <p class="corn-lead">{escape(c.summary)}</p>
-  <div class="doc-facts"><span class="corn-tag">{len(c.examples)} 个示例</span>
-    <span class="corn-tag">components/{c.name}/{c.name}.css</span>{js_tag}</div>
   {toc}
 </header>
 {workbench}
-{api_sec}
 {"".join(tpls)}
 <div class="specimen-list">{"".join(cards)}</div>
+{api_sec}
 <section class="doc-rules" id="rules" data-reveal><h2 class="corn-h3">用法规则</h2><ul class="corn-list">{rules}</ul></section>
 {pager}"""
         ctx = {"title": escape(c.title), "nav": "components",
@@ -175,9 +171,9 @@ class Site:
         items = []
         if has_wb:
             items.append('<a href="#playground">参数工作台</a>')
-        items.append('<a href="#api">API 速查</a>')
         for ex in c.examples:
             items.append(f'<a href="#{c.name}-{ex.slug}">{escape(ex.title)}</a>')
+        items.append('<a href="#api">API 速查</a>')
         items.append('<a href="#rules">用法规则</a>')
         return f'<nav class="doc-toc" aria-label="本页目录">{"".join(items)}</nav>'
 

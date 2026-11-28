@@ -74,6 +74,9 @@
   min-width: 22px;
   height: 28px;
 }
+@media (pointer: coarse) {
+  .corn-pagination .corn-page-btn { min-width: 44px; min-height: 44px; }
+}
 
 @media (forced-colors: active) {
   .corn-page-btn[aria-current="page"] {

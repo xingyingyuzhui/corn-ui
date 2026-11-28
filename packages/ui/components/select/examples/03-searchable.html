@@ -1,0 +1,16 @@
+<!-- @example {"title": "搜索地块", "note": "输入地名或编号缩小范围。用方向键浏览，按 Enter 确认选择。", "js": true} -->
+<div class="corn-field corn-narrow">
+  <label class="corn-label" for="sel-search">监测地块</label>
+  <select class="corn-select" id="sel-search" name="plot" data-corn-select data-corn-searchable>
+    <optgroup label="北岭农场">
+      <option value="north-01">北岭 · 育种田 A01</option>
+      <option value="north-02">北岭 · 育种田 A02</option>
+      <option value="north-03" disabled>北岭 · 实验田 A03（休耕）</option>
+    </optgroup>
+    <optgroup label="河湾农场">
+      <option value="river-01">河湾 · 水稻田 B01</option>
+      <option value="river-02">河湾 · 水稻田 B02</option>
+      <option value="river-03">河湾 · 示范田 B03</option>
+    </optgroup>
+  </select>
+</div>

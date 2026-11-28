@@ -1,14 +1,58 @@
-<!-- @example {"title": "地块列表", "note": "数字列右对齐；选中行用 aria-selected 标出；状态列复用 tag。"} -->
-<div class="corn-table-wrap">
-  <table class="corn-table">
-    <thead>
-      <tr><th scope="col">地块</th><th scope="col">状态</th><th scope="col" class="corn-num">面积（亩）</th><th scope="col" class="corn-num">湿度</th><th scope="col" class="corn-num">亩产（kg）</th></tr>
-    </thead>
-    <tbody>
-      <tr><th scope="row">东坡 7 号</th><td><span class="corn-tag corn-tag-brand corn-tag-dot corn-tag-sm">灌溉中</span></td><td class="corn-num">128.5</td><td class="corn-num">31%</td><td class="corn-num">712</td></tr>
-      <tr aria-selected="true"><th scope="row">河湾 2 号</th><td><span class="corn-tag corn-tag-accent corn-tag-dot corn-tag-sm">待收割</span></td><td class="corn-num">86.0</td><td class="corn-num">24%</td><td class="corn-num">698</td></tr>
-      <tr><th scope="row">北岭 3 号</th><td><span class="corn-tag corn-tag-danger corn-tag-dot corn-tag-sm">泵站离线</span></td><td class="corn-num">142.2</td><td class="corn-num">19%</td><td class="corn-num">655</td></tr>
-      <tr><th scope="row">南洼 1 号</th><td><span class="corn-tag corn-tag-dot corn-tag-sm">休耕</span></td><td class="corn-num">64.8</td><td class="corn-num">—</td><td class="corn-num">—</td></tr>
-    </tbody>
-  </table>
+<!-- @example {"title": "地块列表", "note": "点列名比较地块，切换数据状态可预览空列表与读取失败。", "js": true} -->
+<div class="corn-stack">
+  <div class="corn-split">
+    <span class="corn-mono corn-text-sm" id="field-table-name">东区巡检记录</span>
+    <div class="corn-cluster corn-gap-sm corn-text-sm" hidden id="field-state-control">
+      <label for="field-state">预览状态</label>
+      <span><select class="corn-select corn-input-sm" id="field-state">
+        <option value="ready">有数据</option>
+        <option value="empty">无记录</option>
+        <option value="error">读取失败</option>
+      </select></span>
+    </div>
+  </div>
+  <div class="corn-table-wrap" role="region" aria-labelledby="field-table-name" tabindex="0" id="field-data">
+    <table class="corn-table" data-corn-sortable aria-labelledby="field-table-name">
+      <thead>
+        <tr><th scope="col" data-sort="text">地块</th><th scope="col">状态</th><th scope="col" class="corn-num" data-sort="number">面积（亩）</th><th scope="col" class="corn-num" data-sort="number">湿度</th><th scope="col" class="corn-num" data-sort="number">亩产（kg）</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">东坡 7 号</th><td><span class="corn-tag corn-tag-brand corn-tag-dot corn-tag-sm">灌溉中</span></td><td class="corn-num">128.5</td><td class="corn-num" data-sort-value="31">31%</td><td class="corn-num">712</td></tr>
+        <tr><th scope="row">河湾 2 号</th><td><span class="corn-tag corn-tag-accent corn-tag-dot corn-tag-sm">待收割</span></td><td class="corn-num">86.0</td><td class="corn-num" data-sort-value="24">24%</td><td class="corn-num">698</td></tr>
+        <tr><th scope="row">北岭 3 号</th><td><span class="corn-tag corn-tag-danger corn-tag-dot corn-tag-sm">泵站离线</span></td><td class="corn-num">142.2</td><td class="corn-num" data-sort-value="19">19%</td><td class="corn-num">655</td></tr>
+        <tr><th scope="row">南洼 1 号</th><td><span class="corn-tag corn-tag-dot corn-tag-sm">休耕</span></td><td class="corn-num">64.8</td><td class="corn-num" data-sort-value="">—</td><td class="corn-num" data-sort-value="">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="corn-empty" id="field-empty" hidden>
+    <p class="corn-empty-title">本次巡检暂无记录</p>
+    <p class="corn-empty-desc">收到第一份读数后，地块和湿度将显示在这里。</p>
+  </div>
+  <div class="corn-alert corn-alert-danger" id="field-error" hidden>
+    <p class="corn-alert-title">巡检记录读取失败</p>
+    <p class="corn-alert-body">连接中断，上次读数暂时不可用。</p>
+    <div class="corn-alert-actions"><button type="button" class="corn-btn corn-btn-ink corn-btn-sm" id="field-retry">重新读取</button></div>
+  </div>
+  <span class="corn-sr-only" role="status" id="field-feedback"></span>
 </div>
+<script>
+  (function () {
+    var state = document.getElementById('field-state');
+    function render() {
+      document.getElementById('field-data').hidden = state.value !== 'ready';
+      document.getElementById('field-empty').hidden = state.value !== 'empty';
+      document.getElementById('field-error').hidden = state.value !== 'error';
+    }
+    document.getElementById('field-state-control').hidden = false;
+    state.addEventListener('change', function () {
+      render();
+      document.getElementById('field-feedback').textContent = '';
+    });
+    document.getElementById('field-retry').addEventListener('click', function () {
+      state.value = 'ready';
+      render();
+      document.getElementById('field-data').focus();
+      document.getElementById('field-feedback').textContent = '已重新读取 4 条巡检记录。';
+    });
+  })();
+</script>

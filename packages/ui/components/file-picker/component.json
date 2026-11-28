@@ -1,0 +1,10 @@
+{
+  "title": "文件选择 File picker",
+  "summary": "原生文件字段支持拖放、文件清单与逐项移除。",
+  "group": "input",
+  "order": 5,
+  "rules": [
+    "在 label 中放入 type=file 输入框，用 accept 指定类型，允许追加多份时加 multiple。",
+    "读取 input.files 获取当前清单，使用表单提交文件时指定 enctype=multipart/form-data。"
+  ]
+}

@@ -157,9 +157,9 @@ export async function componentsCraft({ browser, ctx, base, report }) {
 
   await go('table');
   const tblCraft = await ev(() => {
-    const noneAfter = getComputedStyle(document.querySelector('.corn-table th[aria-sort="none"]'), '::after');
+    const noneAfter = getComputedStyle(document.querySelector('.corn-table th:not([aria-sort]) .corn-table-sort'), '::after');
     const desc = document.querySelector('.corn-table-sticky th[aria-sort="descending"]');
-    const descAfter = getComputedStyle(desc, '::after');
+    const descAfter = getComputedStyle(desc.querySelector('button'), '::after');
     const descCs = getComputedStyle(desc);
     const mask = (cs) => cs.maskImage || cs.webkitMaskImage || '';
     return {
@@ -170,6 +170,24 @@ export async function componentsCraft({ browser, ctx, base, report }) {
   });
   report.check('craft: table SVG-mask sort indicators + single-line sticky sorted header',
     tblCraft.noUnicode && tblCraft.hasMask && tblCraft.stickySingleLine, JSON.stringify(tblCraft));
+
+  const table = page.locator('#field-data table');
+  const sort = table.getByRole('button', { name: '湿度' });
+  const readings = table.locator('tbody tr td:nth-child(4)');
+  await sort.focus();
+  await page.keyboard.press('Enter');
+  report.check('table: keyboard sorts numeric readings, missing last',
+    (await readings.allTextContents()).join() === '19%,24%,31%,—' &&
+    await sort.evaluate(button => button === document.activeElement && button.parentElement.ariaSort === 'ascending'));
+  await sort.click();
+  report.check('table: descending readings, only one active header',
+    (await readings.allTextContents()).join() === '31%,24%,19%,—' && await table.locator('th[aria-sort]').count() === 1);
+  await page.selectOption('#field-state', 'empty');
+  report.check('table: empty preview replaces data', await page.locator('#field-empty').isVisible() && !(await table.isVisible()));
+  await page.selectOption('#field-state', 'error');
+  await page.click('#field-retry');
+  report.check('table: retry restores the records and keyboard focus', await table.isVisible() &&
+    await page.locator('#field-data').evaluate(el => document.activeElement === el));
 
   // 7. Dark code card forces dark color-scheme and bright accent focus ring on light pages
   await go('code');

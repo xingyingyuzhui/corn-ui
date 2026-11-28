@@ -1,0 +1,12 @@
+{
+  "title": "筛选工具栏 Filterbar",
+  "summary": "搜索和筛选字段随可用宽度换行，已用条件可以逐个移除，结果数随列表更新。",
+  "group": "input",
+  "order": 4,
+  "rules": [
+    "用可见标签命名搜索和筛选字段，用 role=\"search\" 和 aria-label 标出筛选区域。",
+    "每个可移除条件用真实按钮，读屏名称要说明将移除哪个条件。移除后把焦点还给对应字段。",
+    "用 role=\"status\" 播报结果数。没有匹配项时保留全部条件，并提供清空入口。"
+  ],
+  "usage": "corn-filterbar-fields 放筛选字段，corn-filterbar-applied 放条件、清空操作与结果数。筛选逻辑由使用方连接到本地列表或服务端查询。"
+}

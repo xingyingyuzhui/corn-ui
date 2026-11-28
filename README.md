@@ -4,7 +4,7 @@
 
 - **设计语言**：纸田青釉底色、墨绿近黑文字、玉米黄点缀；宋体标题、黑体正文、等宽数据；内置 6 阶深色表面与克制独立的 `success`/`warning`/`info`/`danger` 状态语义色。
 - **跨端 Token（`@corn-ui/tokens`）**：`packages/tokens/tokens.json` 是唯一来源（108 个 Token），自动生成 `@layer corn.tokens` 样式（`corn-tokens.{css,min.css}`，支持浅色 / 深色 / `data-corn-theme="auto"` 系统跟随）、W3C DTCG（`tokens.dtcg.json`）、SwiftUI（`CornTokens.swift`）与 Tailwind CSS v4（`corn-tailwind.css`）。
-- **组件层（`@corn-ui/css`）**：25 个组件（6 大分组、57 个组件示例 + 3 个完整场景共 60 个示例），按 `@layer corn.tokens, corn.base, corn.components, corn.utilities` 分层输出。标签页、下拉选择、菜单、对话框、抽屉、浮层卡片、通知、文字提示、指标计数与复制等交互放在可选的零依赖运行时（IIFE `corn.js` + SSR 安全 ESM `corn.esm.js` + `corn.d.ts`）。
+- **组件层（`@corn-ui/css`）**：29 个组件（6 大分组、67 个组件示例 + 4 个完整场景共 71 个示例），按 `@layer corn.tokens, corn.base, corn.components, corn.utilities` 分层输出。步骤指示器用语义化列表和 CSS 呈现。文件选择、标签页、可搜索下拉选择、表格排序、菜单、对话框、抽屉、浮层卡片、通知、文字提示、指标计数与复制等交互放在可选的零依赖运行时（IIFE `corn.js` + SSR 安全 ESM `corn.esm.js` + `corn.d.ts`）。
 - **AI 设计 Skill**：`SKILL.md` + `references/`（含自动生成的自包含速查目录 `references/catalog.md`），脱离源码仓独立安装也能零幻觉使用全量 Token 与组件。
 
 ## 快速开始
@@ -87,7 +87,7 @@ packages/tokens/tokens.json                       token 单一来源（手写）
 packages/tokens/corn-tokens.{css,min.css}         生成：Web CSS 变量（@layer corn.tokens）
 packages/tokens/{tokens.dtcg.json,CornTokens.swift,corn-tailwind.css}  生成：DTCG / SwiftUI / Tailwind v4
 packages/ui/src/                                  base / motion / utilities / core.js（手写）
-packages/ui/components/<name>/                    25 个组件：<name>.css、可选 <name>.js、component.json、examples/*.html
+packages/ui/components/<name>/                    29 个组件：<name>.css、可选 <name>.js、component.json、examples/*.html
 packages/ui/corn.{css,min.css,js,min.js,esm.js,d.ts}  生成：分层分发包、压缩版、ESM+SSR、TS 类型
 references/                                       AI Skill 规范与自动生成的 references/catalog.md
 demo/                                             站点模板：layouts / partials / pages / patterns / assets
@@ -106,10 +106,12 @@ dist/                                             构建产物（gitignore），
 
 ## 站点附加功能
 
+- **场景手册**：巡田手记支持查看地块、切换统计周期和派维修单；Corn Studio 示例演示导出队列的筛选、重试和交付记录。场景在本地使用示例数据。
+
 - **组件目录筛选**：组件总览页顶部 `<search>` 提供中英文 NFKC 规范化搜索与分组筛选（交集匹配）；无 JS 时全量展示。
 - **7 个参数工作台**：Button、Tag、Alert、Form、Select、Progress 与 Avatar / Badge 页内置交互式参数面板，实时生成真实组件预览与可复制 HTML；无 JS 时保留静态预览。
 - **Theme Studio**：色板页内置交互式换肤器，支持实时调节品牌原色与圆角、预览浅/深双主题真实对比度，并一键导出不破坏深色模式的覆盖 CSS。
-- **Motion Lab**：动效页内置缓动、时长与签名动效交互实验室。
+- **Motion Lab**：动效页可以按时间码重排样片、勾选复核、签收和撤销，并可单独试用缓动、时长与签名动效。
 
 ## 已知限制
 

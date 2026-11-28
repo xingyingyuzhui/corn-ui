@@ -7,11 +7,11 @@
 | Token 源 | `packages/tokens/tokens.json` | 手写 | 原始色、字体、圆角、间距、动效、布局，以及 `theme.light` / `theme.dark` 两套语义变量（共 108 个 Token） |
 | 多端 Token | `packages/tokens/corn-tokens.{css,min.css}`、`tokens.dtcg.json`、`CornTokens.swift`、`corn-tailwind.css` | **生成** | Web `@layer corn.tokens`（含 `data-corn-theme="auto"` 与 6 阶深色表面）、标准 W3C DTCG JSON、SwiftUI 枚举、Tailwind v4 `@theme inline` |
 | 基础层 | `packages/ui/src/{base,motion,utilities}.css` | 手写 | 字体排版、焦点、链接、动效变量与减少动效开关、布局工具 |
-| 运行时 | `packages/ui/src/core.js` | 手写 | `Corn.define/init/destroy/config`、共享模态/浮层协调、`afterAnimation`、`flip`、`emit`、通用关闭 |
-| 组件 | `packages/ui/components/<name>/` | 手写 | 25 个组件，每组件独立目录，详见 `docs/adding-a-component.md` |
+| 运行时 | `packages/ui/src/{core,motion}.js` | 手写 | `Corn.define/init/destroy/config`、共享模态/浮层协调、`afterAnimation`、`motion`、`flip`、`emit`、通用关闭 |
+| 组件 | `packages/ui/components/<name>/` | 手写 | 29 个组件，每组件独立目录，详见 `docs/adding-a-component.md` |
 | 分发包 | `packages/ui/corn.{css,min.css,js,min.js,esm.js,d.ts}` | **生成** | 按 `groups.json` 顺序拼接的分层 CSS、IIFE / SSR 安全 ESM 运行时、压缩包与 TypeScript 类型 |
 | AI 速查 | `references/catalog.md` | **生成** | 自包含全量 Token / 类名 / 钩子 / API / 最小 HTML 速查目录，供独立安装的 Skill 使用 |
-| 站点 | `demo/` | 手写 | 布局、局部模板、页面、3 个场景、7 个工作台配置、Theme Studio 与站点专用 CSS/JS（不进组件层） |
+| 站点 | `demo/` | 手写 | 布局、局部模板、页面、4 个场景、7 个工作台配置、Theme Studio 与站点专用 CSS/JS（不进组件层） |
 | 构建 | `scripts/corn_build/` | 手写 | `tokens` → `tokens_export` / `registry` → `bundle` / `catalog` → `templating` / `directives` / `specimen` → `site` |
 | 校验 | `scripts/corn_check/`、`tests/unit/`、`tests/e2e/` | 手写 | 静态检查、Python 单元测试与 Playwright 浏览器回归（见下文“防线”） |
 
@@ -39,7 +39,7 @@ CI 分为 3 个工作流：
 - 全量 12 份生成文件是否最新；所有构建 workflow 中 `build.py --check` 是否严格排在 `build.py` 之前。
 - Token 引用完整且 light/dark 键完全对称；**116 组**双主题语义前景/背景对比度（含 `surface-hover` 与 `success`/`warning`/`info` 独立状态色）：正文 ≥ 4.5，控件边框/焦点 ≥ 3.0。
 - 组件库 CSS 零颜色字面量；所有 CSS 注释/转义引号/花括号配平及 `@layer` 完整声明。
-- 示例 hygiene（共 60 例）：行内 `style` 仅允许 `--*` 变量；同页 `id` 唯一；`for`/`aria-*`/`data-corn-dialog-open`/`data-corn-drawer-open`/`data-corn-popover`/`data-corn-copy` 目标存在；用到 JS 钩子的示例必标 `"js": true`。
+- 示例 hygiene（共 71 例）：行内 `style` 仅允许 `--*` 变量；同页 `id` 唯一；`for`/`aria-*`/`data-corn-dialog-open`/`data-corn-drawer-open`/`data-corn-popover`/`data-corn-copy` 目标存在；用到 JS 钩子的示例必标 `"js": true`。
 - **版本号一致性**：校验根/两子包 `package.json`、`tokens.json`、`core.js`、`bundle.py`、`SKILL.md` 共 7 处版本号完全一致。
 - 手写文件体积门槛（默认 300 行 / 16 KB，例外须在 `scripts/size-budget.json` 注明理由）与 4 个压缩/ESM 分发包 gzip 体积预算。
 - 所有 JS 通过 `node --check`（CI / `--strict` 模式下缺 Node 直接失败）；`dist/` 本地链接全部可解析且无模板标记泄漏。
@@ -48,11 +48,11 @@ CI 分为 3 个工作流：
 
 `node tests/e2e/run.mjs` 运行 **11 个**浏览器回归套件：
 
-- `pages`：全站 31 页控制台错误、4xx、横向溢出与模板完整性。
+- `pages`：全站 35 页控制台错误、4xx、横向溢出与模板完整性。
 - `home`：首页玉米粒剧场、模式切换、移动锚点与响应式布局。
 - `codePop`：代码浮层键盘打开、5 页签内容、剪贴板精确一致、视口定位、移动端 Bottom Sheet 与焦点回归。
 - `components`：全部交互组件（含 Select、Drawer、Popover 等）的键盘、状态与 ARIA 路径。
-- `theme`：动态发现全部 **25 个组件页**双主题逐元素文字对比度（正文 ≥ 4.5、大字 ≥ 3）、6 阶深色表面单调阶梯、`data-corn-theme="auto"` 系统跟随与品牌换肤零残色。
+- `theme`：动态发现全部 **29 个组件页**双主题逐元素文字对比度（正文 ≥ 4.5、大字 ≥ 3）、6 阶深色表面单调阶梯、`data-corn-theme="auto"` 系统跟随与品牌换肤零残色。
 - `motion`：系统/站内减少动效与主题平滑切换。
 - `motionLab`：动效页缓动/时长/签名动效实验室与代码片段。
 - `fidelity`：全部示例按“整页”与“引入”两条独立用户路径复现并比对样式与零报错。

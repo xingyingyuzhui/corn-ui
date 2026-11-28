@@ -2,6 +2,12 @@
 import { fixturePage, openFixture } from '../lib.mjs';
 import { componentsP1 } from './components-p1.mjs';
 import { componentsCraft } from './components-craft.mjs';
+import searchableSelect from './select-searchable.mjs';
+import fieldWorkflows from './field-workflows.mjs';
+import filePicker from './file-picker.mjs';
+import steps from './steps.mjs';
+import motionRuntime from './motion-runtime.mjs';
+import motionWorkflow from './motion-workflow.mjs';
 
 export default async function components({ browser, base, report }) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -209,4 +215,10 @@ export default async function components({ browser, base, report }) {
   await componentsP1({ ctx, base, report });
   await componentsCraft({ browser, ctx, base, report });
   await ctx.close();
+  await searchableSelect({ browser, base, report });
+  await fieldWorkflows({ browser, base, report });
+  await filePicker({ browser, base, report });
+  await steps({ browser, base, report });
+  await motionRuntime({ browser, base, report });
+  await motionWorkflow({ browser, base, report });
 }

@@ -7,7 +7,12 @@
   border-radius: var(--corn-radius-lg);
   background: var(--corn-bg-subtle);
   scroll-margin-top: 80px;
-  transition: border-color var(--corn-dur) var(--corn-ease), box-shadow var(--corn-dur) var(--corn-ease);
+  --specimen-transition: border-color var(--corn-dur) var(--corn-ease), box-shadow var(--corn-dur) var(--corn-ease);
+  transition: var(--specimen-transition);
+}
+.js .specimen.is-in {
+  transition: var(--reveal-transition), var(--specimen-transition);
+  transition-delay: calc(var(--reveal-i, 0) * var(--corn-stagger)), calc(var(--reveal-i, 0) * var(--corn-stagger)), 0s, 0s;
 }
 .specimen:target { border-color: var(--corn-accent-text); }
 .specimen:has(.code-trigger[aria-expanded="true"]) { border-color: var(--corn-accent-text); }
@@ -35,7 +40,16 @@
 }
 .specimen-stage > * { min-width: 0; }
 @media (max-width: 600px) {
-  .specimen-head { padding: 14px 16px 12px; gap: 12px; }
+  .specimen-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 12px 16px;
+    gap: 4px 12px;
+  }
+  .specimen-meta { display: contents; }
+  .specimen-head .code-trigger { grid-column: 2; grid-row: 1; }
+  .specimen-note { grid-column: 1 / -1; margin: 0; }
   .specimen-stage { padding: 24px 16px 20px; }
 }
 /* "plain": the example brings its own surface (e.g. a .corn-dark block). The

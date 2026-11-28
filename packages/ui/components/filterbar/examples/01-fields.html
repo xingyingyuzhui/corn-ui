@@ -1,0 +1,78 @@
+<!-- @example {"title": "查找地块","note": "地块名称和泵站状态同时生效。移除单项条件或清空筛选时，结果列表与数量一起更新。"} -->
+<div class="corn-stack" id="fb-fields">
+  <form class="corn-filterbar" role="search" aria-label="筛选地块" hidden>
+    <div class="corn-filterbar-fields">
+      <div class="corn-field">
+        <label class="corn-label" for="fb-query">地块名称</label>
+        <input class="corn-input" id="fb-query" type="search" name="q" placeholder="例如：北岭">
+      </div>
+      <div class="corn-field">
+        <label class="corn-label" for="fb-state">泵站状态</label>
+        <select class="corn-select" name="state" id="fb-state">
+          <option value="">全部状态</option><option>在线</option><option selected>离线</option>
+        </select>
+      </div>
+    </div>
+    <div class="corn-filterbar-applied">
+      <button class="corn-filterbar-chip" type="button" data-remove="q" hidden><span></span><span aria-hidden="true">×</span></button>
+      <button class="corn-filterbar-chip" type="button" data-remove="state" hidden><span></span><span aria-hidden="true">×</span></button>
+      <button type="button" class="corn-btn corn-btn-ghost corn-btn-sm" data-clear>清空筛选</button>
+      <span role="status" aria-atomic="true"></span>
+    </div>
+  </form>
+  <ul class="corn-list" aria-label="地块列表">
+    <li data-state="离线"><span>北岭 3 号</span> · 离线</li>
+    <li data-state="在线"><span>河湾 2 号</span> · 在线</li>
+    <li data-state="在线"><span>北岭 1 号</span> · 在线</li>
+  </ul>
+  <p class="corn-text-muted" data-empty hidden>没有匹配的地块。试试缩短名称，或清空筛选。</p>
+</div>
+<script>
+  (() => {
+    const root = document.getElementById('fb-fields');
+    const form = root.querySelector('form');
+    const { q, state } = form.elements;
+    const chips = form.querySelectorAll('[data-remove]');
+    const clear = form.querySelector('[data-clear]');
+    const rows = [...root.querySelectorAll('li[data-state]')];
+    const normalize = text => text.trim().normalize('NFKC').toLocaleLowerCase();
+    function update() {
+      const query = normalize(q.value);
+      let count = 0;
+      for (const row of rows) {
+        const name = row.firstElementChild.textContent;
+        row.hidden = !normalize(name).includes(query) || Boolean(state.value && state.value !== row.dataset.state);
+        if (!row.hidden) count++;
+      }
+      for (const chip of chips) {
+        const field = form.elements[chip.dataset.remove];
+        const label = field.labels[0].textContent + '：' + field.value.trim();
+        chip.firstElementChild.textContent = label;
+        chip.setAttribute('aria-label', '移除条件，' + label);
+        chip.hidden = !field.value.trim();
+      }
+      form.querySelector('[role="status"]').textContent = count + ' 个地块';
+      root.querySelector('[data-empty]').hidden = count !== 0;
+      clear.disabled = !query && !state.value;
+    }
+    form.addEventListener('submit', event => event.preventDefault());
+    q.addEventListener('input', event => { if (!event.isComposing) update(); });
+    q.addEventListener('compositionend', update);
+    state.addEventListener('change', update);
+    for (const chip of chips) {
+      chip.addEventListener('click', () => {
+        const field = form.elements[chip.dataset.remove];
+        field.value = '';
+        field.focus();
+        update();
+      });
+    }
+    clear.addEventListener('click', () => {
+      q.value = state.value = '';
+      q.focus();
+      update();
+    });
+    update();
+    form.hidden = false;
+  })();
+</script>
